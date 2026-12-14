@@ -180,6 +180,7 @@ interface AutoTrackContextValue {
   addMaintenanceLog: (log: Omit<MaintenanceRecord, 'id' | 'userId' | 'vehicleId' | 'createdAt'>) => void;
   deleteMaintenanceLog: (id: string) => void;
   addAccessory: (acc: Omit<AccessoryRecord, 'id' | 'userId' | 'vehicleId' | 'createdAt'>) => void;
+  updateAccessory: (id: string, patch: Partial<AccessoryRecord>) => void;
   deleteAccessory: (id: string) => void;
   addReminder: (rem: Omit<ReminderItem, 'id' | 'userId' | 'vehicleId'>) => void;
   toggleReminderComplete: (id: string) => void;
@@ -972,6 +973,29 @@ export const AutoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }));
   };
 
+  const updateAccessory = (id: string, patch: Partial<AccessoryRecord>) => {
+    const linkedExpId = id.replace(/^acc_/, 'exp_acc_');
+    setDb((prev) => {
+      const existing = prev.accessories.find((a) => a.id === id);
+      const nextName = patch.name ?? existing?.name ?? '';
+      const nextBrand = patch.brand ?? existing?.brand ?? '';
+      return {
+        ...prev,
+        accessories: prev.accessories.map((a) => (a.id === id ? { ...a, ...patch } : a)),
+        expenses: prev.expenses.map((e) =>
+          e.id === linkedExpId
+            ? {
+                ...e,
+                title: `${nextName} (${nextBrand})`,
+                amount: patch.cost ?? e.amount,
+                date: patch.date ?? e.date,
+              }
+            : e
+        ),
+      };
+    });
+  };
+
   const deleteAccessory = (id: string) => {
     setDb((prev) => ({ ...prev, accessories: prev.accessories.filter((a) => a.id !== id) }));
   };
@@ -1115,6 +1139,7 @@ export const AutoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         addMaintenanceLog,
         deleteMaintenanceLog,
         addAccessory,
+        updateAccessory,
         deleteAccessory,
         addReminder,
         toggleReminderComplete,

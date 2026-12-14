@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { LayoutGrid, List, Plus, Search, Trash2, Upload } from 'lucide-react';
+import { LayoutGrid, List, Pencil, Plus, Search, Trash2, Upload } from 'lucide-react';
 import { ModalWrapper } from '../components/QuickModals';
 import { useActiveVehicle } from '../store/AutoTrackContext';
+import type { AccessoryRecord } from '../types';
 import { formatCurrency } from '../utils/calculations';
 import { SmartCategoryThumbnail } from '../utils/categoryVisuals';
 
@@ -20,8 +21,10 @@ const ACCESSORY_CATEGORIES = [
 ];
 
 export const AccessoriesPage: React.FC = () => {
-  const { currentUser, vehicleAccessories, addAccessory, deleteAccessory } = useActiveVehicle();
+  const { currentUser, vehicleAccessories, addAccessory, updateAccessory, deleteAccessory } =
+    useActiveVehicle();
   const [modalOpen, setModalOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [previewImg, setPreviewImg] = useState<{ src: string; title: string } | null>(null);
 
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
@@ -71,10 +74,38 @@ export const AccessoriesPage: React.FC = () => {
     reader.readAsDataURL(file);
   };
 
+  const openAddModal = () => {
+    setEditingId(null);
+    setName('');
+    setCategory('Helmet');
+    setBrand('');
+    setCost('');
+    setShop('');
+    setWarranty('1 Year');
+    setNotes('');
+    setImageUrl('');
+    setDate(new Date().toISOString().slice(0, 10));
+    setModalOpen(true);
+  };
+
+  const openEditModal = (item: AccessoryRecord) => {
+    setEditingId(item.id);
+    setName(item.name);
+    setCategory(item.category || 'Other Accessories');
+    setBrand(item.brand || '');
+    setCost(String(item.cost));
+    setShop(item.shop || '');
+    setWarranty(item.warranty || '');
+    setNotes(item.notes || '');
+    setImageUrl(item.imageUrl || '');
+    setDate(item.date || new Date().toISOString().slice(0, 10));
+    setModalOpen(true);
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !cost) return;
-    addAccessory({
+    const payload = {
       name: name.trim(),
       category,
       brand: brand.trim() || 'Generic',
@@ -84,7 +115,13 @@ export const AccessoriesPage: React.FC = () => {
       warranty: warranty.trim() || 'No warranty',
       notes: notes.trim() || undefined,
       imageUrl: imageUrl || undefined,
-    });
+    };
+    if (editingId) {
+      updateAccessory(editingId, payload);
+    } else {
+      addAccessory(payload);
+    }
+    setEditingId(null);
     setName('');
     setBrand('');
     setCost('');
@@ -107,7 +144,7 @@ export const AccessoriesPage: React.FC = () => {
         </div>
         <button
           type="button"
-          onClick={() => setModalOpen(true)}
+          onClick={openAddModal}
           className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-primary-container text-on-primary font-label text-label-sm font-semibold self-start sm:self-auto"
         >
           <Plus className="w-4 h-4" />
@@ -177,7 +214,7 @@ export const AccessoriesPage: React.FC = () => {
 
       {filtered.length === 0 ? (
         <div className="rounded-2xl bg-surface-container/80 border border-outline-variant/40 p-10 text-center text-outline">
-          No accessories or mods logged yet. Image uploads are optional—AutoTrack automatically
+          No accessories or mods logged yet. Image uploads are optional—MotoTrack automatically
           displays a category illustration when no photo is attached.
         </div>
       ) : viewMode === 'grid' ? (
@@ -200,17 +237,30 @@ export const AccessoriesPage: React.FC = () => {
                     alt={i.name}
                     className="w-full h-40"
                   />
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      deleteAccessory(i.id);
-                    }}
-                    aria-label={`Delete ${i.name}`}
-                    className="absolute top-2.5 right-2.5 p-1.5 rounded-lg bg-surface-container-lowest/85 text-outline hover:text-error"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                  <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        openEditModal(i);
+                      }}
+                      aria-label={`Edit ${i.name}`}
+                      className="p-1.5 rounded-lg bg-surface-container-lowest/85 text-outline hover:text-primary"
+                    >
+                      <Pencil className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        deleteAccessory(i.id);
+                      }}
+                      aria-label={`Delete ${i.name}`}
+                      className="p-1.5 rounded-lg bg-surface-container-lowest/85 text-outline hover:text-error"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
                 <div className="p-4 flex flex-col gap-1">
                   <span className="font-label text-label-sm text-primary">
@@ -255,10 +305,18 @@ export const AccessoriesPage: React.FC = () => {
                   </p>
                 </div>
               </div>
-              <div className="flex items-center gap-3 shrink-0">
-                <span className="font-mono text-sm font-semibold text-on-surface tabular-nums">
+              <div className="flex items-center gap-2 shrink-0">
+                <span className="font-mono text-sm font-semibold text-on-surface tabular-nums mr-1">
                   {formatCurrency(i.cost, sym)}
                 </span>
+                <button
+                  type="button"
+                  onClick={() => openEditModal(i)}
+                  aria-label={`Edit ${i.name}`}
+                  className="p-1.5 rounded-lg text-outline hover:text-primary"
+                >
+                  <Pencil className="w-4 h-4" />
+                </button>
                 <button
                   type="button"
                   onClick={() => deleteAccessory(i.id)}
@@ -275,9 +333,12 @@ export const AccessoriesPage: React.FC = () => {
 
       {modalOpen && (
         <ModalWrapper
-          title="Add Accessory / Mod"
+          title={editingId ? 'Edit Accessory / Mod' : 'Add Accessory / Mod'}
           subtitle="Image upload is optional—category artwork appears automatically."
-          onClose={() => setModalOpen(false)}
+          onClose={() => {
+            setModalOpen(false);
+            setEditingId(null);
+          }}
         >
           <form onSubmit={handleSubmit} className="flex flex-col">
             <div className="p-5 flex flex-col gap-3.5">
@@ -396,7 +457,10 @@ export const AccessoriesPage: React.FC = () => {
             <footer className="flex items-center justify-end gap-2.5 px-5 py-3.5 bg-surface-container border-t border-outline-variant/40">
               <button
                 type="button"
-                onClick={() => setModalOpen(false)}
+                onClick={() => {
+                  setModalOpen(false);
+                  setEditingId(null);
+                }}
                 className="px-4 py-2 rounded-xl bg-surface-container-high text-on-surface border border-outline-variant/60 text-sm"
               >
                 Cancel
@@ -405,7 +469,7 @@ export const AccessoriesPage: React.FC = () => {
                 type="submit"
                 className="px-4 py-2 rounded-xl bg-primary-container text-on-primary text-sm font-semibold"
               >
-                Save Item
+                {editingId ? 'Update Item' : 'Save Item'}
               </button>
             </footer>
           </form>
