@@ -154,6 +154,7 @@ interface AutoTrackContextValue {
   registerWithEmail: (name: string, email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
   loginWithEmail: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
   loginWithGoogle: (name: string, email: string) => { ok: boolean; error?: string };
+  savedGoogleAccounts: Pick<AuthUser, 'id' | 'name' | 'email'>[];
   resetPassword: (email: string, newPassword: string) => Promise<{ ok: boolean; error?: string }>;
   verifyEmail: () => void;
   logout: () => void;
@@ -263,6 +264,15 @@ export const AutoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       persistUser({ ...currentUser, tourCompleted: false });
     }
   };
+
+  const savedGoogleAccounts = useMemo(
+    () =>
+      loadUsers()
+        .filter((u) => u.provider === 'google')
+        .map((u) => ({ id: u.id, name: u.name, email: u.email })),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [currentUser]
+  );
 
   const registerWithEmail = async (name: string, email: string, password: string) => {
     const cleanEmail = email.trim().toLowerCase();
@@ -1115,6 +1125,7 @@ export const AutoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         registerWithEmail,
         loginWithEmail,
         loginWithGoogle,
+        savedGoogleAccounts,
         resetPassword,
         verifyEmail,
         logout,
