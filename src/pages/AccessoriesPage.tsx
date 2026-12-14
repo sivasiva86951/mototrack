@@ -1,0 +1,424 @@
+import React, { useMemo, useState } from 'react';
+import { LayoutGrid, List, Plus, Search, Trash2, Upload } from 'lucide-react';
+import { ModalWrapper } from '../components/QuickModals';
+import { useActiveVehicle } from '../store/AutoTrackContext';
+import { formatCurrency } from '../utils/calculations';
+import { SmartCategoryThumbnail } from '../utils/categoryVisuals';
+
+const ACCESSORY_CATEGORIES = [
+  'Helmet',
+  'Riding Jacket',
+  'Riding Gloves',
+  'Crash Guard',
+  'Mobile Holder',
+  'GPS Tracker',
+  'Action Camera',
+  'Tyres',
+  'Battery',
+  'PPF & Protection',
+  'Other Accessories',
+];
+
+export const AccessoriesPage: React.FC = () => {
+  const { currentUser, vehicleAccessories, addAccessory, deleteAccessory } = useActiveVehicle();
+  const [modalOpen, setModalOpen] = useState(false);
+  const [previewImg, setPreviewImg] = useState<{ src: string; title: string } | null>(null);
+
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [catFilter, setCatFilter] = useState('all');
+  const [search, setSearch] = useState('');
+  const [sortBy, setSortBy] = useState<'date-desc' | 'cost-desc' | 'cost-asc'>('date-desc');
+
+  // Form state (image is completely optional)
+  const [name, setName] = useState('');
+  const [category, setCategory] = useState('Helmet');
+  const [brand, setBrand] = useState('');
+  const [cost, setCost] = useState('');
+  const [shop, setShop] = useState('');
+  const [warranty, setWarranty] = useState('1 Year');
+  const [notes, setNotes] = useState('');
+  const [imageUrl, setImageUrl] = useState('');
+  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
+
+  const sym = currentUser.currencySymbol;
+  const totalAcc = vehicleAccessories.reduce((s, a) => s + a.cost, 0);
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const list = vehicleAccessories.filter((a) => {
+      const cat = a.category || a.name;
+      const matchesCat = catFilter === 'all' || cat.toLowerCase().includes(catFilter.toLowerCase());
+      const matchesQ =
+        !q ||
+        a.name.toLowerCase().includes(q) ||
+        a.brand.toLowerCase().includes(q) ||
+        (a.notes || '').toLowerCase().includes(q);
+      return matchesCat && matchesQ;
+    });
+    if (sortBy === 'cost-desc') list.sort((a, b) => b.cost - a.cost);
+    else if (sortBy === 'cost-asc') list.sort((a, b) => a.cost - b.cost);
+    else list.sort((a, b) => b.date.localeCompare(a.date));
+    return list;
+  }, [vehicleAccessories, catFilter, search, sortBy]);
+
+  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') setImageUrl(reader.result);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim() || !cost) return;
+    addAccessory({
+      name: name.trim(),
+      category,
+      brand: brand.trim() || 'Generic',
+      cost: Number(cost),
+      date,
+      shop: shop.trim() || 'Store',
+      warranty: warranty.trim() || 'No warranty',
+      notes: notes.trim() || undefined,
+      imageUrl: imageUrl || undefined,
+    });
+    setName('');
+    setBrand('');
+    setCost('');
+    setShop('');
+    setNotes('');
+    setImageUrl('');
+    setModalOpen(false);
+  };
+
+  return (
+    <>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <span className="font-label text-label-sm text-primary uppercase tracking-wider font-medium">
+            Gear, Protection &amp; Mods · {formatCurrency(totalAcc, sym)} Total
+          </span>
+          <h1 className="font-headline text-headline-lg font-bold text-on-surface">
+            Accessories &amp; Modifications
+          </h1>
+        </div>
+        <button
+          type="button"
+          onClick={() => setModalOpen(true)}
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-primary-container text-on-primary font-label text-label-sm font-semibold self-start sm:self-auto"
+        >
+          <Plus className="w-4 h-4" />
+          Add Accessory
+        </button>
+      </div>
+
+      {/* Filter, Search & View Mode Bar */}
+      <section className="rounded-2xl bg-surface-container/80 border border-outline-variant/40 p-3.5 flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="relative flex items-center">
+            <Search className="w-4 h-4 text-outline absolute left-3 pointer-events-none" />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search gear..."
+              className="rounded-xl bg-surface-container-lowest border border-outline-variant/60 pl-9 pr-3 py-1.5 text-body-sm text-on-surface"
+            />
+          </div>
+          <select
+            value={catFilter}
+            onChange={(e) => setCatFilter(e.target.value)}
+            className="rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3 py-1.5 text-body-sm text-on-surface"
+          >
+            <option value="all">All Categories</option>
+            {ACCESSORY_CATEGORIES.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as 'date-desc' | 'cost-desc' | 'cost-asc')}
+            className="rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3 py-1.5 text-body-sm text-on-surface"
+          >
+            <option value="date-desc">Newest First</option>
+            <option value="cost-desc">Highest Amount</option>
+            <option value="cost-asc">Lowest Amount</option>
+          </select>
+        </div>
+
+        <div className="flex items-center gap-1 p-1 rounded-xl bg-surface-container-lowest border border-outline-variant/40">
+          <button
+            type="button"
+            onClick={() => setViewMode('grid')}
+            aria-label="Grid view"
+            className={`p-1.5 rounded-lg ${
+              viewMode === 'grid' ? 'bg-primary-container text-on-primary' : 'text-outline'
+            }`}
+          >
+            <LayoutGrid className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode('list')}
+            aria-label="List view"
+            className={`p-1.5 rounded-lg ${
+              viewMode === 'list' ? 'bg-primary-container text-on-primary' : 'text-outline'
+            }`}
+          >
+            <List className="w-4 h-4" />
+          </button>
+        </div>
+      </section>
+
+      {filtered.length === 0 ? (
+        <div className="rounded-2xl bg-surface-container/80 border border-outline-variant/40 p-10 text-center text-outline">
+          No accessories or mods logged yet. Image uploads are optional—AutoTrack automatically
+          displays a category illustration when no photo is attached.
+        </div>
+      ) : viewMode === 'grid' ? (
+        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch">
+          {filtered.map((i) => (
+            <article
+              key={i.id}
+              className="h-full rounded-2xl bg-surface-container/80 border border-outline-variant/40 overflow-hidden flex flex-col justify-between"
+            >
+              <div>
+                <div
+                  className="relative cursor-pointer"
+                  onClick={() => {
+                    if (i.imageUrl) setPreviewImg({ src: i.imageUrl, title: i.name });
+                  }}
+                >
+                  <SmartCategoryThumbnail
+                    imageUrl={i.imageUrl}
+                    categoryOrTitle={`${i.category || ''} ${i.name}`}
+                    alt={i.name}
+                    className="w-full h-40"
+                  />
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      deleteAccessory(i.id);
+                    }}
+                    aria-label={`Delete ${i.name}`}
+                    className="absolute top-2.5 right-2.5 p-1.5 rounded-lg bg-surface-container-lowest/85 text-outline hover:text-error"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+                <div className="p-4 flex flex-col gap-1">
+                  <span className="font-label text-label-sm text-primary">
+                    {i.brand} · {i.warranty}
+                  </span>
+                  <h2 className="font-headline text-title-md font-semibold text-on-surface">
+                    {i.name}
+                  </h2>
+                  <p className="text-body-sm text-outline">
+                    {i.shop} · {i.date}
+                  </p>
+                  {i.notes && <p className="text-xs text-on-surface-variant mt-1">{i.notes}</p>}
+                </div>
+              </div>
+              <footer className="px-4 py-3 border-t border-outline-variant/30 flex items-center justify-between">
+                <span className="font-mono text-mono-md text-on-surface tabular-nums">
+                  {formatCurrency(i.cost, sym)}
+                </span>
+                <span className="px-2.5 py-0.5 rounded-full bg-surface-container-high text-secondary text-label-sm">
+                  {i.category || 'Gear'}
+                </span>
+              </footer>
+            </article>
+          ))}
+        </section>
+      ) : (
+        <section className="rounded-2xl bg-surface-container/80 border border-outline-variant/40 divide-y divide-outline-variant/30">
+          {filtered.map((i) => (
+            <div key={i.id} className="p-3.5 flex items-center justify-between gap-4">
+              <div className="flex items-center gap-3 min-w-0">
+                <SmartCategoryThumbnail
+                  imageUrl={i.imageUrl}
+                  categoryOrTitle={`${i.category || ''} ${i.name}`}
+                  alt={i.name}
+                  className="w-11 h-11 rounded-xl shrink-0"
+                  compact
+                />
+                <div className="min-w-0">
+                  <h2 className="text-sm font-semibold text-on-surface truncate">{i.name}</h2>
+                  <p className="text-xs text-outline">
+                    {i.brand} · {i.warranty} · {i.date}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-3 shrink-0">
+                <span className="font-mono text-sm font-semibold text-on-surface tabular-nums">
+                  {formatCurrency(i.cost, sym)}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => deleteAccessory(i.id)}
+                  aria-label={`Delete ${i.name}`}
+                  className="p-1.5 rounded-lg text-outline hover:text-error"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          ))}
+        </section>
+      )}
+
+      {modalOpen && (
+        <ModalWrapper
+          title="Add Accessory / Mod"
+          subtitle="Image upload is optional—category artwork appears automatically."
+          onClose={() => setModalOpen(false)}
+        >
+          <form onSubmit={handleSubmit} className="flex flex-col">
+            <div className="p-5 flex flex-col gap-3.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label className="flex flex-col gap-1">
+                  <span className="text-xs text-on-surface-variant">Product Name *</span>
+                  <input
+                    type="text"
+                    required
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="e.g. Korda Evo / Bobo Holder"
+                    className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3 py-2 text-sm text-on-surface"
+                  />
+                </label>
+                <label className="flex flex-col gap-1">
+                  <span className="text-xs text-on-surface-variant">Category</span>
+                  <select
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value)}
+                    className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3 py-2 text-sm text-on-surface"
+                  >
+                    {ACCESSORY_CATEGORIES.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <label className="flex flex-col gap-1">
+                  <span className="text-xs text-on-surface-variant">Brand</span>
+                  <input
+                    type="text"
+                    value={brand}
+                    onChange={(e) => setBrand(e.target.value)}
+                    placeholder="e.g. Axor / Rynox"
+                    className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3 py-2 text-sm text-on-surface"
+                  />
+                </label>
+                <label className="flex flex-col gap-1">
+                  <span className="text-xs text-on-surface-variant">Cost ({sym}) *</span>
+                  <input
+                    type="number"
+                    required
+                    min="1"
+                    value={cost}
+                    onChange={(e) => setCost(e.target.value)}
+                    placeholder="1899"
+                    className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3 py-2 font-mono text-sm text-on-surface"
+                  />
+                </label>
+              </div>
+
+              <div className="grid grid-cols-3 gap-3">
+                <label className="flex flex-col gap-1">
+                  <span className="text-xs text-on-surface-variant">Shop</span>
+                  <input
+                    type="text"
+                    value={shop}
+                    onChange={(e) => setShop(e.target.value)}
+                    placeholder="Store"
+                    className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3 py-2 text-xs text-on-surface"
+                  />
+                </label>
+                <label className="flex flex-col gap-1">
+                  <span className="text-xs text-on-surface-variant">Warranty</span>
+                  <input
+                    type="text"
+                    value={warranty}
+                    onChange={(e) => setWarranty(e.target.value)}
+                    className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3 py-2 text-xs text-on-surface"
+                  />
+                </label>
+                <label className="flex flex-col gap-1">
+                  <span className="text-xs text-on-surface-variant">Date</span>
+                  <input
+                    type="date"
+                    value={date}
+                    onChange={(e) => setDate(e.target.value)}
+                    className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3 py-2 font-mono text-xs text-on-surface"
+                  />
+                </label>
+              </div>
+
+              <label className="flex flex-col gap-1">
+                <span className="text-xs text-on-surface-variant">Notes (Optional)</span>
+                <input
+                  type="text"
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  placeholder="Size, fitment, or invoice ref"
+                  className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3 py-2 text-xs text-on-surface"
+                />
+              </label>
+
+              <div className="flex items-center gap-3">
+                <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface-container-lowest border border-outline-variant/50 text-xs cursor-pointer">
+                  <Upload className="w-3.5 h-3.5 text-primary" />
+                  {imageUrl ? 'Replace Photo' : 'Upload Photo (Optional)'}
+                  <input type="file" accept="image/*" onChange={handleImageUpload} className="hidden" />
+                </label>
+                {imageUrl && (
+                  <button
+                    type="button"
+                    onClick={() => setImageUrl('')}
+                    className="text-xs text-outline hover:text-error"
+                  >
+                    Remove Photo
+                  </button>
+                )}
+              </div>
+            </div>
+            <footer className="flex items-center justify-end gap-2.5 px-5 py-3.5 bg-surface-container border-t border-outline-variant/40">
+              <button
+                type="button"
+                onClick={() => setModalOpen(false)}
+                className="px-4 py-2 rounded-xl bg-surface-container-high text-on-surface border border-outline-variant/60 text-sm"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="px-4 py-2 rounded-xl bg-primary-container text-on-primary text-sm font-semibold"
+              >
+                Save Item
+              </button>
+            </footer>
+          </form>
+        </ModalWrapper>
+      )}
+
+      {previewImg && (
+        <ModalWrapper title={previewImg.title} onClose={() => setPreviewImg(null)}>
+          <div className="p-4">
+            <img src={previewImg.src} alt={previewImg.title} className="w-full rounded-xl object-contain max-h-[70vh]" />
+          </div>
+        </ModalWrapper>
+      )}
+    </>
+  );
+};

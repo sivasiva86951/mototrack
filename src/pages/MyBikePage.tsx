@@ -1,0 +1,325 @@
+import React, { useMemo } from 'react';
+import { Bike, Car, FileBadge, Leaf, Pencil, Plus, ShieldCheck, Trash2, Zap } from 'lucide-react';
+import { useActiveVehicle } from '../store/AutoTrackContext';
+import type { PageId } from '../types';
+import { computeVehicleMetrics, formatCurrency } from '../utils/calculations';
+
+interface MyBikePageProps {
+  onNavigate: (page: PageId) => void;
+  onOpenAddVehicle: () => void;
+}
+
+export const MyBikePage: React.FC<MyBikePageProps> = ({ onNavigate, onOpenAddVehicle }) => {
+  const {
+    currentUser,
+    activeVehicles,
+    archivedVehicles,
+    activeVehicle,
+    vehicleExpenses,
+    vehicleFuelLogs,
+    vehicleOdometerLogs,
+    vehicleMaintenanceLogs,
+    vehicleAccessories,
+    setActiveVehicleId,
+    archiveVehicle,
+    deleteVehicle,
+  } = useActiveVehicle();
+
+  const sym = currentUser.currencySymbol;
+  const distUnit = currentUser.distanceUnit;
+
+  const metrics = useMemo(
+    () =>
+      computeVehicleMetrics(
+        activeVehicle,
+        vehicleExpenses,
+        vehicleFuelLogs,
+        vehicleMaintenanceLogs,
+        vehicleAccessories,
+        vehicleOdometerLogs
+      ),
+    [
+      activeVehicle,
+      vehicleExpenses,
+      vehicleFuelLogs,
+      vehicleMaintenanceLogs,
+      vehicleAccessories,
+      vehicleOdometerLogs,
+    ]
+  );
+
+  const emiProgressPct =
+    activeVehicle.emiTotalMonths > 0
+      ? Math.min(100, Math.round((activeVehicle.emiPaidMonths / activeVehicle.emiTotalMonths) * 100))
+      : 0;
+
+  const VehiclePlaceholderIcon =
+    activeVehicle.vehicleType === 'car' ? Car : activeVehicle.vehicleType === 'ev' ? Zap : Bike;
+
+  return (
+    <>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <span className="font-label text-label-sm text-primary uppercase tracking-wider font-medium">
+            Garage Profile · {activeVehicles.length} Active {archivedVehicles.length > 0 ? `· ${archivedVehicles.length} Archived` : ''}
+          </span>
+          <h1 className="font-headline text-headline-lg font-bold text-on-surface">
+            {activeVehicle.vehicleType === 'car' ? 'My Vehicle' : 'My Bike'}
+          </h1>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={() => onNavigate('settings')}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-surface-container-high text-on-surface border border-outline-variant/60 hover:bg-surface-container-highest font-label text-label-lg"
+          >
+            <Pencil className="w-4 h-4 text-primary" />
+            Edit Profile &amp; Theme
+          </button>
+          <button
+            type="button"
+            onClick={onOpenAddVehicle}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary-container text-surface-container-lowest font-label text-label-lg font-medium"
+          >
+            <Plus className="w-4 h-4" />
+            Add Vehicle
+          </button>
+        </div>
+      </div>
+
+      {/* Multi-Vehicle Garage Selector */}
+      {activeVehicles.length > 1 && (
+        <section className="flex flex-wrap gap-3">
+          {activeVehicles.map((v) => (
+            <div
+              key={v.id}
+              className={`flex items-center gap-2 px-3.5 py-2 rounded-xl border transition-colors ${
+                v.id === activeVehicle.id
+                  ? 'bg-primary-container/15 border-primary-container/50 text-primary'
+                  : 'bg-surface-container border-outline-variant/40 text-on-surface-variant'
+              }`}
+            >
+              <button
+                type="button"
+                onClick={() => setActiveVehicleId(v.id)}
+                className="font-label text-label-sm font-medium"
+              >
+                {v.brand} {v.model} ({v.year})
+              </button>
+              <button
+                type="button"
+                onClick={() => archiveVehicle(v.id, true)}
+                className="px-2 py-0.5 text-label-sm text-outline hover:text-warning"
+              >
+                Archive
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (window.confirm(`Delete ${v.brand} ${v.model} and all its records?`)) {
+                    deleteVehicle(v.id);
+                  }
+                }}
+                aria-label={`Remove ${v.model}`}
+                className="p-1 text-outline hover:text-error"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          ))}
+        </section>
+      )}
+
+      {/* Hero Showcase */}
+      <section className="rounded-2xl bg-surface-container/80 backdrop-blur-md border border-outline-variant/40 overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch">
+        <div className="lg:col-span-6 relative min-h-64 bg-surface-container-lowest flex items-center justify-center">
+          {activeVehicle.imageUrl ? (
+            <>
+              <img
+                src={activeVehicle.imageUrl}
+                alt={`${activeVehicle.year} ${activeVehicle.brand} ${activeVehicle.model}`}
+                className="w-full h-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-surface-container-lowest/80 via-transparent to-transparent" />
+            </>
+          ) : (
+            <div className="flex flex-col items-center gap-2 text-outline p-8">
+              <VehiclePlaceholderIcon className="w-20 h-20 text-primary/70" />
+              <span className="text-body-sm">Add a custom image URL in Settings</span>
+            </div>
+          )}
+          <div className="absolute bottom-4 left-4 flex items-center gap-2">
+            <span className="px-3 py-1 rounded-full bg-surface-container-high/90 text-on-surface font-mono text-mono-sm border border-outline-variant/50">
+              {activeVehicle.registration}
+            </span>
+            <span className="px-3 py-1 rounded-full bg-surface-container-lowest/95 text-success border border-success/40 font-label text-label-sm">
+              Active
+            </span>
+          </div>
+        </div>
+
+        <div className="lg:col-span-6 p-6 flex flex-col justify-between gap-5">
+          <div>
+            <span className="font-label text-label-sm text-secondary">{activeVehicle.category}</span>
+            <h2 className="font-headline text-headline-md font-bold text-on-surface mt-1">
+              {activeVehicle.year} {activeVehicle.brand} {activeVehicle.model}
+            </h2>
+            <p className="text-body-md text-on-surface-variant mt-1">
+              {activeVehicle.engineSpec || `${activeVehicle.fuelType} Powertrain`}
+            </p>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-4 border-t border-outline-variant/30">
+            <div>
+              <span className="font-label text-label-sm text-outline block">Current Odometer</span>
+              <span className="font-mono text-mono-md text-on-surface tabular-nums">
+                {activeVehicle.odometer.toLocaleString()} {distUnit}
+              </span>
+            </div>
+            <div>
+              <span className="font-label text-label-sm text-outline block">Purchase Date</span>
+              <span className="font-mono text-mono-md text-on-surface">{activeVehicle.purchaseDate}</span>
+            </div>
+            <div>
+              <span className="font-label text-label-sm text-outline block">Fuel / Energy</span>
+              <span className="font-mono text-mono-md text-on-surface">{activeVehicle.fuelType}</span>
+            </div>
+            <div>
+              <span className="font-label text-label-sm text-outline block">Purchase Price</span>
+              <span className="font-mono text-mono-md text-on-surface tabular-nums">
+                {formatCurrency(activeVehicle.purchasePrice, sym)}
+              </span>
+            </div>
+            <div>
+              <span className="font-label text-label-sm text-outline block">On-Road Cost</span>
+              <span className="font-mono text-mono-md text-on-surface tabular-nums">
+                {formatCurrency(activeVehicle.onRoadPrice, sym)}
+              </span>
+            </div>
+            <div>
+              <span className="font-label text-label-sm text-outline block">Operating Spend</span>
+              <span className="font-mono text-mono-md text-primary tabular-nums">
+                {formatCurrency(metrics.operatingCost, sym)}
+              </span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Financing & Compliance */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        <article className="lg:col-span-7 rounded-2xl bg-surface-container/80 backdrop-blur-md border border-outline-variant/40 p-6 flex flex-col justify-between gap-4">
+          <header className="flex items-center justify-between">
+            <div>
+              <h2 className="font-headline text-headline-sm font-semibold text-on-surface">
+                Financing &amp; Loan Breakdown
+              </h2>
+              <p className="text-body-sm text-on-surface-variant">
+                Principal, down payment, and interest tracked separately to avoid double-counting.
+              </p>
+            </div>
+            <span className="px-2.5 py-1 rounded-full bg-surface-container-high text-secondary font-mono text-mono-sm">
+              {activeVehicle.emiTotalMonths > 0 ? `${activeVehicle.emiTotalMonths}-Mo EMI` : 'Owned Outright'}
+            </span>
+          </header>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 py-2">
+            <div className="p-3.5 rounded-xl bg-surface-container-low border border-outline-variant/30">
+              <span className="font-label text-label-sm text-outline block">Down Payment</span>
+              <span className="font-mono text-mono-md text-on-surface tabular-nums">
+                {formatCurrency(activeVehicle.downPayment, sym)}
+              </span>
+            </div>
+            <div className="p-3.5 rounded-xl bg-surface-container-low border border-outline-variant/30">
+              <span className="font-label text-label-sm text-outline block">Loan Principal</span>
+              <span className="font-mono text-mono-md text-on-surface tabular-nums">
+                {formatCurrency(activeVehicle.loanPrincipal, sym)}
+              </span>
+            </div>
+            <div className="p-3.5 rounded-xl bg-surface-container-low border border-outline-variant/30">
+              <span className="font-label text-label-sm text-outline block">
+                EMI Paid ({activeVehicle.emiPaidMonths}/{activeVehicle.emiTotalMonths})
+              </span>
+              <span className="font-mono text-mono-md text-primary tabular-nums">
+                {formatCurrency(metrics.emiPaidTotal, sym)}
+              </span>
+            </div>
+            <div className="p-3.5 rounded-xl bg-surface-container-low border border-outline-variant/30">
+              <span className="font-label text-label-sm text-outline block">Loan Outstanding</span>
+              <span className="font-mono text-mono-md text-on-surface tabular-nums">
+                {formatCurrency(metrics.loanOutstanding, sym)}
+              </span>
+            </div>
+          </div>
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center justify-between text-body-sm">
+              <span className="text-on-surface-variant">Loan Repayment Progress</span>
+              <span className="font-mono text-mono-sm text-on-surface">
+                {emiProgressPct}% Paid · {formatCurrency(activeVehicle.emiMonthly, sym)}/mo
+              </span>
+            </div>
+            <div className="w-full h-2 rounded-full bg-surface-container-lowest overflow-hidden">
+              <div className="h-full rounded-full bg-primary-container" style={{ width: `${emiProgressPct}%` }} />
+            </div>
+          </div>
+        </article>
+
+        <article className="lg:col-span-5 rounded-2xl bg-surface-container/80 backdrop-blur-md border border-outline-variant/40 p-6 flex flex-col justify-between gap-4">
+          <header>
+            <h2 className="font-headline text-headline-sm font-semibold text-on-surface">
+              Compliance &amp; Documents
+            </h2>
+            <p className="text-body-sm text-on-surface-variant">
+              Registration, insurance, and emission validity
+            </p>
+          </header>
+          <div className="flex flex-col gap-3">
+            <div className="p-3 rounded-xl bg-surface-container-low border border-outline-variant/30 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <FileBadge className="w-4 h-4 text-secondary shrink-0" />
+                <div>
+                  <p className="text-body-md text-on-surface">Registration (RC)</p>
+                  <p className="font-mono text-mono-sm text-outline">
+                    {activeVehicle.registration} {activeVehicle.rcValidUntil ? `· Valid ${activeVehicle.rcValidUntil}` : ''}
+                  </p>
+                </div>
+              </div>
+              <span className="px-2.5 py-0.5 rounded-full bg-success/15 text-success font-label text-label-sm">
+                Verified
+              </span>
+            </div>
+            <div className="p-3 rounded-xl bg-surface-container-low border border-outline-variant/30 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <ShieldCheck className="w-4 h-4 text-primary shrink-0" />
+                <div>
+                  <p className="text-body-md text-on-surface">Insurance</p>
+                  <p className="font-mono text-mono-sm text-outline">
+                    {activeVehicle.insuranceProvider || 'Not set'}{' '}
+                    {activeVehicle.insuranceExpiry ? `· Exp ${activeVehicle.insuranceExpiry}` : ''}
+                  </p>
+                </div>
+              </div>
+              <span className="px-2.5 py-0.5 rounded-full bg-success/15 text-success font-label text-label-sm">
+                Active
+              </span>
+            </div>
+            {activeVehicle.fuelType !== 'Electric' && (
+              <div className="p-3 rounded-xl bg-surface-container-low border border-warning/40 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <Leaf className="w-4 h-4 text-warning shrink-0" />
+                  <div>
+                    <p className="text-body-md text-on-surface">PUC Certificate</p>
+                    <p className="font-mono text-mono-sm text-outline">
+                      {activeVehicle.pucExpiry ? `Exp ${activeVehicle.pucExpiry}` : 'Set expiry in Settings'}
+                    </p>
+                  </div>
+                </div>
+                <span className="px-2.5 py-0.5 rounded-full bg-warning/15 text-warning font-label text-label-sm">
+                  Tracked
+                </span>
+              </div>
+            )}
+          </div>
+        </article>
+      </section>
+    </>
+  );
+};

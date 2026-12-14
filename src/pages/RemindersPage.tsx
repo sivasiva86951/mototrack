@@ -1,0 +1,196 @@
+import React, { useState } from 'react';
+import { CheckCircle2, Plus, SlidersHorizontal } from 'lucide-react';
+import { ModalWrapper } from '../components/QuickModals';
+import { useActiveVehicle } from '../store/AutoTrackContext';
+import type { PageId } from '../types';
+import { buildVehicleReminders } from '../utils/calculations';
+
+interface RemindersPageProps {
+  onNavigate: (page: PageId) => void;
+}
+
+export const RemindersPage: React.FC<RemindersPageProps> = ({ onNavigate }) => {
+  const {
+    activeVehicle,
+    vehicleMaintenanceLogs,
+    vehicleCustomReminders,
+    addReminder,
+    toggleReminderComplete,
+  } = useActiveVehicle();
+  const [modalOpen, setModalOpen] = useState(false);
+  const [title, setTitle] = useState('');
+  const [targetLabel, setTargetLabel] = useState('');
+  const [detail, setDetail] = useState('');
+
+  const reminders = buildVehicleReminders(
+    activeVehicle,
+    vehicleCustomReminders,
+    vehicleMaintenanceLogs
+  );
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!title.trim()) return;
+    addReminder({
+      title: title.trim(),
+      targetLabel: targetLabel.trim() || 'Custom Target',
+      progressPct: 50,
+      status: 'Upcoming',
+      detail: detail.trim() || 'Custom vehicle reminder',
+      completed: false,
+    });
+    setTitle('');
+    setTargetLabel('');
+    setDetail('');
+    setModalOpen(false);
+  };
+
+  return (
+    <>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <span className="font-label text-label-sm text-primary uppercase tracking-wider font-medium">
+            Automated Cockpit Alerts
+          </span>
+          <h1 className="font-headline text-headline-lg font-bold text-on-surface">
+            Service &amp; Compliance Reminders
+          </h1>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={() => onNavigate('settings')}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-surface-container-high text-on-surface border border-outline-variant/60 font-label text-label-lg"
+          >
+            <SlidersHorizontal className="w-4 h-4 text-primary" />
+            Configure Intervals
+          </button>
+          <button
+            type="button"
+            onClick={() => setModalOpen(true)}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary-container text-surface-container-lowest font-label text-label-lg font-medium"
+          >
+            <Plus className="w-4 h-4" />
+            Add Reminder
+          </button>
+        </div>
+      </div>
+
+      <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 items-stretch">
+        {reminders.map((r) => {
+          const isCustom = r.id.startsWith('rem_') && !r.id.startsWith('rem_svc_') && !r.id.startsWith('rem_oil_') && !r.id.startsWith('rem_puc_') && !r.id.startsWith('rem_ins_');
+          return (
+            <article
+              key={r.id}
+              className={`rounded-2xl bg-surface-container/80 border p-5 flex flex-col justify-between gap-4 ${
+                r.status === 'Due Soon' && !r.completed
+                  ? 'border-warning/50'
+                  : 'border-outline-variant/40'
+              }`}
+            >
+              <header className="flex items-start justify-between gap-2">
+                <div>
+                  <h2 className={`text-title-md font-semibold text-on-surface ${r.completed ? 'line-through opacity-60' : ''}`}>
+                    {r.title}
+                  </h2>
+                  <p className="text-body-sm text-outline mt-0.5">{r.targetLabel}</p>
+                </div>
+                <span
+                  className={`px-2.5 py-0.5 rounded-full text-label-sm shrink-0 ${
+                    r.completed || r.status === 'Completed'
+                      ? 'bg-success/15 text-success'
+                      : r.status === 'Due Soon'
+                        ? 'bg-warning/15 text-warning'
+                        : 'bg-primary-container/20 text-primary'
+                  }`}
+                >
+                  {r.completed ? 'Completed' : r.status}
+                </span>
+              </header>
+              <div className="w-full h-2 rounded-full bg-surface-container-lowest overflow-hidden">
+                <div
+                  className={`h-full rounded-full ${
+                    r.completed
+                      ? 'bg-success'
+                      : r.status === 'Due Soon'
+                        ? 'bg-warning'
+                        : 'bg-primary-container'
+                  }`}
+                  style={{ width: `${r.completed ? 100 : r.progressPct}%` }}
+                />
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-body-sm text-on-surface-variant">{r.detail}</p>
+                {isCustom && (
+                  <button
+                    type="button"
+                    onClick={() => toggleReminderComplete(r.id)}
+                    aria-label="Toggle completed"
+                    className="p-1.5 rounded-lg bg-surface-container-high text-primary hover:bg-surface-container-highest shrink-0"
+                  >
+                    <CheckCircle2 className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+            </article>
+          );
+        })}
+      </section>
+
+      {modalOpen && (
+        <ModalWrapper title="Add Custom Reminder" onClose={() => setModalOpen(false)}>
+          <form onSubmit={handleSubmit} className="flex flex-col">
+            <div className="p-5 sm:p-6 flex flex-col gap-4">
+              <label className="flex flex-col gap-1.5">
+                <span className="text-label-sm text-on-surface-variant">Reminder Title</span>
+                <input
+                  type="text"
+                  required
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="e.g. Tyre Pressure & Alignment Check"
+                  className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3.5 py-2 text-body-md text-on-surface"
+                />
+              </label>
+              <label className="flex flex-col gap-1.5">
+                <span className="text-label-sm text-on-surface-variant">Target Date / Odometer</span>
+                <input
+                  type="text"
+                  value={targetLabel}
+                  onChange={(e) => setTargetLabel(e.target.value)}
+                  placeholder="e.g. Target: 6,000 km or 15 Jan 2027"
+                  className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3.5 py-2 text-body-md text-on-surface"
+                />
+              </label>
+              <label className="flex flex-col gap-1.5">
+                <span className="text-label-sm text-on-surface-variant">Notes</span>
+                <input
+                  type="text"
+                  value={detail}
+                  onChange={(e) => setDetail(e.target.value)}
+                  placeholder="Optional details"
+                  className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3.5 py-2 text-body-md text-on-surface"
+                />
+              </label>
+            </div>
+            <footer className="flex items-center justify-end gap-3 px-6 py-4 bg-surface-container border-t border-outline-variant/40">
+              <button
+                type="button"
+                onClick={() => setModalOpen(false)}
+                className="px-4 py-2 rounded-xl bg-surface-container-high text-on-surface border border-outline-variant/60 font-label text-label-lg"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="px-4 py-2 rounded-xl bg-primary-container text-surface-container-lowest font-label text-label-lg font-medium"
+              >
+                Save Reminder
+              </button>
+            </footer>
+          </form>
+        </ModalWrapper>
+      )}
+    </>
+  );
+};

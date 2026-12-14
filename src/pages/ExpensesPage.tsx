@@ -1,0 +1,267 @@
+import React, { useMemo, useState } from 'react';
+import { Download, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { AddExpenseModal } from '../components/QuickModals';
+import { CATEGORY_CONFIGS } from '../config/expenseCategories';
+import { useActiveVehicle } from '../store/AutoTrackContext';
+import type { ExpenseRecord } from '../types';
+import { computeVehicleMetrics, downloadCSV, formatCurrency } from '../utils/calculations';
+
+interface ExpensesPageProps {
+  globalSearch: string;
+  onOpenAddExpense: () => void;
+}
+
+export const ExpensesPage: React.FC<ExpensesPageProps> = ({ globalSearch, onOpenAddExpense }) => {
+  const {
+    currentUser,
+    activeVehicle,
+    vehicleExpenses,
+    vehicleFuelLogs,
+    vehicleOdometerLogs,
+    vehicleMaintenanceLogs,
+    vehicleAccessories,
+    deleteExpense,
+  } = useActiveVehicle();
+
+  const [catFilter, setCatFilter] = useState('all');
+  const [sortBy, setSortBy] = useState<'date-desc' | 'amount-desc' | 'amount-asc'>('date-desc');
+  const [localSearch, setLocalSearch] = useState('');
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
+  const [editingExpense, setEditingExpense] = useState<ExpenseRecord | null>(null);
+
+  const sym = currentUser.currencySymbol;
+  const distUnit = currentUser.distanceUnit;
+
+  const metrics = useMemo(
+    () =>
+      computeVehicleMetrics(
+        activeVehicle,
+        vehicleExpenses,
+        vehicleFuelLogs,
+        vehicleMaintenanceLogs,
+        vehicleAccessories,
+        vehicleOdometerLogs
+      ),
+    [
+      activeVehicle,
+      vehicleExpenses,
+      vehicleFuelLogs,
+      vehicleMaintenanceLogs,
+      vehicleAccessories,
+      vehicleOdometerLogs,
+    ]
+  );
+
+  const currentMonthStr = new Date().toISOString().slice(0, 7);
+  const currentMonthTotal = useMemo(
+    () =>
+      vehicleExpenses
+        .filter((e) => e.date.startsWith(currentMonthStr))
+        .reduce((s, e) => s + e.amount, 0),
+    [vehicleExpenses, currentMonthStr]
+  );
+
+  const filtered = useMemo(() => {
+    const q = (localSearch || globalSearch).trim().toLowerCase();
+    const list = vehicleExpenses.filter(
+      (r) =>
+        (catFilter === 'all' || r.category === catFilter || r.categoryId === catFilter) &&
+        (!fromDate || r.date >= fromDate) &&
+        (!toDate || r.date <= toDate) &&
+        (!q || r.title.toLowerCase().includes(q) || r.category.toLowerCase().includes(q))
+    );
+    if (sortBy === 'amount-desc') list.sort((a, b) => b.amount - a.amount);
+    else if (sortBy === 'amount-asc') list.sort((a, b) => a.amount - b.amount);
+    else list.sort((a, b) => b.date.localeCompare(a.date));
+    return list;
+  }, [vehicleExpenses, catFilter, sortBy, localSearch, globalSearch, fromDate, toDate]);
+
+  const handleExportCsv = () => {
+    downloadCSV(
+      `MotoTrack_${activeVehicle.model.replace(/\s+/g, '_')}_Expenses.csv`,
+      ['Title', 'Category', 'Date', `Odometer (${distUnit})`, 'Payment', `Amount (${currentUser.currencyCode})`],
+      filtered.map((r) => [r.title, r.category, r.date, r.odometer ?? '', r.paymentMethod, r.amount])
+    );
+  };
+
+  return (
+    <>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <span className="font-label text-label-sm text-primary uppercase tracking-wider font-medium">
+            Complete Ledger · {CATEGORY_CONFIGS.length} Categories
+          </span>
+          <h1 className="font-headline text-headline-lg font-bold text-on-surface">Expenses</h1>
+        </div>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-surface-container-high text-on-surface border border-outline-variant/60 hover:bg-surface-container-highest font-label text-label-sm font-medium"
+          >
+            <Download className="w-4 h-4 text-secondary" />
+            Export CSV
+          </button>
+          <button
+            type="button"
+            onClick={onOpenAddExpense}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-primary-container text-on-primary font-label text-label-sm font-semibold"
+          >
+            <Plus className="w-4 h-4" />
+            Add Expense
+          </button>
+        </div>
+      </div>
+
+      {/* Summary Row */}
+      <section className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+        <article className="rounded-2xl bg-surface-container/80 border border-outline-variant/40 p-4">
+          <p className="font-label text-label-sm text-on-surface-variant">Operating &amp; Upgrades</p>
+          <h3 className="font-headline text-headline-md font-bold text-on-surface tabular-nums mt-1">
+            {formatCurrency(metrics.operatingCost, sym)}
+          </h3>
+          <p className="text-body-sm text-outline mt-0.5">Excludes purchase &amp; loan principal</p>
+        </article>
+        <article className="rounded-2xl bg-surface-container/80 border border-outline-variant/40 p-4">
+          <p className="font-label text-label-sm text-on-surface-variant">This Month ({currentMonthStr})</p>
+          <h3 className="font-headline text-headline-md font-bold text-primary tabular-nums mt-1">
+            {formatCurrency(currentMonthTotal, sym)}
+          </h3>
+          <p className="text-body-sm text-outline mt-0.5">Current month logged expenses</p>
+        </article>
+        <article className="rounded-2xl bg-surface-container/80 border border-outline-variant/40 p-4">
+          <p className="font-label text-label-sm text-on-surface-variant">Loan EMI Paid Separately</p>
+          <h3 className="font-headline text-headline-md font-bold text-secondary tabular-nums mt-1">
+            {formatCurrency(metrics.emiPaidTotal, sym)}
+          </h3>
+          <p className="text-body-sm text-outline mt-0.5">Tracked without double-counting</p>
+        </article>
+      </section>
+
+      {/* Filter & Sort Bar */}
+      <section className="rounded-2xl bg-surface-container/80 border border-outline-variant/40 p-3.5 flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="relative flex items-center">
+            <Search className="w-4 h-4 text-outline absolute left-3 pointer-events-none" />
+            <input
+              type="search"
+              value={localSearch}
+              onChange={(e) => setLocalSearch(e.target.value)}
+              placeholder="Filter expenses..."
+              className="rounded-xl bg-surface-container-lowest border border-outline-variant/60 pl-9 pr-3 py-1.5 text-body-sm text-on-surface"
+            />
+          </div>
+          <select
+            value={catFilter}
+            onChange={(e) => setCatFilter(e.target.value)}
+            className="rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3 py-1.5 text-body-sm text-on-surface"
+          >
+            <option value="all">All Categories</option>
+            {CATEGORY_CONFIGS.map((c) => (
+              <option key={c.id} value={c.name}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+          <input
+            type="date"
+            value={fromDate}
+            onChange={(e) => setFromDate(e.target.value)}
+            aria-label="From date"
+            className="rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-2.5 py-1.5 font-mono text-xs text-on-surface"
+          />
+          <input
+            type="date"
+            value={toDate}
+            onChange={(e) => setToDate(e.target.value)}
+            aria-label="To date"
+            className="rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-2.5 py-1.5 font-mono text-xs text-on-surface"
+          />
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as 'date-desc' | 'amount-desc' | 'amount-asc')}
+            className="rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3 py-1.5 text-body-sm text-on-surface"
+          >
+            <option value="date-desc">Newest First</option>
+            <option value="amount-desc">Highest Amount</option>
+            <option value="amount-asc">Lowest Amount</option>
+          </select>
+        </div>
+        <span className="font-mono text-mono-sm text-outline">{filtered.length} Records</span>
+      </section>
+
+      {/* Expenses Table */}
+      <section className="rounded-2xl bg-surface-container/80 border border-outline-variant/40 overflow-x-auto">
+        <table className="w-full text-left border-collapse min-w-[640px]">
+          <thead>
+            <tr className="border-b border-outline-variant/40 text-label-sm text-outline">
+              <th className="py-3 px-4 font-medium">Expense</th>
+              <th className="py-3 px-3 font-medium">Category</th>
+              <th className="py-3 px-3 font-medium">Date</th>
+              <th className="py-3 px-3 font-medium">Odometer</th>
+              <th className="py-3 px-3 font-medium">Payment</th>
+              <th className="py-3 px-4 font-medium text-right">Amount</th>
+              <th className="py-3 px-4 font-medium text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-outline-variant/30 text-body-sm">
+            {filtered.length === 0 ? (
+              <tr>
+                <td colSpan={7} className="py-8 text-center text-outline">
+                  No expense records yet. Click &ldquo;Add Expense&rdquo; to log your first entry.
+                </td>
+              </tr>
+            ) : (
+              filtered.map((r) => (
+                <tr key={r.id} className="hover:bg-surface-container-high/50 transition-colors">
+                  <td className="py-3 px-4 text-on-surface font-medium">{r.title}</td>
+                  <td className="py-3 px-3">
+                    <span className="px-2.5 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant text-label-sm">
+                      {r.category}
+                    </span>
+                  </td>
+                  <td className="py-3 px-3 font-mono text-mono-sm text-on-surface-variant">{r.date}</td>
+                  <td className="py-3 px-3 font-mono text-mono-sm text-on-surface-variant tabular-nums">
+                    {r.odometer !== undefined && r.odometer !== null
+                      ? `${r.odometer.toLocaleString()} ${distUnit}`
+                      : '—'}
+                  </td>
+                  <td className="py-3 px-3 text-on-surface-variant">{r.paymentMethod}</td>
+                  <td className="py-3 px-4 font-mono text-mono-md text-on-surface text-right tabular-nums">
+                    {formatCurrency(r.amount, sym)}
+                  </td>
+                  <td className="py-3 px-4 text-right whitespace-nowrap">
+                    <button
+                      type="button"
+                      onClick={() => setEditingExpense(r)}
+                      aria-label="Edit expense"
+                      className="p-1.5 rounded-lg text-outline hover:text-primary hover:bg-primary-container/15 mr-1"
+                    >
+                      <Pencil className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => deleteExpense(r.id)}
+                      aria-label="Delete expense"
+                      className="p-1.5 rounded-lg text-outline hover:text-error hover:bg-error-container/20"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </section>
+
+      {editingExpense && (
+        <AddExpenseModal
+          initialExpense={editingExpense}
+          onClose={() => setEditingExpense(null)}
+        />
+      )}
+    </>
+  );
+};
