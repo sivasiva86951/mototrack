@@ -22,7 +22,6 @@ export const ModalWrapper: React.FC<ModalWrapperProps> = ({ title, subtitle, onC
       exit={{ opacity: 0 }}
       transition={{ duration: 0.18 }}
       className="fixed inset-0 bg-scrim/75 backdrop-blur-xs"
-      onClick={onClose}
     />
     <motion.div
       initial={{ opacity: 0, y: 20, scale: 0.97 }}
