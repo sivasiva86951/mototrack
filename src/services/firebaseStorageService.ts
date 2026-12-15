@@ -105,11 +105,17 @@ export function loadFirebaseSettings(userId: string): FirebaseUserSettings {
   return { mode: hasDefault ? 'default' : 'local', autoSync: hasDefault };
 }
 
-export function saveFirebaseSettings(userId: string, settings: FirebaseUserSettings) {
+export function saveFirebaseSettings(
+  userId: string,
+  settings: FirebaseUserSettings,
+  silent = false
+) {
   if (!userId) return;
   try {
     localStorage.setItem(SETTINGS_KEY_PREFIX + userId, JSON.stringify(settings));
-    window.dispatchEvent(new CustomEvent('mototrack:firebase-settings-changed', { detail: { userId } }));
+    if (!silent) {
+      window.dispatchEvent(new CustomEvent('mototrack:firebase-settings-changed', { detail: { userId } }));
+    }
   } catch {
     // ignore quota errors
   }

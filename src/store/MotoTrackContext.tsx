@@ -266,6 +266,7 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   );
 
   const skipNextCloudUploadRef = useRef(false);
+  const isInitialDbEffectRef = useRef(true);
   const [fbSyncTrigger, setFbSyncTrigger] = useState(0);
 
   useEffect(() => {
@@ -292,10 +293,22 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         if (cancelled) return;
 
         const localUpdatedAt = localStorage.getItem(`mototrack_local_updated_${currentUser.id}`) || '';
+        const countRecords = (d: UserDatabase) =>
+          d.vehicles.length +
+          d.expenses.length +
+          d.fuelLogs.length +
+          d.maintenanceLogs.length +
+          d.odometerLogs.length +
+          d.accessories.length;
+        const localCount = countRecords(db);
+        const cloudCount = cloud ? countRecords(cloud.database) : 0;
+
         if (cloud && cloud.database.vehicles.length > 0) {
+          const isNewer = Boolean(cloud.exportedAt && cloud.exportedAt > localUpdatedAt);
           const shouldRestore =
-            db.vehicles.length === 0 || (cloud.exportedAt && cloud.exportedAt > localUpdatedAt);
-          if (shouldRestore) {
+            db.vehicles.length === 0 || (isNewer && cloudCount >= localCount);
+
+          if (shouldRestore && cloudCount >= localCount) {
             skipNextCloudUploadRef.current = true;
             const scoped: UserDatabase = {
               ...cloud.database,
@@ -323,11 +336,27 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
                 onboardingState: 'RETURNING_USER',
               });
             }
+          } else if (localCount > cloudCount && settings.autoSync) {
+            // Local device has richer data than cloud — push it automatically
+            const res = await syncDatabaseToFirebaseStorage(cfg, uid, db);
+            if (!cancelled) {
+              localStorage.setItem(`mototrack_local_updated_${currentUser.id}`, res.updatedAt);
+              saveFirebaseSettings(
+                currentUser.id,
+                { ...settings, linkedUid: uid, lastSyncedAt: res.updatedAt },
+                true
+              );
+            }
           }
-        } else if (!cloud && db.vehicles.length > 0 && settings.autoSync) {
+        } else if (db.vehicles.length > 0 && settings.autoSync) {
           const res = await syncDatabaseToFirebaseStorage(cfg, uid, db);
           if (!cancelled) {
-            saveFirebaseSettings(currentUser.id, { ...settings, lastSyncedAt: res.updatedAt });
+            localStorage.setItem(`mototrack_local_updated_${currentUser.id}`, res.updatedAt);
+            saveFirebaseSettings(
+              currentUser.id,
+              { ...settings, linkedUid: uid, lastSyncedAt: res.updatedAt },
+              true
+            );
           }
         }
       } catch {
@@ -347,10 +376,17 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     if (!currentUser) return;
     saveUserDb(currentUser.id, db);
 
+    if (isInitialDbEffectRef.current) {
+      isInitialDbEffectRef.current = false;
+      return;
+    }
+
     if (skipNextCloudUploadRef.current) {
       skipNextCloudUploadRef.current = false;
       return;
     }
+
+    if (db.vehicles.length === 0) return;
 
     localStorage.setItem(`mototrack_local_updated_${currentUser.id}`, new Date().toISOString());
 
@@ -363,6 +399,7 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       void syncDatabaseToFirebaseStorage(cfg, uid, db)
         .then((res) => {
           localStorage.setItem(`mototrack_local_updated_${currentUser.id}`, res.updatedAt);
+          saveFirebaseSettings(currentUser.id, { ...settings, lastSyncedAt: res.updatedAt }, true);
         })
         .catch(() => undefined);
     }, 2000);
