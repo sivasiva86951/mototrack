@@ -28,9 +28,11 @@ export const DynamicExpenseForm: React.FC<DynamicExpenseFormProps> = ({
   const {
     currentUser,
     activeVehicle,
+    vehicleFuelLogs,
     addExpense,
     updateExpense,
     addFuelLog,
+    updateFuelLog,
     addMaintenanceLog,
     addAccessory,
     updateVehicle,
@@ -57,6 +59,18 @@ export const DynamicExpenseForm: React.FC<DynamicExpenseFormProps> = ({
   const [values, setValues] = useState<Record<string, string | number | boolean>>(() => {
     const today = new Date().toISOString().slice(0, 10);
     if (initialExpense) {
+      const linkedFuel = vehicleFuelLogs.find(
+        (f) => f.id === initialExpense.id.replace(/^exp_fuel_/, 'fuel_')
+      );
+      const titleMatch = initialExpense.title.match(/^(.+?)\s*\(([\d.]+)\s*(?:L|kWh)\)$/i);
+      const inferredFuelFields: Record<string, string | number | boolean> =
+        initialCat.id === 'fuel' || initialCat.id === 'ev_charging'
+          ? {
+              quantity: linkedFuel?.quantity ?? (titleMatch ? Number(titleMatch[2]) : ''),
+              station: linkedFuel?.station ?? (titleMatch ? titleMatch[1].trim() : ''),
+              fullTank: linkedFuel?.fullTank ?? true,
+            }
+          : {};
       return {
         date: initialExpense.date,
         title: initialExpense.title,
@@ -64,6 +78,7 @@ export const DynamicExpenseForm: React.FC<DynamicExpenseFormProps> = ({
         odometer: initialExpense.odometer ?? activeVehicle.odometer,
         paymentMethod: initialExpense.paymentMethod,
         notes: initialExpense.notes || '',
+        ...inferredFuelFields,
         ...(initialExpense.metadata || {}),
       };
     }
@@ -212,6 +227,21 @@ export const DynamicExpenseForm: React.FC<DynamicExpenseFormProps> = ({
         receiptUrl: receiptUrl || undefined,
         metadata,
       });
+      if (config.id === 'fuel' || config.id === 'ev_charging') {
+        const linkedFuelId = initialExpense.id.replace(/^exp_fuel_/, 'fuel_');
+        const qty = Number(values.quantity) || 0;
+        if (vehicleFuelLogs.some((f) => f.id === linkedFuelId) && qty > 0) {
+          updateFuelLog(linkedFuelId, {
+            date: effectiveDate,
+            station: String(values.station || 'Fuel Station'),
+            odometer: effectiveOdo ?? activeVehicle.odometer,
+            quantity: qty,
+            pricePerUnit: Number((effectiveAmount / qty).toFixed(2)),
+            totalAmount: effectiveAmount,
+            fullTank: Boolean(values.fullTank),
+          });
+        }
+      }
       onSuccess();
       return;
     }

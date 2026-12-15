@@ -1217,6 +1217,11 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       date: log.date,
       odometer: log.odometer,
       paymentMethod: 'UPI',
+      metadata: {
+        quantity: log.quantity,
+        station: log.station,
+        fullTank: log.fullTank,
+      },
       createdAt: nowIso,
     };
     const odoLog: OdometerRecord = {
