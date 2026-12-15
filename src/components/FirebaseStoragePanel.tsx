@@ -380,7 +380,7 @@ export const FirebaseStoragePanel: React.FC = () => {
 
       {/* App Default Firebase Mode */}
       {settings.mode === 'default' && (
-        <div className="rounded-xl bg-surface-container-lowest border border-outline-variant/50 p-4 flex flex-col gap-3">
+        <div className="rounded-xl bg-surface-container-lowest border border-outline-variant/50 p-3 flex flex-col gap-3">
           {defaultConfig ? (
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
@@ -432,7 +432,7 @@ export const FirebaseStoragePanel: React.FC = () => {
 
       {/* BYO Firebase Mode */}
       {settings.mode === 'byo' && (
-        <div className="rounded-xl bg-surface-container-lowest border border-outline-variant/50 p-4 flex flex-col gap-4">
+        <div className="rounded-xl bg-surface-container-lowest border border-outline-variant/50 p-3 flex flex-col gap-2.5">
           <div className="flex flex-col gap-1.5">
             <span className="font-label text-label-sm text-on-surface-variant">
               Smart Config Paste (paste <code className="text-on-surface">const firebaseConfig = &#123;...&#125;</code> or JSON from Firebase Console)
@@ -532,7 +532,7 @@ export const FirebaseStoragePanel: React.FC = () => {
 
       {/* Connected Actions & Cloud Files */}
       {settings.mode !== 'local' && activeConfig && settings.linkedUid && (
-        <div className="rounded-xl bg-surface-container-lowest border border-secondary/40 p-4 flex flex-col gap-4">
+        <div className="rounded-xl bg-surface-container-lowest border border-secondary/40 p-3 flex flex-col gap-2.5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
               <CheckCircle2 className="w-5 h-5 text-secondary shrink-0" />

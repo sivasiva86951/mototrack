@@ -145,7 +145,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
       {/* Top Hero Section */}
       <section className="grid grid-cols-1 xl:grid-cols-12 gap-3 items-stretch">
         <div className="xl:col-span-7 rounded-lg bg-card backdrop-blur-md border border-border p-3.5 flex flex-col justify-between gap-3">
-          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5">
             <div className="flex flex-col gap-1.5">
               <span className="text-label-sm text-primary uppercase tracking-wider font-medium">
                 {activeVehicle.registration || activeVehicle.category} · Active Garage
@@ -254,7 +254,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
       </section>
 
       {/* 8 Dynamic KPI Cards (Zero Demo Data — Honest Empty States) */}
-      <section aria-label="Key ownership statistics" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch">
+      <section aria-label="Key ownership statistics" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 items-stretch">
         <article className="h-full rounded-lg bg-card backdrop-blur-md border border-border p-3 flex flex-col justify-between gap-3">
           <header className="flex items-center justify-between gap-2">
             <p className="text-label-sm text-on-surface-variant">Total Operating Expenses</p>
@@ -435,7 +435,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
 
       {/* Empty State for Newly Registered Vehicle with Zero Records */}
       {!hasAnyRecords ? (
-        <section className="rounded-3xl bg-card backdrop-blur-md border border-border p-8 sm:p-12 text-center flex flex-col items-center gap-4">
+        <section className="rounded-3xl bg-card backdrop-blur-md border border-border p-8 sm:p-12 text-center flex flex-col items-center gap-2.5">
           <div className="w-16 h-16 rounded-lg bg-primary-container/15 border border-primary-container/30 text-primary flex items-center justify-center">
             <Sparkles className="w-8 h-8" />
           </div>
@@ -516,7 +516,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
 
           {/* Analytics Charts Grid */}
           <section className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
-            <article className="lg:col-span-7 rounded-lg bg-card backdrop-blur-md border border-border p-3 flex flex-col justify-between gap-4">
+            <article className="lg:col-span-7 rounded-lg bg-card backdrop-blur-md border border-border p-3 flex flex-col justify-between gap-2.5">
               <header className="flex items-center justify-between gap-2">
                 <div>
                   <h3 className="text-title-md font-semibold text-on-surface">Monthly Expense Breakdown</h3>
@@ -564,7 +564,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
               </div>
             </article>
 
-            <article className="lg:col-span-5 rounded-lg bg-card backdrop-blur-md border border-border p-3 flex flex-col justify-between gap-4">
+            <article className="lg:col-span-5 rounded-lg bg-card backdrop-blur-md border border-border p-3 flex flex-col justify-between gap-2.5">
               <header className="flex items-center justify-between gap-2">
                 <div>
                   <h3 className="text-title-md font-semibold text-on-surface">Category-wise Spending</h3>
@@ -579,7 +579,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                   Not enough expense data to render category distribution.
                 </div>
               ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 items-center gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 items-center gap-2.5">
                   <div className="flex items-center justify-center">
                     <div
                       className="relative w-36 h-36 rounded-full flex items-center justify-center"
@@ -612,7 +612,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
           </section>
 
           {/* Recent Ledger Activity */}
-          <section className="rounded-lg bg-card backdrop-blur-md border border-border p-3 flex flex-col gap-4">
+          <section className="rounded-lg bg-card backdrop-blur-md border border-border p-3 flex flex-col gap-2.5">
             <header className="flex items-center justify-between gap-2">
               <div>
                 <h2 className="font-headline text-headline-sm font-semibold text-on-surface">
@@ -628,7 +628,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             </header>
             <div className="divide-y divide-outline-variant/30">
               {recentFiltered.map((r) => (
-                <div key={r.id} className="py-2 flex items-center justify-between gap-4">
+                <div key={r.id} className="py-2 flex items-center justify-between gap-2.5">
                   <div className="flex items-center gap-3 min-w-0">
                     <SmartCategoryThumbnail
                       imageUrl={r.receiptUrl}
