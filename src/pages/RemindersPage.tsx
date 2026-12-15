@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { CheckCircle2, Plus, SlidersHorizontal } from 'lucide-react';
+import { CheckCircle2, History, Pencil, Plus, SlidersHorizontal, Trash2 } from 'lucide-react';
+import { AuditHistoryModal } from '../components/AuditHistoryModal';
 import { ModalWrapper } from '../components/QuickModals';
 import { useActiveVehicle } from '../store/MotoTrackContext';
 import type { PageId } from '../types';
@@ -15,12 +16,18 @@ export const RemindersPage: React.FC<RemindersPageProps> = ({ onNavigate }) => {
     vehicleMaintenanceLogs,
     vehicleCustomReminders,
     addReminder,
+    updateReminder,
+    deleteReminder,
     toggleReminderComplete,
   } = useActiveVehicle();
   const [modalOpen, setModalOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [title, setTitle] = useState('');
   const [targetLabel, setTargetLabel] = useState('');
   const [detail, setDetail] = useState('');
+  const [historyFilter, setHistoryFilter] = useState<{ open: boolean; recordId?: string; title?: string }>({
+    open: false,
+  });
 
   const reminders = buildVehicleReminders(
     activeVehicle,
@@ -31,14 +38,23 @@ export const RemindersPage: React.FC<RemindersPageProps> = ({ onNavigate }) => {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) return;
-    addReminder({
-      title: title.trim(),
-      targetLabel: targetLabel.trim() || 'Custom Target',
-      progressPct: 50,
-      status: 'Upcoming',
-      detail: detail.trim() || 'Custom vehicle reminder',
-      completed: false,
-    });
+    if (editingId) {
+      updateReminder(editingId, {
+        title: title.trim(),
+        targetLabel: targetLabel.trim() || 'Custom Target',
+        detail: detail.trim() || 'Custom vehicle reminder',
+      });
+    } else {
+      addReminder({
+        title: title.trim(),
+        targetLabel: targetLabel.trim() || 'Custom Target',
+        progressPct: 50,
+        status: 'Upcoming',
+        detail: detail.trim() || 'Custom vehicle reminder',
+        completed: false,
+      });
+    }
+    setEditingId(null);
     setTitle('');
     setTargetLabel('');
     setDetail('');
@@ -122,14 +138,56 @@ export const RemindersPage: React.FC<RemindersPageProps> = ({ onNavigate }) => {
               <div className="flex items-center justify-between gap-2">
                 <p className="text-body-sm text-on-surface-variant">{r.detail}</p>
                 {isCustom && (
-                  <button
-                    type="button"
-                    onClick={() => toggleReminderComplete(r.id)}
-                    aria-label="Toggle completed"
-                    className="p-1.5 rounded-lg bg-surface-container-high text-primary hover:bg-surface-container-highest shrink-0"
-                  >
-                    <CheckCircle2 className="w-4 h-4" />
-                  </button>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingId(r.id);
+                        setTitle(r.title);
+                        setTargetLabel(r.targetLabel);
+                        setDetail(r.detail);
+                        setModalOpen(true);
+                      }}
+                      aria-label="Edit reminder"
+                      className="p-1.5 rounded-lg bg-surface-container-high text-on-surface-variant hover:text-primary"
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setHistoryFilter({
+                          open: true,
+                          recordId: r.id,
+                          title: `History · ${r.title}`,
+                        })
+                      }
+                      aria-label="View reminder history"
+                      className="p-1.5 rounded-lg bg-surface-container-high text-on-surface-variant hover:text-secondary"
+                    >
+                      <History className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => toggleReminderComplete(r.id)}
+                      aria-label="Toggle completed"
+                      className="p-1.5 rounded-lg bg-surface-container-high text-primary hover:bg-surface-container-highest"
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (window.confirm(`Delete reminder "${r.title}"?`)) {
+                          deleteReminder(r.id);
+                        }
+                      }}
+                      aria-label="Delete reminder"
+                      className="p-1.5 rounded-lg bg-surface-container-high text-outline hover:text-error"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 )}
               </div>
             </article>
@@ -138,7 +196,13 @@ export const RemindersPage: React.FC<RemindersPageProps> = ({ onNavigate }) => {
       </section>
 
       {modalOpen && (
-        <ModalWrapper title="Add Custom Reminder" onClose={() => setModalOpen(false)}>
+        <ModalWrapper
+          title={editingId ? 'Edit Custom Reminder' : 'Add Custom Reminder'}
+          onClose={() => {
+            setEditingId(null);
+            setModalOpen(false);
+          }}
+        >
           <form onSubmit={handleSubmit} className="flex flex-col">
             <div className="p-5 sm:p-6 flex flex-col gap-4">
               <label className="flex flex-col gap-1.5">
@@ -191,6 +255,12 @@ export const RemindersPage: React.FC<RemindersPageProps> = ({ onNavigate }) => {
           </form>
         </ModalWrapper>
       )}
+      <AuditHistoryModal
+        open={historyFilter.open}
+        onClose={() => setHistoryFilter({ open: false })}
+        filterRecordId={historyFilter.recordId}
+        title={historyFilter.title}
+      />
     </>
   );
 };

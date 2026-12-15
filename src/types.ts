@@ -199,7 +199,9 @@ export interface MaintenanceRecord {
   date: string;
   odometer: number;
   serviceCenter: string;
+  oilCost?: number;
   partsCost: number;
+  otherMaterialCost?: number;
   labourCost: number;
   nextDueOdometer: number;
   notes?: string;
@@ -329,6 +331,34 @@ export interface ReminderItem {
   completed?: boolean;
 }
 
+export type AuditRecordType =
+  | 'vehicle'
+  | 'service_config'
+  | 'maintenance'
+  | 'fuel'
+  | 'odometer'
+  | 'expense'
+  | 'accessory'
+  | 'reminder';
+
+export type AuditAction = 'Created' | 'Updated' | 'Deleted';
+
+export interface AuditLogEntry {
+  id: string;
+  userId: string;
+  userName: string;
+  userEmail: string;
+  vehicleId: string;
+  vehicleLabel: string;
+  recordType: AuditRecordType;
+  recordId: string;
+  recordLabel: string;
+  action: AuditAction;
+  previousValue: Record<string, unknown> | null;
+  updatedValue: Record<string, unknown> | null;
+  timestamp: string;
+}
+
 export interface UserDatabase {
   vehicles: VehicleProfile[];
   vehicleDocuments: VehicleDocument[];
@@ -342,4 +372,5 @@ export interface UserDatabase {
   accessories: AccessoryRecord[];
   customEvents: TimelineEvent[];
   customReminders: ReminderItem[];
+  auditLogs?: AuditLogEntry[];
 }

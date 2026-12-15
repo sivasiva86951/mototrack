@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { Download, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { Download, History, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { AuditHistoryModal } from '../components/AuditHistoryModal';
 import { AddExpenseModal } from '../components/QuickModals';
 import { CATEGORY_CONFIGS } from '../config/expenseCategories';
 import { useActiveVehicle } from '../store/MotoTrackContext';
@@ -29,6 +30,9 @@ export const ExpensesPage: React.FC<ExpensesPageProps> = ({ globalSearch, onOpen
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
   const [editingExpense, setEditingExpense] = useState<ExpenseRecord | null>(null);
+  const [historyFilter, setHistoryFilter] = useState<{ open: boolean; recordId?: string; title?: string }>({
+    open: false,
+  });
 
   const sym = currentUser.currencySymbol;
   const distUnit = currentUser.distanceUnit;
@@ -242,7 +246,25 @@ export const ExpensesPage: React.FC<ExpensesPageProps> = ({ globalSearch, onOpen
                     </button>
                     <button
                       type="button"
-                      onClick={() => deleteExpense(r.id)}
+                      onClick={() =>
+                        setHistoryFilter({
+                          open: true,
+                          recordId: r.id,
+                          title: `History · ${r.title}`,
+                        })
+                      }
+                      aria-label="View expense history"
+                      className="p-1.5 rounded-lg text-outline hover:text-secondary hover:bg-secondary/10 mr-1"
+                    >
+                      <History className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (window.confirm(`Delete expense "${r.title}" (${r.date})?`)) {
+                          deleteExpense(r.id);
+                        }
+                      }}
                       aria-label="Delete expense"
                       className="p-1.5 rounded-lg text-outline hover:text-error hover:bg-error-container/20"
                     >
@@ -262,6 +284,12 @@ export const ExpensesPage: React.FC<ExpensesPageProps> = ({ globalSearch, onOpen
           onClose={() => setEditingExpense(null)}
         />
       )}
+      <AuditHistoryModal
+        open={historyFilter.open}
+        onClose={() => setHistoryFilter({ open: false })}
+        filterRecordId={historyFilter.recordId}
+        title={historyFilter.title}
+      />
     </>
   );
 };

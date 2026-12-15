@@ -1,12 +1,24 @@
 import React, { useMemo, useState } from 'react';
-import { AlertTriangle, Camera, Gauge, Plus } from 'lucide-react';
+import { AlertTriangle, Camera, Check, Gauge, History, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { AuditHistoryModal } from '../components/AuditHistoryModal';
 import { ModalWrapper } from '../components/QuickModals';
 import { useActiveVehicle } from '../store/MotoTrackContext';
 import { computeDistanceTravelled } from '../utils/calculations';
 
 export const OdometerPage: React.FC = () => {
-  const { currentUser, activeVehicle, vehicleOdometerLogs, addOdometerReading } =
-    useActiveVehicle();
+  const {
+    currentUser,
+    activeVehicle,
+    vehicleOdometerLogs,
+    addOdometerReading,
+    updateOdometerReading,
+    deleteOdometerReading,
+  } = useActiveVehicle();
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editDraft, setEditDraft] = useState({ date: '', value: '', notes: '' });
+  const [historyFilter, setHistoryFilter] = useState<{ open: boolean; recordId?: string; title?: string }>({
+    open: false,
+  });
 
   const [modalOpen, setModalOpen] = useState(false);
   const [value, setValue] = useState(String(activeVehicle.odometer));
@@ -128,51 +140,155 @@ export const OdometerPage: React.FC = () => {
               <th className="py-3.5 px-5 font-medium">Date</th>
               <th className="py-3.5 px-4 font-medium">Odometer Value</th>
               <th className="py-3.5 px-4 font-medium">Source</th>
-              <th className="py-3.5 px-4 font-medium">Notes</th>
-              <th className="py-3.5 px-5 font-medium text-right">Meter Photo</th>
+              <th className="py-2.5 px-3 font-medium">Notes</th>
+              <th className="py-2.5 px-3 font-medium text-right">Meter</th>
+              <th className="py-2.5 px-3 font-medium text-right">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-outline-variant/30 text-body-sm">
             {sortedLogs.length === 0 ? (
               <tr>
-                <td colSpan={5} className="py-8 text-center text-outline">
+                <td colSpan={6} className="py-6 text-center text-outline">
                   No odometer readings recorded yet.
                 </td>
               </tr>
             ) : (
-              sortedLogs.map((o) => (
-                <tr key={o.id} className="hover:bg-surface-container-high/50">
-                  <td className="py-3.5 px-5 font-mono text-mono-sm text-on-surface-variant">
-                    {o.date}
-                  </td>
-                  <td className="py-3.5 px-4 font-mono text-mono-md font-semibold text-on-surface tabular-nums">
-                    {o.value.toLocaleString()} {distUnit}
-                  </td>
-                  <td className="py-3.5 px-4">
-                    <span
-                      className={`px-2.5 py-0.5 rounded-full text-label-sm capitalize ${
-                        o.source === 'correction'
-                          ? 'bg-warning/15 text-warning'
-                          : 'bg-surface-container-high text-on-surface-variant'
-                      }`}
-                    >
-                      {o.source}
-                    </span>
-                  </td>
-                  <td className="py-3.5 px-4 text-on-surface-variant">{o.notes || '—'}</td>
-                  <td className="py-3.5 px-5 text-right">
-                    {o.meterImage ? (
-                      <img
-                        src={o.meterImage}
-                        alt="Odometer meter"
-                        className="w-12 h-8 object-cover rounded-md inline-block border border-outline-variant/40"
-                      />
-                    ) : (
-                      <span className="text-outline">—</span>
-                    )}
-                  </td>
-                </tr>
-              ))
+              sortedLogs.map((o) => {
+                if (editingId === o.id) {
+                  return (
+                    <tr key={o.id} className="bg-surface-container-lowest/70">
+                      <td className="py-2 px-2">
+                        <input
+                          type="date"
+                          value={editDraft.date}
+                          onChange={(e) => setEditDraft((p) => ({ ...p, date: e.target.value }))}
+                          className="rounded bg-surface-container border border-outline-variant/60 px-2 py-1 font-mono text-xs"
+                        />
+                      </td>
+                      <td className="py-2 px-2">
+                        <input
+                          type="number"
+                          min="0"
+                          value={editDraft.value}
+                          onChange={(e) => setEditDraft((p) => ({ ...p, value: e.target.value }))}
+                          className="w-24 rounded bg-surface-container border border-outline-variant/60 px-2 py-1 font-mono text-xs"
+                        />
+                      </td>
+                      <td className="py-2 px-2 text-xs text-outline capitalize">{o.source}</td>
+                      <td className="py-2 px-2">
+                        <input
+                          type="text"
+                          value={editDraft.notes}
+                          onChange={(e) => setEditDraft((p) => ({ ...p, notes: e.target.value }))}
+                          className="w-full rounded bg-surface-container border border-outline-variant/60 px-2 py-1 text-xs"
+                        />
+                      </td>
+                      <td className="py-2 px-2 text-right text-outline">—</td>
+                      <td className="py-2 px-3 text-right whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const res = updateOdometerReading(o.id, {
+                              date: editDraft.date,
+                              value: Number(editDraft.value),
+                              notes: editDraft.notes.trim() || undefined,
+                            });
+                            if (res.ok) setEditingId(null);
+                          }}
+                          aria-label="Save odometer reading"
+                          className="p-1 rounded text-success hover:bg-success/15 mr-1"
+                        >
+                          <Check className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditingId(null)}
+                          aria-label="Cancel edit"
+                          className="p-1 rounded text-outline hover:text-on-surface"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                }
+                return (
+                  <tr key={o.id} className="hover:bg-surface-container-high/50">
+                    <td className="py-2.5 px-3 font-mono text-mono-sm text-on-surface-variant">
+                      {o.date}
+                    </td>
+                    <td className="py-2.5 px-3 font-mono text-mono-md font-semibold text-on-surface tabular-nums">
+                      {o.value.toLocaleString()} {distUnit}
+                    </td>
+                    <td className="py-2.5 px-3">
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-label-sm capitalize ${
+                          o.source === 'correction'
+                            ? 'bg-warning/15 text-warning'
+                            : 'bg-surface-container-high text-on-surface-variant'
+                        }`}
+                      >
+                        {o.source}
+                      </span>
+                    </td>
+                    <td className="py-2.5 px-3 text-on-surface-variant">{o.notes || '—'}</td>
+                    <td className="py-2.5 px-3 text-right">
+                      {o.meterImage ? (
+                        <img
+                          src={o.meterImage}
+                          alt="Odometer meter"
+                          className="w-10 h-7 object-cover rounded-md inline-block border border-outline-variant/40"
+                        />
+                      ) : (
+                        <span className="text-outline">—</span>
+                      )}
+                    </td>
+                    <td className="py-2.5 px-3 text-right whitespace-nowrap">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingId(o.id);
+                          setEditDraft({
+                            date: o.date,
+                            value: String(o.value),
+                            notes: o.notes || '',
+                          });
+                        }}
+                        aria-label="Edit odometer reading"
+                        className="p-1 rounded-lg text-outline hover:text-primary hover:bg-primary/10"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setHistoryFilter({
+                            open: true,
+                            recordId: o.id,
+                            title: `History · ${o.value.toLocaleString()} ${distUnit}`,
+                          })
+                        }
+                        aria-label="View odometer history"
+                        className="p-1 rounded-lg text-outline hover:text-secondary hover:bg-secondary/10"
+                      >
+                        <History className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (window.confirm(`Delete odometer reading ${o.value.toLocaleString()} ${distUnit} (${o.date})?`)) {
+                            deleteOdometerReading(o.id);
+                          }
+                        }}
+                        aria-label="Delete odometer reading"
+                        className="p-1 rounded-lg text-outline hover:text-error hover:bg-error-container/20"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })
             )}
           </tbody>
         </table>
@@ -267,6 +383,12 @@ export const OdometerPage: React.FC = () => {
           </form>
         </ModalWrapper>
       )}
+      <AuditHistoryModal
+        open={historyFilter.open}
+        onClose={() => setHistoryFilter({ open: false })}
+        filterRecordId={historyFilter.recordId}
+        title={historyFilter.title}
+      />
     </>
   );
 };

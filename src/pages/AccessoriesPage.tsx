@@ -253,7 +253,9 @@ export const AccessoriesPage: React.FC = () => {
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
-                        deleteAccessory(i.id);
+                        if (window.confirm(`Delete "${i.name}"?`)) {
+                          deleteAccessory(i.id);
+                        }
                       }}
                       aria-label={`Delete ${i.name}`}
                       className="p-1.5 rounded-lg bg-surface-container-lowest/85 text-outline hover:text-error"
@@ -319,7 +321,11 @@ export const AccessoriesPage: React.FC = () => {
                 </button>
                 <button
                   type="button"
-                  onClick={() => deleteAccessory(i.id)}
+                  onClick={() => {
+                    if (window.confirm(`Delete "${i.name}"?`)) {
+                      deleteAccessory(i.id);
+                    }
+                  }}
                   aria-label={`Delete ${i.name}`}
                   className="p-1.5 rounded-lg text-outline hover:text-error"
                 >

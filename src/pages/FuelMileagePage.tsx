@@ -1,5 +1,6 @@
-import React, { useMemo } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { Check, History, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { AuditHistoryModal } from '../components/AuditHistoryModal';
 import { useActiveVehicle } from '../store/MotoTrackContext';
 import { computeFuelStats, formatCurrency } from '../utils/calculations';
 
@@ -8,7 +9,20 @@ interface FuelMileagePageProps {
 }
 
 export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel }) => {
-  const { currentUser, activeVehicle, vehicleFuelLogs, deleteFuelLog } = useActiveVehicle();
+  const { currentUser, activeVehicle, vehicleFuelLogs, updateFuelLog, deleteFuelLog } =
+    useActiveVehicle();
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [draft, setDraft] = useState({
+    date: '',
+    station: '',
+    odometer: '',
+    quantity: '',
+    pricePerUnit: '',
+    fullTank: true,
+  });
+  const [historyFilter, setHistoryFilter] = useState<{ open: boolean; recordId?: string; title?: string }>({
+    open: false,
+  });
   const sym = currentUser.currencySymbol;
   const distUnit = currentUser.distanceUnit;
   const isEV = activeVehicle.fuelType === 'Electric';
@@ -124,54 +138,200 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
                 </td>
               </tr>
             ) : (
-              stats.rows.map((l) => (
-                <tr key={l.id} className="hover:bg-surface-container-high/50">
-                  <td className="py-3.5 px-5 font-mono text-mono-sm text-on-surface-variant">{l.date}</td>
-                  <td className="py-3.5 px-4 text-on-surface font-medium">{l.station}</td>
-                  <td className="py-3.5 px-4 font-mono text-mono-sm text-on-surface-variant tabular-nums">
-                    {l.odometer.toLocaleString()} {distUnit}
-                  </td>
-                  <td className="py-3.5 px-4 font-mono text-mono-sm text-on-surface tabular-nums">
-                    {l.quantity.toFixed(1)} {qtyUnit}
-                  </td>
-                  <td className="py-3.5 px-4 font-mono text-mono-sm text-on-surface-variant tabular-nums">
-                    {sym}{l.pricePerUnit.toFixed(2)}
-                  </td>
-                  <td className="py-3.5 px-4">
-                    <span
-                      className={`px-2.5 py-0.5 rounded-full text-label-sm ${
-                        l.fullTank ? 'bg-success/15 text-success' : 'bg-warning/15 text-warning'
+              stats.rows.map((l) => {
+                if (editingId === l.id) {
+                  return (
+                    <tr key={l.id} className="bg-surface-container-lowest/70">
+                      <td className="py-2 px-2">
+                        <input
+                          type="date"
+                          value={draft.date}
+                          onChange={(e) => setDraft((p) => ({ ...p, date: e.target.value }))}
+                          className="rounded bg-surface-container border border-outline-variant/60 px-2 py-1 font-mono text-xs"
+                        />
+                      </td>
+                      <td className="py-2 px-2">
+                        <input
+                          type="text"
+                          value={draft.station}
+                          onChange={(e) => setDraft((p) => ({ ...p, station: e.target.value }))}
+                          className="w-28 rounded bg-surface-container border border-outline-variant/60 px-2 py-1 text-xs"
+                        />
+                      </td>
+                      <td className="py-2 px-2">
+                        <input
+                          type="number"
+                          min="0"
+                          value={draft.odometer}
+                          onChange={(e) => setDraft((p) => ({ ...p, odometer: e.target.value }))}
+                          className="w-20 rounded bg-surface-container border border-outline-variant/60 px-2 py-1 font-mono text-xs"
+                        />
+                      </td>
+                      <td className="py-2 px-2">
+                        <input
+                          type="number"
+                          min="0.01"
+                          step="0.01"
+                          value={draft.quantity}
+                          onChange={(e) => setDraft((p) => ({ ...p, quantity: e.target.value }))}
+                          className="w-16 rounded bg-surface-container border border-outline-variant/60 px-2 py-1 font-mono text-xs"
+                        />
+                      </td>
+                      <td className="py-2 px-2">
+                        <input
+                          type="number"
+                          min="0.01"
+                          step="0.01"
+                          value={draft.pricePerUnit}
+                          onChange={(e) => setDraft((p) => ({ ...p, pricePerUnit: e.target.value }))}
+                          className="w-20 rounded bg-surface-container border border-outline-variant/60 px-2 py-1 font-mono text-xs"
+                        />
+                      </td>
+                      <td className="py-2 px-2">
+                        <label className="inline-flex items-center gap-1 text-xs cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={draft.fullTank}
+                            onChange={(e) => setDraft((p) => ({ ...p, fullTank: e.target.checked }))}
+                          />
+                          Full
+                        </label>
+                      </td>
+                      <td className="py-2 px-2 text-xs text-outline">—</td>
+                      <td className="py-2 px-2 font-mono text-xs text-right">
+                        {formatCurrency(
+                          Math.round((Number(draft.quantity) || 0) * (Number(draft.pricePerUnit) || 0)),
+                          sym
+                        )}
+                      </td>
+                      <td className="py-2 px-3 text-right whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const q = Number(draft.quantity);
+                            const r = Number(draft.pricePerUnit);
+                            const o = Number(draft.odometer);
+                            if (!draft.date || !draft.station.trim() || q <= 0 || r <= 0 || o < 0) return;
+                            updateFuelLog(l.id, {
+                              date: draft.date,
+                              station: draft.station.trim(),
+                              odometer: o,
+                              quantity: q,
+                              pricePerUnit: r,
+                              totalAmount: Math.round(q * r),
+                              fullTank: draft.fullTank,
+                            });
+                            setEditingId(null);
+                          }}
+                          aria-label="Save fuel log"
+                          className="p-1 rounded text-success hover:bg-success/15 mr-1"
+                        >
+                          <Check className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditingId(null)}
+                          aria-label="Cancel edit"
+                          className="p-1 rounded text-outline hover:text-on-surface"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                }
+
+                return (
+                  <tr key={l.id} className="hover:bg-surface-container-high/50">
+                    <td className="py-2.5 px-3 font-mono text-mono-sm text-on-surface-variant">{l.date}</td>
+                    <td className="py-2.5 px-3 text-on-surface font-medium">{l.station}</td>
+                    <td className="py-2.5 px-3 font-mono text-mono-sm text-on-surface-variant tabular-nums">
+                      {l.odometer.toLocaleString()} {distUnit}
+                    </td>
+                    <td className="py-2.5 px-3 font-mono text-mono-sm text-on-surface tabular-nums">
+                      {l.quantity.toFixed(1)} {qtyUnit}
+                    </td>
+                    <td className="py-2.5 px-3 font-mono text-mono-sm text-on-surface-variant tabular-nums">
+                      {sym}{l.pricePerUnit.toFixed(2)}
+                    </td>
+                    <td className="py-2.5 px-3">
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-label-sm ${
+                          l.fullTank ? 'bg-success/15 text-success' : 'bg-warning/15 text-warning'
+                        }`}
+                      >
+                        {l.fullTank ? (isEV ? 'Full Charge' : 'Full Tank') : 'Partial'}
+                      </span>
+                    </td>
+                    <td
+                      className={`py-2.5 px-3 font-mono text-mono-sm ${
+                        l.computedEfficiency ? 'text-primary' : 'text-outline'
                       }`}
                     >
-                      {l.fullTank ? (isEV ? 'Full Charge' : 'Full Tank') : 'Partial'}
-                    </span>
-                  </td>
-                  <td
-                    className={`py-3.5 px-4 font-mono text-mono-sm ${
-                      l.computedEfficiency ? 'text-primary' : 'text-outline'
-                    }`}
-                  >
-                    {l.efficiencyLabel}
-                  </td>
-                  <td className="py-3.5 px-5 font-mono text-mono-md text-on-surface text-right tabular-nums">
-                    {formatCurrency(l.totalCost, sym)}
-                  </td>
-                  <td className="py-3.5 px-4 text-right">
-                    <button
-                      type="button"
-                      onClick={() => deleteFuelLog(l.id)}
-                      aria-label="Delete fuel log"
-                      className="p-1.5 rounded-lg text-outline hover:text-error hover:bg-error-container/20"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </td>
-                </tr>
-              ))
+                      {l.efficiencyLabel}
+                    </td>
+                    <td className="py-2.5 px-3 font-mono text-mono-md text-on-surface text-right tabular-nums">
+                      {formatCurrency(l.totalCost, sym)}
+                    </td>
+                    <td className="py-2.5 px-3 text-right whitespace-nowrap">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingId(l.id);
+                          setDraft({
+                            date: l.date,
+                            station: l.station,
+                            odometer: String(l.odometer),
+                            quantity: String(l.quantity),
+                            pricePerUnit: String(l.pricePerUnit),
+                            fullTank: l.fullTank,
+                          });
+                        }}
+                        aria-label="Edit fuel log"
+                        className="p-1 rounded-lg text-outline hover:text-primary hover:bg-primary/10"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setHistoryFilter({
+                            open: true,
+                            recordId: l.id,
+                            title: `History · ${l.station} (${l.date})`,
+                          })
+                        }
+                        aria-label="View fuel log history"
+                        className="p-1 rounded-lg text-outline hover:text-secondary hover:bg-secondary/10"
+                      >
+                        <History className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (window.confirm(`Delete fuel log "${l.station}" (${l.date})?`)) {
+                            deleteFuelLog(l.id);
+                          }
+                        }}
+                        aria-label="Delete fuel log"
+                        className="p-1 rounded-lg text-outline hover:text-error hover:bg-error-container/20"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })
             )}
           </tbody>
         </table>
       </section>
+      <AuditHistoryModal
+        open={historyFilter.open}
+        onClose={() => setHistoryFilter({ open: false })}
+        filterRecordId={historyFilter.recordId}
+        title={historyFilter.title}
+      />
     </>
   );
 };

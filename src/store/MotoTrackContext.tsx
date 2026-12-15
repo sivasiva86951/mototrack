@@ -2,6 +2,9 @@ import React, { createContext, useContext, useEffect, useMemo, useState } from '
 import { applyVehicleTheme, getDefaultThemeForVehicleType } from '../themes';
 import type {
   AccessoryRecord,
+  AuditAction,
+  AuditLogEntry,
+  AuditRecordType,
   AuthUser,
   DocumentProcessingJob,
   ExpenseRecord,
@@ -76,6 +79,7 @@ function createEmptyDb(): UserDatabase {
     accessories: [],
     customEvents: [],
     customReminders: [],
+    auditLogs: [],
   };
 }
 
@@ -131,6 +135,7 @@ function loadUserDb(userId: string): UserDatabase {
         accessories: parsed.accessories || [],
         customEvents: parsed.customEvents || [],
         customReminders: parsed.customReminders || [],
+        auditLogs: parsed.auditLogs || [],
       };
     }
   } catch {
@@ -168,6 +173,8 @@ interface MotoTrackContextValue {
   vehicleAccessories: AccessoryRecord[];
   vehicleCustomEvents: TimelineEvent[];
   vehicleCustomReminders: ReminderItem[];
+  vehicleAuditLogs: AuditLogEntry[];
+  allAuditLogs: AuditLogEntry[];
   uploadAndProcessManual: (
     file: File,
     meta: {
@@ -208,16 +215,22 @@ interface MotoTrackContextValue {
   updateExpense: (id: string, patch: Partial<ExpenseRecord>) => void;
   deleteExpense: (id: string) => void;
   addFuelLog: (log: Omit<FuelRecord, 'id' | 'userId' | 'vehicleId' | 'createdAt'>) => void;
+  updateFuelLog: (id: string, patch: Partial<FuelRecord>) => void;
   deleteFuelLog: (id: string) => void;
   addOdometerReading: (
     reading: Omit<OdometerRecord, 'id' | 'userId' | 'vehicleId' | 'createdAt'>
   ) => { ok: boolean; error?: string };
+  updateOdometerReading: (id: string, patch: Partial<OdometerRecord>) => { ok: boolean; error?: string };
+  deleteOdometerReading: (id: string) => void;
   addMaintenanceLog: (log: Omit<MaintenanceRecord, 'id' | 'userId' | 'vehicleId' | 'createdAt'>) => void;
+  updateMaintenanceLog: (id: string, patch: Partial<MaintenanceRecord>) => void;
   deleteMaintenanceLog: (id: string) => void;
   addAccessory: (acc: Omit<AccessoryRecord, 'id' | 'userId' | 'vehicleId' | 'createdAt'>) => void;
   updateAccessory: (id: string, patch: Partial<AccessoryRecord>) => void;
   deleteAccessory: (id: string) => void;
   addReminder: (rem: Omit<ReminderItem, 'id' | 'userId' | 'vehicleId'>) => void;
+  updateReminder: (id: string, patch: Partial<ReminderItem>) => void;
+  deleteReminder: (id: string) => void;
   toggleReminderComplete: (id: string) => void;
   importStateJson: (raw: string) => boolean;
 }
@@ -559,30 +572,124 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     return newV;
   };
 
+  const makeAuditEntry = (
+    vehicleId: string,
+    recordType: AuditRecordType,
+    recordId: string,
+    recordLabel: string,
+    action: AuditAction,
+    previousValue: Record<string, unknown> | null,
+    updatedValue: Record<string, unknown> | null,
+    vehiclesSnapshot?: VehicleProfile[]
+  ): AuditLogEntry => {
+    const v = (vehiclesSnapshot || db.vehicles).find((veh) => veh.id === vehicleId) || activeVehicle;
+    return {
+      id: 'aud_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      userId: currentUser?.id || '',
+      userName: currentUser?.name || 'Rider',
+      userEmail: currentUser?.email || '',
+      vehicleId,
+      vehicleLabel: v ? `${v.brand} ${v.model} (${v.registration || v.year})` : vehicleId,
+      recordType,
+      recordId,
+      recordLabel,
+      action,
+      previousValue,
+      updatedValue,
+      timestamp: new Date().toISOString(),
+    };
+  };
+
   const updateVehicle = (id: string, patch: Partial<VehicleProfile>) => {
-    setDb((prev) => ({
-      ...prev,
-      vehicles: prev.vehicles.map((v) => (v.id === id ? { ...v, ...patch } : v)),
-    }));
+    setDb((prev) => {
+      const existing = prev.vehicles.find((v) => v.id === id);
+      if (!existing) return prev;
+      const updated = { ...existing, ...patch };
+      const isScheduleOnly = Object.keys(patch).length === 1 && 'serviceSchedule' in patch;
+      const audit = isScheduleOnly
+        ? null
+        : makeAuditEntry(
+            id,
+            'vehicle',
+            id,
+            `${existing.brand} ${existing.model}`,
+            'Updated',
+            {
+              brand: existing.brand,
+              model: existing.model,
+              year: existing.year,
+              registration: existing.registration,
+              odometer: existing.odometer,
+            },
+            {
+              brand: updated.brand,
+              model: updated.model,
+              year: updated.year,
+              registration: updated.registration,
+              odometer: updated.odometer,
+            },
+            prev.vehicles
+          );
+      return {
+        ...prev,
+        vehicles: prev.vehicles.map((v) => (v.id === id ? updated : v)),
+        auditLogs: audit ? [audit, ...(prev.auditLogs || [])] : prev.auditLogs || [],
+      };
+    });
   };
 
   const updateVehicleSchedule = (id: string, schedule: ServiceScheduleItem[]) => {
     if (!currentUser) return;
-    updateVehicle(id, { serviceSchedule: schedule });
-    setDb((prev) => ({
-      ...prev,
-      scheduleHistory: [
+    setDb((prev) => {
+      const existing = prev.vehicles.find((v) => v.id === id);
+      const prevSched = existing?.serviceSchedule || [];
+      const audit = makeAuditEntry(
+        id,
+        'service_config',
+        id,
+        `Service Schedule (${schedule.length} steps)`,
+        'Updated',
         {
-          id: 'sh_' + Date.now(),
-          vehicleId: id,
-          userId: currentUser.id,
-          timestamp: new Date().toISOString(),
-          source: 'Manual Schedule Editor',
-          summary: `Updated ${schedule.length} service schedule step(s).`,
+          services: prevSched.map((s) => ({
+            id: s.id,
+            serviceNumber: s.serviceNumber,
+            title: s.title,
+            minOdometer: s.minOdometer,
+            maxOdometer: s.maxOdometer,
+            cost: s.cost ?? 0,
+            enabled: s.enabled !== false,
+          })),
         },
-        ...prev.scheduleHistory,
-      ],
-    }));
+        {
+          services: schedule.map((s) => ({
+            id: s.id,
+            serviceNumber: s.serviceNumber,
+            title: s.title,
+            minOdometer: s.minOdometer,
+            maxOdometer: s.maxOdometer,
+            cost: s.cost ?? 0,
+            enabled: s.enabled !== false,
+          })),
+        },
+        prev.vehicles
+      );
+      return {
+        ...prev,
+        vehicles: prev.vehicles.map((v) => (v.id === id ? { ...v, serviceSchedule: schedule } : v)),
+        scheduleHistory: [
+          {
+            id: 'sh_' + Date.now(),
+            vehicleId: id,
+            userId: currentUser.id,
+            timestamp: new Date().toISOString(),
+            source: 'Service Configuration Editor',
+            summary: `Updated ${schedule.length} service schedule step(s).`,
+          },
+          ...prev.scheduleHistory,
+        ],
+        auditLogs: [audit, ...(prev.auditLogs || [])],
+      };
+    });
   };
 
   const uploadAndProcessManual = async (
@@ -822,20 +929,85 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       createdAt: new Date().toISOString(),
     };
 
-    setDb((prev) => ({
-      ...prev,
-      vehicles: prev.vehicles.map((v) =>
-        v.id === activeVehicle.id
-          ? {
-              ...v,
-              odometer: reading.isCorrection ? reading.value : Math.max(v.odometer, reading.value),
-            }
-          : v
-      ),
-      odometerLogs: [newLog, ...prev.odometerLogs],
-    }));
+    setDb((prev) => {
+      const audit = makeAuditEntry(
+        activeVehicle.id,
+        'odometer',
+        newLog.id,
+        `${newLog.value} ${currentUser.distanceUnit}`,
+        'Created',
+        null,
+        { date: newLog.date, value: newLog.value, source: newLog.source, notes: newLog.notes },
+        prev.vehicles
+      );
+      return {
+        ...prev,
+        vehicles: prev.vehicles.map((v) =>
+          v.id === activeVehicle.id
+            ? {
+                ...v,
+                odometer: reading.isCorrection ? reading.value : Math.max(v.odometer, reading.value),
+              }
+            : v
+        ),
+        odometerLogs: [newLog, ...prev.odometerLogs],
+        auditLogs: [audit, ...(prev.auditLogs || [])],
+      };
+    });
 
     return { ok: true };
+  };
+
+  const updateOdometerReading = (
+    id: string,
+    patch: Partial<OdometerRecord>
+  ): { ok: boolean; error?: string } => {
+    if (patch.value !== undefined && (Number.isNaN(Number(patch.value)) || Number(patch.value) < 0)) {
+      return { ok: false, error: 'Odometer reading must be 0 or greater.' };
+    }
+    setDb((prev) => {
+      const existing = prev.odometerLogs.find((o) => o.id === id);
+      if (!existing) return prev;
+      const updated = { ...existing, ...patch };
+      const audit = makeAuditEntry(
+        existing.vehicleId,
+        'odometer',
+        id,
+        `${updated.value} km`,
+        'Updated',
+        { date: existing.date, value: existing.value, notes: existing.notes },
+        { date: updated.date, value: updated.value, notes: updated.notes },
+        prev.vehicles
+      );
+      return {
+        ...prev,
+        odometerLogs: prev.odometerLogs.map((o) => (o.id === id ? updated : o)),
+        auditLogs: [audit, ...(prev.auditLogs || [])],
+      };
+    });
+    return { ok: true };
+  };
+
+  const deleteOdometerReading = (id: string) => {
+    setDb((prev) => {
+      const existing = prev.odometerLogs.find((o) => o.id === id);
+      if (!existing) return prev;
+      const audit = makeAuditEntry(
+        existing.vehicleId,
+        'odometer',
+        id,
+        `${existing.value} km`,
+        'Deleted',
+        { date: existing.date, value: existing.value, notes: existing.notes },
+        null,
+        prev.vehicles
+      );
+      return {
+        ...prev,
+        odometerLogs: prev.odometerLogs.filter((o) => o.id !== id),
+        auditLogs: [audit, ...(prev.auditLogs || [])],
+      };
+    });
   };
 
   const addExpense = (exp: Omit<ExpenseRecord, 'id' | 'userId' | 'vehicleId' | 'createdAt'>) => {
@@ -848,39 +1020,87 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       vehicleId: activeVehicle.id,
       createdAt: nowIso,
     };
-    setDb((prev) => ({
-      ...prev,
-      vehicles: prev.vehicles.map((v) =>
-        v.id === activeVehicle.id ? { ...v, odometer: Math.max(v.odometer, exp.odometer || 0) } : v
-      ),
-      expenses: [newExp, ...prev.expenses],
-    }));
+    setDb((prev) => {
+      const audit = makeAuditEntry(
+        activeVehicle.id,
+        'expense',
+        newExp.id,
+        newExp.title,
+        'Created',
+        null,
+        { title: newExp.title, category: newExp.category, amount: newExp.amount, date: newExp.date },
+        prev.vehicles
+      );
+      return {
+        ...prev,
+        vehicles: prev.vehicles.map((v) =>
+          v.id === activeVehicle.id ? { ...v, odometer: Math.max(v.odometer, exp.odometer || 0) } : v
+        ),
+        expenses: [newExp, ...prev.expenses],
+        auditLogs: [audit, ...(prev.auditLogs || [])],
+      };
+    });
   };
 
   const updateExpense = (id: string, patch: Partial<ExpenseRecord>) => {
-    setDb((prev) => ({
-      ...prev,
-      expenses: prev.expenses.map((e) => (e.id === id ? { ...e, ...patch } : e)),
-    }));
+    setDb((prev) => {
+      const existing = prev.expenses.find((e) => e.id === id);
+      if (!existing) return prev;
+      const updated = { ...existing, ...patch };
+      const audit = makeAuditEntry(
+        existing.vehicleId,
+        'expense',
+        id,
+        updated.title,
+        'Updated',
+        { title: existing.title, category: existing.category, amount: existing.amount, date: existing.date },
+        { title: updated.title, category: updated.category, amount: updated.amount, date: updated.date },
+        prev.vehicles
+      );
+      return {
+        ...prev,
+        expenses: prev.expenses.map((e) => (e.id === id ? updated : e)),
+        auditLogs: [audit, ...(prev.auditLogs || [])],
+      };
+    });
   };
 
   const deleteExpense = (id: string) => {
-    setDb((prev) => ({ ...prev, expenses: prev.expenses.filter((e) => e.id !== id) }));
+    setDb((prev) => {
+      const existing = prev.expenses.find((e) => e.id === id);
+      if (!existing) return prev;
+      const audit = makeAuditEntry(
+        existing.vehicleId,
+        'expense',
+        id,
+        existing.title,
+        'Deleted',
+        { title: existing.title, category: existing.category, amount: existing.amount, date: existing.date },
+        null,
+        prev.vehicles
+      );
+      return {
+        ...prev,
+        expenses: prev.expenses.filter((e) => e.id !== id),
+        auditLogs: [audit, ...(prev.auditLogs || [])],
+      };
+    });
   };
 
   const addFuelLog = (log: Omit<FuelRecord, 'id' | 'userId' | 'vehicleId' | 'createdAt'>) => {
     if (!currentUser || !activeVehicle) return;
     const nowIso = new Date().toISOString();
+    const stamp = Date.now();
     const newLog: FuelRecord = {
       ...log,
-      id: 'fuel_' + Date.now(),
+      id: 'fuel_' + stamp,
       userId: currentUser.id,
       vehicleId: activeVehicle.id,
       createdAt: nowIso,
     };
     const totalCost = log.totalAmount ?? Math.round(log.quantity * log.pricePerUnit);
     const linkedExp: ExpenseRecord = {
-      id: 'exp_fuel_' + Date.now(),
+      id: 'exp_fuel_' + stamp,
       userId: currentUser.id,
       vehicleId: activeVehicle.id,
       title: `${log.station} (${log.quantity.toFixed(1)} ${activeVehicle.fuelType === 'Electric' ? 'kWh' : 'L'})`,
@@ -893,7 +1113,7 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       createdAt: nowIso,
     };
     const odoLog: OdometerRecord = {
-      id: 'odo_f_' + Date.now(),
+      id: 'odo_f_' + stamp,
       userId: currentUser.id,
       vehicleId: activeVehicle.id,
       date: log.date,
@@ -903,19 +1123,113 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       createdAt: nowIso,
     };
 
-    setDb((prev) => ({
-      ...prev,
-      vehicles: prev.vehicles.map((v) =>
-        v.id === activeVehicle.id ? { ...v, odometer: Math.max(v.odometer, log.odometer) } : v
-      ),
-      fuelLogs: [newLog, ...prev.fuelLogs],
-      expenses: [linkedExp, ...prev.expenses],
-      odometerLogs: [odoLog, ...prev.odometerLogs],
-    }));
+    setDb((prev) => {
+      const audit = makeAuditEntry(
+        activeVehicle.id,
+        'fuel',
+        newLog.id,
+        `${newLog.station} · ${newLog.date}`,
+        'Created',
+        null,
+        {
+          date: newLog.date,
+          station: newLog.station,
+          odometer: newLog.odometer,
+          quantity: newLog.quantity,
+          pricePerUnit: newLog.pricePerUnit,
+          totalAmount: totalCost,
+          fullTank: newLog.fullTank,
+        },
+        prev.vehicles
+      );
+      return {
+        ...prev,
+        vehicles: prev.vehicles.map((v) =>
+          v.id === activeVehicle.id ? { ...v, odometer: Math.max(v.odometer, log.odometer) } : v
+        ),
+        fuelLogs: [newLog, ...prev.fuelLogs],
+        expenses: [linkedExp, ...prev.expenses],
+        odometerLogs: [odoLog, ...prev.odometerLogs],
+        auditLogs: [audit, ...(prev.auditLogs || [])],
+      };
+    });
+  };
+
+  const updateFuelLog = (id: string, patch: Partial<FuelRecord>) => {
+    setDb((prev) => {
+      const existing = prev.fuelLogs.find((f) => f.id === id);
+      if (!existing) return prev;
+      const updated = { ...existing, ...patch };
+      const nextTotal =
+        updated.totalAmount ?? Math.round(updated.quantity * updated.pricePerUnit);
+      const linkedExpId = id.replace(/^fuel_/, 'exp_fuel_');
+      const linkedOdoId = id.replace(/^fuel_/, 'odo_f_');
+      const audit = makeAuditEntry(
+        existing.vehicleId,
+        'fuel',
+        id,
+        `${updated.station} · ${updated.date}`,
+        'Updated',
+        {
+          date: existing.date,
+          station: existing.station,
+          odometer: existing.odometer,
+          quantity: existing.quantity,
+          pricePerUnit: existing.pricePerUnit,
+          fullTank: existing.fullTank,
+        },
+        {
+          date: updated.date,
+          station: updated.station,
+          odometer: updated.odometer,
+          quantity: updated.quantity,
+          pricePerUnit: updated.pricePerUnit,
+          fullTank: updated.fullTank,
+        },
+        prev.vehicles
+      );
+      return {
+        ...prev,
+        fuelLogs: prev.fuelLogs.map((f) => (f.id === id ? { ...updated, totalAmount: nextTotal } : f)),
+        expenses: prev.expenses.map((e) =>
+          e.id === linkedExpId
+            ? { ...e, amount: nextTotal, date: updated.date, odometer: updated.odometer }
+            : e
+        ),
+        odometerLogs: prev.odometerLogs.map((o) =>
+          o.id === linkedOdoId ? { ...o, date: updated.date, value: updated.odometer } : o
+        ),
+        auditLogs: [audit, ...(prev.auditLogs || [])],
+      };
+    });
   };
 
   const deleteFuelLog = (id: string) => {
-    setDb((prev) => ({ ...prev, fuelLogs: prev.fuelLogs.filter((f) => f.id !== id) }));
+    setDb((prev) => {
+      const existing = prev.fuelLogs.find((f) => f.id === id);
+      if (!existing) return prev;
+      const audit = makeAuditEntry(
+        existing.vehicleId,
+        'fuel',
+        id,
+        `${existing.station} · ${existing.date}`,
+        'Deleted',
+        {
+          date: existing.date,
+          station: existing.station,
+          odometer: existing.odometer,
+          quantity: existing.quantity,
+          pricePerUnit: existing.pricePerUnit,
+        },
+        null,
+        prev.vehicles
+      );
+      return {
+        ...prev,
+        fuelLogs: prev.fuelLogs.filter((f) => f.id !== id),
+        auditLogs: [audit, ...(prev.auditLogs || [])],
+      };
+    });
   };
 
   const addMaintenanceLog = (
@@ -923,76 +1237,181 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   ) => {
     if (!currentUser || !activeVehicle) return;
     const nowIso = new Date().toISOString();
-    const newMaint: MaintenanceRecord = {
+    const stamp = Date.now();
+    // Free Labour for scheduled services: labourCost is always ₹0
+    const freeLabourLog: MaintenanceRecord = {
       ...log,
-      id: 'maint_' + Date.now(),
+      labourCost: 0,
+      id: 'maint_' + stamp,
       userId: currentUser.id,
       vehicleId: activeVehicle.id,
       createdAt: nowIso,
     };
-    const total = log.partsCost + log.labourCost;
+    const total =
+      (freeLabourLog.oilCost || 0) +
+      freeLabourLog.partsCost +
+      (freeLabourLog.otherMaterialCost || 0);
     const linkedExp: ExpenseRecord = {
-      id: 'exp_maint_' + Date.now(),
+      id: 'exp_maint_' + stamp,
       userId: currentUser.id,
       vehicleId: activeVehicle.id,
-      title: log.serviceType,
+      title: freeLabourLog.serviceType,
       category: 'Maintenance / Periodic Service',
       categoryId: 'maintenance',
       amount: total,
-      date: log.date,
-      odometer: log.odometer,
+      date: freeLabourLog.date,
+      odometer: freeLabourLog.odometer,
       paymentMethod: 'UPI',
       createdAt: nowIso,
     };
     const odoLog: OdometerRecord = {
-      id: 'odo_m_' + Date.now(),
+      id: 'odo_m_' + stamp,
       userId: currentUser.id,
       vehicleId: activeVehicle.id,
-      date: log.date,
-      value: log.odometer,
+      date: freeLabourLog.date,
+      value: freeLabourLog.odometer,
       source: 'maintenance',
-      notes: log.serviceType,
+      notes: freeLabourLog.serviceType,
       createdAt: nowIso,
     };
 
-    setDb((prev) => ({
-      ...prev,
-      vehicles: prev.vehicles.map((v) => {
-        if (v.id !== activeVehicle.id) return v;
-        const currentSched = v.serviceSchedule || getDefaultScheduleForVehicle(v.vehicleType);
-        let marked = false;
-        const updatedSched = currentSched.map((item) => {
-          if (!marked && !item.completed) {
-            marked = true;
-            return {
-              ...item,
-              completed: true,
-              completedDate: log.date,
-              completedOdometer: log.odometer,
-            };
-          }
-          return item;
-        });
-        const nextPending = updatedSched.find((i) => !i.completed);
-        const nextOdo = nextPending?.minOdometer
-          ? log.odometer + nextPending.minOdometer
-          : log.nextDueOdometer || v.nextServiceOdometer;
-        return {
-          ...v,
-          odometer: Math.max(v.odometer, log.odometer),
-          lastServiceOdometer: log.odometer,
-          nextServiceOdometer: nextOdo,
-          serviceSchedule: updatedSched,
-        };
-      }),
-      maintenanceLogs: [newMaint, ...prev.maintenanceLogs],
-      expenses: [linkedExp, ...prev.expenses],
-      odometerLogs: [odoLog, ...prev.odometerLogs],
-    }));
+    setDb((prev) => {
+      const audit = makeAuditEntry(
+        activeVehicle.id,
+        'maintenance',
+        freeLabourLog.id,
+        freeLabourLog.serviceType,
+        'Created',
+        null,
+        {
+          serviceType: freeLabourLog.serviceType,
+          date: freeLabourLog.date,
+          odometer: freeLabourLog.odometer,
+          serviceCenter: freeLabourLog.serviceCenter,
+          partsCost: freeLabourLog.partsCost,
+          labourCost: 0,
+        },
+        prev.vehicles
+      );
+      return {
+        ...prev,
+        vehicles: prev.vehicles.map((v) => {
+          if (v.id !== activeVehicle.id) return v;
+          const currentSched = v.serviceSchedule || getDefaultScheduleForVehicle(v.vehicleType);
+          let marked = false;
+          const updatedSched = currentSched.map((item) => {
+            if (!marked && !item.completed) {
+              marked = true;
+              return {
+                ...item,
+                completed: true,
+                completedDate: freeLabourLog.date,
+                completedOdometer: freeLabourLog.odometer,
+              };
+            }
+            return item;
+          });
+          const nextPending = updatedSched.find((i) => !i.completed);
+          const nextOdo = nextPending?.minOdometer
+            ? freeLabourLog.odometer + nextPending.minOdometer
+            : freeLabourLog.nextDueOdometer || v.nextServiceOdometer;
+          return {
+            ...v,
+            odometer: Math.max(v.odometer, freeLabourLog.odometer),
+            lastServiceOdometer: freeLabourLog.odometer,
+            nextServiceOdometer: nextOdo,
+            serviceSchedule: updatedSched,
+          };
+        }),
+        maintenanceLogs: [freeLabourLog, ...prev.maintenanceLogs],
+        expenses: [linkedExp, ...prev.expenses],
+        odometerLogs: [odoLog, ...prev.odometerLogs],
+        auditLogs: [audit, ...(prev.auditLogs || [])],
+      };
+    });
+  };
+
+  const updateMaintenanceLog = (id: string, patch: Partial<MaintenanceRecord>) => {
+    setDb((prev) => {
+      const existing = prev.maintenanceLogs.find((m) => m.id === id);
+      if (!existing) return prev;
+      const updated: MaintenanceRecord = {
+        ...existing,
+        ...patch,
+        labourCost: 0,
+      };
+      const total =
+        (updated.oilCost || 0) + updated.partsCost + (updated.otherMaterialCost || 0);
+      const linkedExpId = id.replace(/^maint_/, 'exp_maint_');
+      const audit = makeAuditEntry(
+        existing.vehicleId,
+        'maintenance',
+        id,
+        updated.serviceType,
+        'Updated',
+        {
+          serviceType: existing.serviceType,
+          date: existing.date,
+          odometer: existing.odometer,
+          serviceCenter: existing.serviceCenter,
+          partsCost: existing.partsCost,
+          labourCost: existing.labourCost,
+        },
+        {
+          serviceType: updated.serviceType,
+          date: updated.date,
+          odometer: updated.odometer,
+          serviceCenter: updated.serviceCenter,
+          partsCost: updated.partsCost,
+          labourCost: 0,
+        },
+        prev.vehicles
+      );
+      return {
+        ...prev,
+        maintenanceLogs: prev.maintenanceLogs.map((m) => (m.id === id ? updated : m)),
+        expenses: prev.expenses.map((e) =>
+          e.id === linkedExpId
+            ? {
+                ...e,
+                title: updated.serviceType,
+                amount: total,
+                date: updated.date,
+                odometer: updated.odometer,
+              }
+            : e
+        ),
+        auditLogs: [audit, ...(prev.auditLogs || [])],
+      };
+    });
   };
 
   const deleteMaintenanceLog = (id: string) => {
-    setDb((prev) => ({ ...prev, maintenanceLogs: prev.maintenanceLogs.filter((m) => m.id !== id) }));
+    setDb((prev) => {
+      const existing = prev.maintenanceLogs.find((m) => m.id === id);
+      if (!existing) return prev;
+      const audit = makeAuditEntry(
+        existing.vehicleId,
+        'maintenance',
+        id,
+        existing.serviceType,
+        'Deleted',
+        {
+          serviceType: existing.serviceType,
+          date: existing.date,
+          odometer: existing.odometer,
+          partsCost: existing.partsCost,
+          labourCost: existing.labourCost,
+        },
+        null,
+        prev.vehicles
+      );
+      return {
+        ...prev,
+        maintenanceLogs: prev.maintenanceLogs.filter((m) => m.id !== id),
+        auditLogs: [audit, ...(prev.auditLogs || [])],
+      };
+    });
   };
 
   const addAccessory = (acc: Omit<AccessoryRecord, 'id' | 'userId' | 'vehicleId' | 'createdAt'>) => {
@@ -1053,24 +1472,101 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const addReminder = (rem: Omit<ReminderItem, 'id' | 'userId' | 'vehicleId'>) => {
     if (!currentUser || !activeVehicle) return;
-    setDb((prev) => ({
-      ...prev,
-      customReminders: [
-        { ...rem, id: 'rem_' + Date.now(), userId: currentUser.id, vehicleId: activeVehicle.id },
-        ...prev.customReminders,
-      ],
-    }));
+    const newRem: ReminderItem = {
+      ...rem,
+      id: 'rem_' + Date.now(),
+      userId: currentUser.id,
+      vehicleId: activeVehicle.id,
+    };
+    setDb((prev) => {
+      const audit = makeAuditEntry(
+        activeVehicle.id,
+        'reminder',
+        newRem.id,
+        newRem.title,
+        'Created',
+        null,
+        { title: newRem.title, targetLabel: newRem.targetLabel, detail: newRem.detail },
+        prev.vehicles
+      );
+      return {
+        ...prev,
+        customReminders: [newRem, ...prev.customReminders],
+        auditLogs: [audit, ...(prev.auditLogs || [])],
+      };
+    });
+  };
+
+  const updateReminder = (id: string, patch: Partial<ReminderItem>) => {
+    setDb((prev) => {
+      const existing = prev.customReminders.find((r) => r.id === id);
+      if (!existing) return prev;
+      const updated = { ...existing, ...patch };
+      const audit = makeAuditEntry(
+        existing.vehicleId,
+        'reminder',
+        id,
+        updated.title,
+        'Updated',
+        { title: existing.title, targetLabel: existing.targetLabel, detail: existing.detail },
+        { title: updated.title, targetLabel: updated.targetLabel, detail: updated.detail },
+        prev.vehicles
+      );
+      return {
+        ...prev,
+        customReminders: prev.customReminders.map((r) => (r.id === id ? updated : r)),
+        auditLogs: [audit, ...(prev.auditLogs || [])],
+      };
+    });
+  };
+
+  const deleteReminder = (id: string) => {
+    setDb((prev) => {
+      const existing = prev.customReminders.find((r) => r.id === id);
+      if (!existing) return prev;
+      const audit = makeAuditEntry(
+        existing.vehicleId,
+        'reminder',
+        id,
+        existing.title,
+        'Deleted',
+        { title: existing.title, targetLabel: existing.targetLabel, detail: existing.detail },
+        null,
+        prev.vehicles
+      );
+      return {
+        ...prev,
+        customReminders: prev.customReminders.filter((r) => r.id !== id),
+        auditLogs: [audit, ...(prev.auditLogs || [])],
+      };
+    });
   };
 
   const toggleReminderComplete = (id: string) => {
-    setDb((prev) => ({
-      ...prev,
-      customReminders: prev.customReminders.map((r) =>
-        r.id === id
-          ? { ...r, completed: !r.completed, status: !r.completed ? 'Completed' : 'Upcoming' }
-          : r
-      ),
-    }));
+    setDb((prev) => {
+      const existing = prev.customReminders.find((r) => r.id === id);
+      if (!existing) return prev;
+      const nextCompleted = !existing.completed;
+      const audit = makeAuditEntry(
+        existing.vehicleId,
+        'reminder',
+        id,
+        existing.title,
+        'Updated',
+        { completed: Boolean(existing.completed), status: existing.status },
+        { completed: nextCompleted, status: nextCompleted ? 'Completed' : 'Upcoming' },
+        prev.vehicles
+      );
+      return {
+        ...prev,
+        customReminders: prev.customReminders.map((r) =>
+          r.id === id
+            ? { ...r, completed: nextCompleted, status: nextCompleted ? 'Completed' : 'Upcoming' }
+            : r
+        ),
+        auditLogs: [audit, ...(prev.auditLogs || [])],
+      };
+    });
   };
 
   const importStateJson = (raw: string): boolean => {
@@ -1091,6 +1587,7 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           accessories: (parsed.accessories || []).map((a) => ({ ...a, userId: currentUser.id })),
           customEvents: (parsed.customEvents || []).map((t) => ({ ...t, userId: currentUser.id })),
           customReminders: (parsed.customReminders || []).map((r) => ({ ...r, userId: currentUser.id })),
+          auditLogs: (parsed.auditLogs || []).map((a) => ({ ...a, userId: currentUser.id })),
         };
         setDb(scoped);
         return true;
@@ -1140,6 +1637,11 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     () => db.customReminders.filter((r) => r.vehicleId === activeId),
     [db.customReminders, activeId]
   );
+  const vehicleAuditLogs = useMemo(
+    () => (db.auditLogs || []).filter((a) => a.vehicleId === activeId),
+    [db.auditLogs, activeId]
+  );
+  const allAuditLogs = useMemo(() => db.auditLogs || [], [db.auditLogs]);
 
   return (
     <MotoTrackContext.Provider
@@ -1186,15 +1688,23 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         updateExpense,
         deleteExpense,
         addFuelLog,
+        updateFuelLog,
         deleteFuelLog,
         addOdometerReading,
+        updateOdometerReading,
+        deleteOdometerReading,
         addMaintenanceLog,
+        updateMaintenanceLog,
         deleteMaintenanceLog,
         addAccessory,
         updateAccessory,
         deleteAccessory,
         addReminder,
+        updateReminder,
+        deleteReminder,
         toggleReminderComplete,
+        vehicleAuditLogs,
+        allAuditLogs,
         importStateJson,
       }}
     >

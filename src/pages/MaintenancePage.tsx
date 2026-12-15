@@ -4,20 +4,27 @@ import {
   Check,
   CheckCircle2,
   FileText,
+  History,
   Pencil,
   Plus,
   Power,
+  SlidersHorizontal,
   Trash2,
   Upload,
   X,
 } from 'lucide-react';
+import { AuditHistoryModal } from '../components/AuditHistoryModal';
 import { ManualExtractionLoader } from '../components/ManualExtractionLoader';
 import { ManualReviewModal } from '../components/ManualReviewModal';
 import { ServiceScheduleManager } from '../components/ServiceScheduleManager';
 import { useActiveVehicle } from '../store/MotoTrackContext';
-import type { ServiceScheduleItem } from '../types';
+import type { MaintenanceRecord, ServiceScheduleItem } from '../types';
 import { formatCurrency } from '../utils/calculations';
-import { evaluateServiceSchedule, getDefaultScheduleForVehicle } from '../utils/maintenanceEngine';
+import {
+  evaluateServiceSchedule,
+  getDefaultScheduleForVehicle,
+  validateServiceScheduleItem,
+} from '../utils/maintenanceEngine';
 
 interface MaintenancePageProps {
   onOpenAddMaintenance: () => void;
@@ -32,6 +39,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({ onOpenAddMaint
     vehicleDocumentJobs,
     vehicleExtractedSpecs,
     updateVehicleSchedule,
+    updateMaintenanceLog,
     uploadAndProcessManual,
     approveExtractedSpecs,
     deleteVehicleDocument,
@@ -39,15 +47,37 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({ onOpenAddMaint
   } = useActiveVehicle();
 
   const [scheduleOpen, setScheduleOpen] = useState(false);
+  const [configOpen, setConfigOpen] = useState(false);
+  const [historyFilter, setHistoryFilter] = useState<{ open: boolean; recordId?: string; title?: string }>({
+    open: false,
+  });
   const [reviewDocId, setReviewDocId] = useState<string | null>(null);
   const [uploadError, setUploadError] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Inline edit state for Service 1, 2, 3
+  // Inline edit state for Service 1, 2, 3 cards
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draftTitle, setDraftTitle] = useState('');
   const [draftDesc, setDraftDesc] = useState('');
+  const [draftMinKm, setDraftMinKm] = useState('');
+  const [draftMaxKm, setDraftMaxKm] = useState('');
   const [draftCost, setDraftCost] = useState('');
+  const [serviceError, setServiceError] = useState('');
+
+  // Admin bulk service configuration state
+  const [configDraft, setConfigDraft] = useState<ServiceScheduleItem[]>([]);
+  const [configError, setConfigError] = useState('');
+
+  // Inline edit state for individual Maintenance Logs
+  const [editingLogId, setEditingLogId] = useState<string | null>(null);
+  const [logDraft, setLogDraft] = useState<{
+    serviceType: string;
+    date: string;
+    odometer: string;
+    serviceCenter: string;
+    partsCost: string;
+  }>({ serviceType: '', date: '', odometer: '', serviceCenter: '', partsCost: '' });
+  const [logError, setLogError] = useState('');
 
   const activeJobs = vehicleDocumentJobs.filter(
     (j) => j.status === 'Uploading' || j.status === 'Processing' || j.status === 'Extracting'
@@ -60,11 +90,9 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({ onOpenAddMaint
   const distUnit = currentUser.distanceUnit;
 
   const baseSchedule = useMemo<ServiceScheduleItem[]>(() => {
-    const existing =
-      activeVehicle.serviceSchedule && activeVehicle.serviceSchedule.length > 0
-        ? activeVehicle.serviceSchedule
-        : getDefaultScheduleForVehicle(activeVehicle.vehicleType);
-    return existing;
+    return activeVehicle.serviceSchedule && activeVehicle.serviceSchedule.length > 0
+      ? activeVehicle.serviceSchedule
+      : getDefaultScheduleForVehicle(activeVehicle.vehicleType);
   }, [activeVehicle.serviceSchedule, activeVehicle.vehicleType]);
 
   const evaluatedSchedule = useMemo(
@@ -86,55 +114,130 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({ onOpenAddMaint
     };
   });
 
-  // All three services are Free Services: Labour Charges = ₹0 always.
+  // Free Labour for first 3 services across all brands: Labour Charges = ₹0
   const additionalPartsCost = vehicleMaintenanceLogs.reduce(
-    (sum, m) => sum + Math.max(0, Number(m.partsCost) || 0),
+    (sum, m) => sum + Math.max(0, (Number(m.oilCost) || 0) + (Number(m.partsCost) || 0) + (Number(m.otherMaterialCost) || 0)),
     0
   );
   const servicesSum = serviceCosts.reduce((sum, s) => sum + s.cost, 0);
   const totalCost = servicesSum + additionalPartsCost;
 
-  const startEdit = (item: ServiceScheduleItem) => {
+  const startEditService = (item: ServiceScheduleItem) => {
+    setServiceError('');
     setEditingId(item.id);
     setDraftTitle(item.title);
     setDraftDesc(item.description || '');
+    setDraftMinKm(String(item.minOdometer ?? 0));
+    setDraftMaxKm(String(item.maxOdometer ?? 0));
     setDraftCost(item.cost !== undefined ? String(item.cost) : '0');
   };
 
-  const cancelEdit = () => {
+  const cancelEditService = () => {
     setEditingId(null);
-    setDraftTitle('');
-    setDraftDesc('');
-    setDraftCost('');
+    setServiceError('');
   };
 
   const saveServiceEdit = (id: string) => {
-    const nextCost = Math.max(0, Number(draftCost) || 0);
+    const minOdo = Number(draftMinKm);
+    const maxOdo = Number(draftMaxKm);
+    const nextCost = Number(draftCost || 0);
+    const check = validateServiceScheduleItem({
+      title: draftTitle,
+      minOdometer: minOdo,
+      maxOdometer: maxOdo,
+      cost: nextCost,
+    });
+    if (!check.ok) {
+      setServiceError(check.error || 'Invalid service configuration.');
+      return;
+    }
+
     const updated = baseSchedule.map((item) =>
       item.id === id
         ? {
             ...item,
-            title: draftTitle.trim() || item.title,
+            title: draftTitle.trim(),
             description: draftDesc.trim(),
+            minOdometer: minOdo,
+            maxOdometer: maxOdo,
             cost: nextCost,
             isFreeService: true,
           }
         : item
     );
     updateVehicleSchedule(activeVehicle.id, updated);
-    cancelEdit();
+    cancelEditService();
   };
 
   const toggleServiceEnabled = (id: string) => {
     const updated = baseSchedule.map((item) =>
-      item.id === id
-        ? {
-            ...item,
-            enabled: item.enabled === false ? true : false,
-          }
-        : item
+      item.id === id ? { ...item, enabled: item.enabled === false } : item
     );
     updateVehicleSchedule(activeVehicle.id, updated);
+  };
+
+  const openBulkConfig = () => {
+    setConfigError('');
+    setConfigDraft(baseSchedule.slice(0, 3).map((s) => ({ ...s })));
+    setConfigOpen((v) => !v);
+  };
+
+  const saveBulkConfig = () => {
+    for (const s of configDraft) {
+      const check = validateServiceScheduleItem(s);
+      if (!check.ok) {
+        setConfigError(`Service #${s.serviceNumber}: ${check.error}`);
+        return;
+      }
+    }
+    const remaining = baseSchedule.slice(3);
+    const merged = [
+      ...configDraft.map((s) => ({ ...s, isFreeService: true })),
+      ...remaining,
+    ];
+    updateVehicleSchedule(activeVehicle.id, merged);
+    setConfigOpen(false);
+    setConfigError('');
+  };
+
+  const startEditLog = (r: MaintenanceRecord) => {
+    setLogError('');
+    setEditingLogId(r.id);
+    setLogDraft({
+      serviceType: r.serviceType,
+      date: r.date,
+      odometer: String(r.odometer),
+      serviceCenter: r.serviceCenter,
+      partsCost: String(r.partsCost),
+    });
+  };
+
+  const saveLogEdit = (id: string) => {
+    const odo = Number(logDraft.odometer);
+    const parts = Number(logDraft.partsCost);
+    if (!logDraft.serviceType.trim() || !logDraft.date) {
+      setLogError('Service type and date are required.');
+      return;
+    }
+    if (Number.isNaN(odo) || odo < 0 || Number.isNaN(parts) || parts < 0) {
+      setLogError('Odometer and material cost must be 0 or greater.');
+      return;
+    }
+    updateMaintenanceLog(id, {
+      serviceType: logDraft.serviceType.trim(),
+      date: logDraft.date,
+      odometer: odo,
+      serviceCenter: logDraft.serviceCenter.trim() || 'Service Center',
+      partsCost: parts,
+      labourCost: 0,
+    });
+    setEditingLogId(null);
+    setLogError('');
+  };
+
+  const handleDeleteLog = (r: MaintenanceRecord) => {
+    if (!window.confirm(`Delete service record "${r.serviceType}" (${r.date})?`)) return;
+    deleteMaintenanceLog(r.id);
   };
 
   const handleManualUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -169,17 +272,33 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({ onOpenAddMaint
             {activeVehicle.brand} {activeVehicle.model} · {activeVehicle.odometer.toLocaleString()} {distUnit}
           </span>
           <h1 className="font-headline text-headline-lg font-bold text-on-surface">
-            Maintenance &amp; Free Services
+            Service &amp; Free Labour Management
           </h1>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={openBulkConfig}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-surface-container-high text-on-surface border border-outline-variant/60 font-label text-label-sm font-medium"
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5 text-primary" />
+            Service Config
+          </button>
+          <button
+            type="button"
+            onClick={() => setHistoryFilter({ open: true, title: 'All Activity & Edit History' })}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-surface-container-high text-on-surface border border-outline-variant/60 font-label text-label-sm font-medium"
+          >
+            <History className="w-3.5 h-3.5 text-secondary" />
+            Activity Logs
+          </button>
           <button
             type="button"
             onClick={() => setScheduleOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface-container-high text-on-surface border border-outline-variant/60 font-label text-label-sm font-medium"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-surface-container-high text-on-surface border border-outline-variant/60 font-label text-label-sm font-medium"
           >
             <BookOpen className="w-3.5 h-3.5 text-primary" />
-            Schedule
+            Import
           </button>
           <button
             type="button"
@@ -187,12 +306,161 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({ onOpenAddMaint
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary-container text-on-primary font-label text-label-sm font-semibold"
           >
             <Plus className="w-3.5 h-3.5" />
-            Add Parts / Log
+            Log Service
           </button>
         </div>
       </div>
 
-      {/* Editable Free Service 1, 2, 3 Cards */}
+      {/* Separate Admin Service Configuration Section */}
+      {configOpen && (
+        <section className="rounded-xl bg-surface-container/90 border border-primary/40 p-3.5 flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h2 className="font-headline text-title-md font-semibold text-on-surface">
+                Service Configuration (1st, 2nd &amp; 3rd Services)
+              </h2>
+              <p className="text-[11px] text-on-surface-variant">
+                Edit starting/ending KM, names, descriptions, and material costs. Labour is FREE ({sym}0) for all vehicle brands.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setConfigOpen(false)}
+              className="p-1 rounded-lg text-outline hover:text-on-surface"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+            {configDraft.map((item, idx) => (
+              <div
+                key={item.id}
+                className="rounded-xl bg-surface-container-lowest border border-outline-variant/50 p-3 flex flex-col gap-2"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-mono-sm text-primary font-semibold">
+                    Service #{item.serviceNumber} · Labour: FREE
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setConfigDraft((prev) =>
+                        prev.map((s, i) => (i === idx ? { ...s, enabled: s.enabled === false } : s))
+                      )
+                    }
+                    className={`px-2 py-0.5 rounded text-[11px] font-medium ${
+                      item.enabled !== false
+                        ? 'bg-success/15 text-success'
+                        : 'bg-surface-container-high text-outline'
+                    }`}
+                  >
+                    {item.enabled !== false ? 'Enabled' : 'Disabled'}
+                  </button>
+                </div>
+
+                <input
+                  type="text"
+                  value={item.title}
+                  onChange={(e) =>
+                    setConfigDraft((prev) =>
+                      prev.map((s, i) => (i === idx ? { ...s, title: e.target.value } : s))
+                    )
+                  }
+                  placeholder="Service name"
+                  className="rounded-lg bg-surface-container border border-outline-variant/60 px-2.5 py-1.5 text-xs text-on-surface"
+                />
+                <input
+                  type="text"
+                  value={item.description || ''}
+                  onChange={(e) =>
+                    setConfigDraft((prev) =>
+                      prev.map((s, i) => (i === idx ? { ...s, description: e.target.value } : s))
+                    )
+                  }
+                  placeholder="Description"
+                  className="rounded-lg bg-surface-container border border-outline-variant/60 px-2.5 py-1.5 text-xs text-on-surface"
+                />
+                <div className="grid grid-cols-3 gap-1.5">
+                  <label className="flex flex-col gap-0.5">
+                    <span className="text-[10px] text-outline">Start KM</span>
+                    <input
+                      type="number"
+                      min="0"
+                      value={item.minOdometer ?? 0}
+                      onChange={(e) =>
+                        setConfigDraft((prev) =>
+                          prev.map((s, i) =>
+                            i === idx ? { ...s, minOdometer: Number(e.target.value) } : s
+                          )
+                        )
+                      }
+                      className="rounded-lg bg-surface-container border border-outline-variant/60 px-2 py-1 font-mono text-xs text-on-surface"
+                    />
+                  </label>
+                  <label className="flex flex-col gap-0.5">
+                    <span className="text-[10px] text-outline">End KM</span>
+                    <input
+                      type="number"
+                      min="1"
+                      value={item.maxOdometer ?? 0}
+                      onChange={(e) =>
+                        setConfigDraft((prev) =>
+                          prev.map((s, i) =>
+                            i === idx ? { ...s, maxOdometer: Number(e.target.value) } : s
+                          )
+                        )
+                      }
+                      className="rounded-lg bg-surface-container border border-outline-variant/60 px-2 py-1 font-mono text-xs text-on-surface"
+                    />
+                  </label>
+                  <label className="flex flex-col gap-0.5">
+                    <span className="text-[10px] text-outline">Cost ({sym})</span>
+                    <input
+                      type="number"
+                      min="0"
+                      value={item.cost ?? 0}
+                      onChange={(e) =>
+                        setConfigDraft((prev) =>
+                          prev.map((s, i) =>
+                            i === idx ? { ...s, cost: Number(e.target.value) } : s
+                          )
+                        )
+                      }
+                      className="rounded-lg bg-surface-container border border-outline-variant/60 px-2 py-1 font-mono text-xs text-on-surface"
+                    />
+                  </label>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {configError && (
+            <p className="text-xs text-error bg-error-container/25 border border-error/40 rounded-lg px-3 py-1.5">
+              {configError}
+            </p>
+          )}
+
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setConfigOpen(false)}
+              className="px-3 py-1.5 rounded-lg bg-surface-container-high text-on-surface text-xs"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={saveBulkConfig}
+              className="px-3.5 py-1.5 rounded-lg bg-primary-container text-on-primary text-xs font-semibold"
+            >
+              Save All Service Schedules
+            </button>
+          </div>
+        </section>
+      )}
+
+      {/* Compact Service 1, 2, 3 Cards */}
       <section className="grid grid-cols-1 md:grid-cols-3 gap-2.5 sm:gap-3">
         {topThreeServices.map((ev) => {
           const isEnabled = ev.item.enabled !== false;
@@ -228,7 +496,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({ onOpenAddMaint
                     </span>
                     <button
                       type="button"
-                      onClick={cancelEdit}
+                      onClick={cancelEditService}
                       aria-label="Cancel edit"
                       className="p-1 rounded-lg text-outline hover:text-on-surface"
                     >
@@ -240,35 +508,62 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({ onOpenAddMaint
                     value={draftTitle}
                     onChange={(e) => setDraftTitle(e.target.value)}
                     placeholder="Service name"
-                    className="w-full rounded-lg bg-surface-container-lowest border border-outline-variant/60 px-2.5 py-1.5 text-xs text-on-surface"
+                    className="w-full rounded-lg bg-surface-container-lowest border border-outline-variant/60 px-2.5 py-1 text-xs text-on-surface"
                   />
                   <textarea
                     rows={2}
                     value={draftDesc}
                     onChange={(e) => setDraftDesc(e.target.value)}
-                    placeholder="Description / parts included"
-                    className="w-full rounded-lg bg-surface-container-lowest border border-outline-variant/60 px-2.5 py-1.5 text-xs text-on-surface resize-none"
+                    placeholder="Description / parts"
+                    className="w-full rounded-lg bg-surface-container-lowest border border-outline-variant/60 px-2.5 py-1 text-xs text-on-surface resize-none"
                   />
-                  <div className="flex items-center gap-2">
-                    <label className="flex-1 flex flex-col gap-0.5">
-                      <span className="text-[11px] text-on-surface-variant">
-                        Material / Service Cost ({sym})
-                      </span>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    <label className="flex flex-col gap-0.5">
+                      <span className="text-[10px] text-outline">Start KM</span>
+                      <input
+                        type="number"
+                        min="0"
+                        value={draftMinKm}
+                        onChange={(e) => setDraftMinKm(e.target.value)}
+                        className="rounded-lg bg-surface-container-lowest border border-outline-variant/60 px-2 py-1 font-mono text-xs text-on-surface"
+                      />
+                    </label>
+                    <label className="flex flex-col gap-0.5">
+                      <span className="text-[10px] text-outline">End KM</span>
+                      <input
+                        type="number"
+                        min="1"
+                        value={draftMaxKm}
+                        onChange={(e) => setDraftMaxKm(e.target.value)}
+                        className="rounded-lg bg-surface-container-lowest border border-outline-variant/60 px-2 py-1 font-mono text-xs text-on-surface"
+                      />
+                    </label>
+                    <label className="flex flex-col gap-0.5">
+                      <span className="text-[10px] text-outline">Cost ({sym})</span>
                       <input
                         type="number"
                         min="0"
                         value={draftCost}
                         onChange={(e) => setDraftCost(e.target.value)}
-                        placeholder="0"
-                        className="w-full rounded-lg bg-surface-container-lowest border border-outline-variant/60 px-2.5 py-1 font-mono text-xs text-on-surface"
+                        className="rounded-lg bg-surface-container-lowest border border-outline-variant/60 px-2 py-1 font-mono text-xs text-on-surface"
                       />
                     </label>
+                  </div>
+                  {serviceError && <p className="text-[11px] text-error">{serviceError}</p>}
+                  <div className="flex justify-end gap-1.5">
+                    <button
+                      type="button"
+                      onClick={cancelEditService}
+                      className="px-2.5 py-1 rounded-lg bg-surface-container-high text-on-surface text-xs"
+                    >
+                      Cancel
+                    </button>
                     <button
                       type="button"
                       onClick={() => saveServiceEdit(ev.item.id)}
-                      className="mt-4 inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-primary-container text-on-primary text-xs font-semibold"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-primary-container text-on-primary text-xs font-semibold"
                     >
-                      <Check className="w-3.5 h-3.5" />
+                      <Check className="w-3 h-3" />
                       Save
                     </button>
                   </div>
@@ -282,7 +577,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({ onOpenAddMaint
                           Service #{ev.item.serviceNumber}
                         </span>
                         <span className="px-1.5 py-0.5 rounded bg-success/15 text-success text-[10px] font-medium">
-                          Free · {sym}0 Labour
+                          Labour: FREE
                         </span>
                       </div>
                       <h2 className="font-headline text-title-md font-semibold text-on-surface truncate mt-0.5">
@@ -291,24 +586,39 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({ onOpenAddMaint
                     </div>
 
                     <div className="flex items-center gap-1 shrink-0">
-                      <span className={`px-2 py-0.5 rounded-full text-[11px] font-medium ${badgeClass}`}>
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-medium ${badgeClass}`}>
                         {isEnabled ? ev.status : 'Disabled'}
                       </span>
                       <button
                         type="button"
-                        onClick={() => startEdit(ev.item)}
+                        onClick={() => startEditService(ev.item)}
                         title="Edit service"
                         aria-label={`Edit Service ${ev.item.serviceNumber}`}
-                        className="p-1.5 rounded-lg bg-surface-container-high text-on-surface-variant hover:text-primary"
+                        className="p-1 rounded-lg bg-surface-container-high text-on-surface-variant hover:text-primary"
                       >
                         <Pencil className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setHistoryFilter({
+                            open: true,
+                            recordId: activeVehicle.id,
+                            title: `History · Service #${ev.item.serviceNumber}`,
+                          })
+                        }
+                        title="View history"
+                        aria-label={`View history for Service ${ev.item.serviceNumber}`}
+                        className="p-1 rounded-lg bg-surface-container-high text-on-surface-variant hover:text-secondary"
+                      >
+                        <History className="w-3.5 h-3.5" />
                       </button>
                       <button
                         type="button"
                         onClick={() => toggleServiceEnabled(ev.item.id)}
                         title={isEnabled ? 'Disable service' : 'Enable service'}
                         aria-label={isEnabled ? 'Disable service' : 'Enable service'}
-                        className={`p-1.5 rounded-lg ${
+                        className={`p-1 rounded-lg ${
                           isEnabled
                             ? 'bg-success/15 text-success'
                             : 'bg-surface-container-high text-outline'
@@ -320,15 +630,15 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({ onOpenAddMaint
                   </div>
 
                   {ev.item.description && (
-                    <p className="text-xs text-on-surface-variant line-clamp-2 leading-snug">
+                    <p className="text-[11px] text-on-surface-variant line-clamp-2 leading-snug">
                       {ev.item.description}
                     </p>
                   )}
 
-                  <div className="flex items-center justify-between gap-2 border-t border-outline-variant/30 pt-2 text-xs">
+                  <div className="flex items-center justify-between gap-2 border-t border-outline-variant/30 pt-1.5 text-xs">
                     <span className="text-on-surface-variant font-mono truncate">
                       {ev.item.minOdometer !== undefined
-                        ? `${(ev.targetMinOdometer ?? ev.item.minOdometer).toLocaleString()}–${(ev.targetMaxOdometer ?? ev.item.maxOdometer ?? ev.item.minOdometer).toLocaleString()} ${distUnit}`
+                        ? `${ev.item.minOdometer.toLocaleString()}–${(ev.item.maxOdometer ?? ev.item.minOdometer).toLocaleString()} ${distUnit}`
                         : ''}
                     </span>
                     <span className="font-mono font-semibold text-on-surface shrink-0">
@@ -343,13 +653,13 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({ onOpenAddMaint
       </section>
 
       {/* Clear Service-Wise Cost Breakdown */}
-      <section className="rounded-xl bg-surface-container/80 border border-outline-variant/40 p-3.5 flex flex-col gap-2.5">
+      <section className="rounded-xl bg-surface-container/80 border border-outline-variant/40 p-3 flex flex-col gap-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="font-label text-label-sm font-semibold uppercase tracking-wider text-on-surface-variant">
             Service Cost Breakdown
           </span>
           <span className="px-2 py-0.5 rounded-full bg-success/15 text-success text-[11px] font-medium">
-            Labour Charges: {formatCurrency(0, sym)} (Free Service)
+            Labour Charges: {formatCurrency(0, sym)} (Free for All Brands)
           </span>
         </div>
 
@@ -357,9 +667,9 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({ onOpenAddMaint
           {serviceCosts.map((s) => (
             <div
               key={s.id}
-              className="rounded-lg bg-surface-container-lowest/80 border border-outline-variant/30 px-2.5 py-2"
+              className="rounded-lg bg-surface-container-lowest/80 border border-outline-variant/30 px-2.5 py-1.5"
             >
-              <span className="text-outline block truncate">
+              <span className="text-outline block truncate text-[11px]">
                 S{s.serviceNumber}: {s.title}
               </span>
               <span className="font-mono font-semibold text-on-surface">
@@ -367,15 +677,15 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({ onOpenAddMaint
               </span>
             </div>
           ))}
-          <div className="rounded-lg bg-surface-container-lowest/80 border border-outline-variant/30 px-2.5 py-2">
-            <span className="text-outline block truncate">
-              Material / Parts ({vehicleMaintenanceLogs.length})
+          <div className="rounded-lg bg-surface-container-lowest/80 border border-outline-variant/30 px-2.5 py-1.5">
+            <span className="text-outline block truncate text-[11px]">
+              Parts / Oil ({vehicleMaintenanceLogs.length})
             </span>
             <span className="font-mono font-semibold text-on-surface">
               {formatCurrency(additionalPartsCost, sym)}
             </span>
           </div>
-          <div className="rounded-lg bg-primary-container/15 border border-primary-container/50 px-2.5 py-2 col-span-2 sm:col-span-1">
+          <div className="rounded-lg bg-primary-container/15 border border-primary-container/50 px-2.5 py-1.5 col-span-2 sm:col-span-1">
             <span className="text-primary text-[11px] font-medium block">Final Total</span>
             <span className="font-headline text-headline-md font-bold text-primary tabular-nums">
               {formatCurrency(totalCost, sym)}
@@ -384,9 +694,14 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({ onOpenAddMaint
         </div>
       </section>
 
-      {/* Compact Material & Service Logs */}
+      {/* Editable Service & Material History Table */}
       <section className="rounded-xl bg-surface-container/80 border border-outline-variant/40 overflow-x-auto">
-        <table className="w-full text-left border-collapse min-w-[520px]">
+        {logError && (
+          <div className="px-3 py-2 text-xs text-error bg-error-container/25 border-b border-error/40">
+            {logError}
+          </div>
+        )}
+        <table className="w-full text-left border-collapse min-w-[580px]">
           <thead>
             <tr className="border-b border-outline-variant/40 text-label-sm text-outline">
               <th className="py-2 px-3 font-medium">Service / Material</th>
@@ -394,49 +709,143 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({ onOpenAddMaint
               <th className="py-2 px-2.5 font-medium">Odometer</th>
               <th className="py-2 px-2.5 font-medium">Center</th>
               <th className="py-2 px-3 font-medium text-right">Material Cost</th>
-              <th className="py-2 px-3 font-medium text-right">Action</th>
+              <th className="py-2 px-3 font-medium text-right">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-outline-variant/30 text-body-sm">
             {vehicleMaintenanceLogs.length === 0 ? (
               <tr>
                 <td colSpan={6} className="py-5 text-center text-xs text-outline">
-                  No additional material/parts logs yet.
+                  No service logs yet.
                 </td>
               </tr>
             ) : (
-              vehicleMaintenanceLogs.map((r) => (
-                <tr key={r.id} className="hover:bg-surface-container-high/50">
-                  <td className="py-2 px-3 text-on-surface font-medium">{r.serviceType}</td>
-                  <td className="py-2 px-2.5 font-mono text-mono-sm text-on-surface-variant">{r.date}</td>
-                  <td className="py-2 px-2.5 font-mono text-mono-sm text-on-surface-variant tabular-nums">
-                    {r.odometer.toLocaleString()} {distUnit}
-                  </td>
-                  <td className="py-2 px-2.5 text-on-surface-variant truncate max-w-[140px]">
-                    {r.serviceCenter}
-                  </td>
-                  <td className="py-2 px-3 font-mono text-mono-md text-on-surface text-right tabular-nums">
-                    {formatCurrency(r.partsCost, sym)}
-                  </td>
-                  <td className="py-2 px-3 text-right">
-                    <button
-                      type="button"
-                      onClick={() => deleteMaintenanceLog(r.id)}
-                      aria-label="Delete service record"
-                      className="p-1 rounded-lg text-outline hover:text-error hover:bg-error-container/20"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </td>
-                </tr>
-              ))
+              vehicleMaintenanceLogs.map((r) => {
+                const isEditing = editingLogId === r.id;
+                const rowMaterialTotal =
+                  (r.oilCost || 0) + r.partsCost + (r.otherMaterialCost || 0);
+                if (isEditing) {
+                  return (
+                    <tr key={r.id} className="bg-surface-container-lowest/70">
+                      <td className="py-2 px-2">
+                        <input
+                          type="text"
+                          value={logDraft.serviceType}
+                          onChange={(e) => setLogDraft((p) => ({ ...p, serviceType: e.target.value }))}
+                          className="w-full rounded bg-surface-container border border-outline-variant/60 px-2 py-1 text-xs"
+                        />
+                      </td>
+                      <td className="py-2 px-2">
+                        <input
+                          type="date"
+                          value={logDraft.date}
+                          onChange={(e) => setLogDraft((p) => ({ ...p, date: e.target.value }))}
+                          className="rounded bg-surface-container border border-outline-variant/60 px-2 py-1 font-mono text-xs"
+                        />
+                      </td>
+                      <td className="py-2 px-2">
+                        <input
+                          type="number"
+                          min="0"
+                          value={logDraft.odometer}
+                          onChange={(e) => setLogDraft((p) => ({ ...p, odometer: e.target.value }))}
+                          className="w-24 rounded bg-surface-container border border-outline-variant/60 px-2 py-1 font-mono text-xs"
+                        />
+                      </td>
+                      <td className="py-2 px-2">
+                        <input
+                          type="text"
+                          value={logDraft.serviceCenter}
+                          onChange={(e) => setLogDraft((p) => ({ ...p, serviceCenter: e.target.value }))}
+                          className="w-full rounded bg-surface-container border border-outline-variant/60 px-2 py-1 text-xs"
+                        />
+                      </td>
+                      <td className="py-2 px-2 text-right">
+                        <input
+                          type="number"
+                          min="0"
+                          value={logDraft.partsCost}
+                          onChange={(e) => setLogDraft((p) => ({ ...p, partsCost: e.target.value }))}
+                          className="w-24 rounded bg-surface-container border border-outline-variant/60 px-2 py-1 font-mono text-xs text-right"
+                        />
+                      </td>
+                      <td className="py-2 px-3 text-right whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => saveLogEdit(r.id)}
+                          aria-label="Save service record"
+                          className="p-1 rounded text-success hover:bg-success/15 mr-1"
+                        >
+                          <Check className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditingLogId(null)}
+                          aria-label="Cancel edit"
+                          className="p-1 rounded text-outline hover:text-on-surface"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                }
+
+                return (
+                  <tr key={r.id} className="hover:bg-surface-container-high/50">
+                    <td className="py-2 px-3 text-on-surface font-medium">{r.serviceType}</td>
+                    <td className="py-2 px-2.5 font-mono text-mono-sm text-on-surface-variant">{r.date}</td>
+                    <td className="py-2 px-2.5 font-mono text-mono-sm text-on-surface-variant tabular-nums">
+                      {r.odometer.toLocaleString()} {distUnit}
+                    </td>
+                    <td className="py-2 px-2.5 text-on-surface-variant truncate max-w-[140px]">
+                      {r.serviceCenter}
+                    </td>
+                    <td className="py-2 px-3 font-mono text-mono-md text-on-surface text-right tabular-nums">
+                      {formatCurrency(rowMaterialTotal, sym)}
+                    </td>
+                    <td className="py-2 px-3 text-right whitespace-nowrap">
+                      <button
+                        type="button"
+                        onClick={() => startEditLog(r)}
+                        aria-label="Edit service record"
+                        className="p-1 rounded-lg text-outline hover:text-primary hover:bg-primary/10"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setHistoryFilter({
+                            open: true,
+                            recordId: r.id,
+                            title: `History · ${r.serviceType}`,
+                          })
+                        }
+                        aria-label="View record history"
+                        className="p-1 rounded-lg text-outline hover:text-secondary hover:bg-secondary/10"
+                      >
+                        <History className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteLog(r)}
+                        aria-label="Delete service record"
+                        className="p-1 rounded-lg text-outline hover:text-error hover:bg-error-container/20"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })
             )}
           </tbody>
         </table>
       </section>
 
       {/* Compact Import Manuals Section */}
-      <section className="rounded-xl bg-surface-container/80 border border-outline-variant/40 p-3.5 flex flex-col gap-3">
+      <section className="rounded-xl bg-surface-container/80 border border-outline-variant/40 p-3 flex flex-col gap-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="font-headline text-title-md font-semibold text-on-surface">
@@ -536,6 +945,12 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({ onOpenAddMaint
           onClose={() => setReviewDocId(null)}
         />
       )}
+      <AuditHistoryModal
+        open={historyFilter.open}
+        onClose={() => setHistoryFilter({ open: false })}
+        filterRecordId={historyFilter.recordId}
+        title={historyFilter.title}
+      />
     </>
   );
 };

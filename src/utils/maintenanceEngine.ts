@@ -37,185 +37,91 @@ export function diffDaysBetweenIso(startIso: string, endIso: string): number | n
   return Math.floor((endUtc - startUtc) / (1000 * 60 * 60 * 24));
 }
 
-export function getDefaultScheduleForVehicle(vehicleType: VehicleType): ServiceScheduleItem[] {
-  switch (vehicleType) {
-    case 'motorcycle':
-      return [
-        {
-          id: 'sched_1',
-          serviceNumber: 1,
-          title: 'First Service',
-          minOdometer: 500,
-          maxOdometer: 750,
-          minDays: 30,
-          maxDays: 45,
-          anchorType: 'purchase',
-          description: 'Initial break-in service: engine oil & filter change, chain tension & lube, fastener torque check.',
-          requiredParts: ['Engine Oil', 'Oil Filter'],
-          oilSpec: 'Manufacturer Recommended Grade',
-          inspectionChecklist: ['Chain slack & lubrication', 'Brake free-play', 'Coolant & fluid levels', 'Fastener torque'],
-          manualRef: 'Default Motorcycle Schedule (Editable)',
-          verified: true,
-        },
-        {
-          id: 'sched_2',
-          serviceNumber: 2,
-          title: 'Second Service',
-          minOdometer: 3000,
-          maxOdometer: 4000,
-          minDays: 120,
-          maxDays: 150,
-          anchorType: 'previous_service',
-          description: 'Periodic inspection, air filter cleaning, brake pad & clutch check.',
-          requiredParts: ['Air Filter Clean/Check'],
-          inspectionChecklist: ['Air filter', 'Brake pads', 'Clutch cable', 'Chain & sprocket'],
-          manualRef: 'Default Motorcycle Schedule (Editable)',
-          verified: true,
-        },
-        {
-          id: 'sched_3',
-          serviceNumber: 3,
-          title: 'Third Service',
-          minOdometer: 4000,
-          maxOdometer: 5000,
-          minDays: 150,
-          maxDays: 180,
-          anchorType: 'previous_service',
-          description: 'Engine oil & filter replacement, spark plug inspection, coolant & brake fluid check.',
-          requiredParts: ['Engine Oil', 'Oil Filter', 'Spark Plug Check'],
-          inspectionChecklist: ['Spark plug', 'Coolant', 'Brake fluid', 'Suspension'],
-          manualRef: 'Default Motorcycle Schedule (Editable)',
-          verified: true,
-        },
-      ];
-    case 'scooter':
-      return [
-        {
-          id: 'sched_1',
-          serviceNumber: 1,
-          title: 'First Service',
-          minOdometer: 500,
-          maxOdometer: 750,
-          minDays: 30,
-          maxDays: 45,
-          anchorType: 'purchase',
-          description: 'Initial break-in oil change, CVT check, and brake adjustment.',
-          requiredParts: ['Engine Oil', 'Gear Oil'],
-          verified: true,
-        },
-        {
-          id: 'sched_2',
-          serviceNumber: 2,
-          title: 'Second Service',
-          minOdometer: 3000,
-          maxOdometer: 3500,
-          minDays: 120,
-          maxDays: 150,
-          anchorType: 'previous_service',
-          description: 'Periodic engine oil, air filter, and CVT belt inspection.',
-          verified: true,
-        },
-      ];
-    case 'car':
-    case 'suv':
-      return [
-        {
-          id: 'sched_1',
-          serviceNumber: 1,
-          title: 'First Inspection Service',
-          minOdometer: 1000,
-          maxOdometer: 1500,
-          minDays: 30,
-          maxDays: 45,
-          anchorType: 'purchase',
-          description: 'Initial fluid top-up, underbody & electrical inspection.',
-          verified: true,
-        },
-        {
-          id: 'sched_2',
-          serviceNumber: 2,
-          title: 'Second Periodic Service',
-          minOdometer: 10000,
-          maxOdometer: 10500,
-          minDays: 330,
-          maxDays: 365,
-          anchorType: 'previous_service',
-          description: 'Engine oil, oil filter, cabin AC filter, wheel alignment & balancing.',
-          requiredParts: ['Engine Oil', 'Oil Filter', 'AC Filter'],
-          verified: true,
-        },
-      ];
-    case 'ev':
-      return [
-        {
-          id: 'sched_1',
-          serviceNumber: 1,
-          title: 'First EV Checkup',
-          minOdometer: 1000,
-          maxOdometer: 1500,
-          minDays: 45,
-          maxDays: 60,
-          anchorType: 'purchase',
-          description: 'Battery diagnostics, BMS firmware check, and brake inspection.',
-          verified: true,
-        },
-        {
-          id: 'sched_2',
-          serviceNumber: 2,
-          title: 'Periodic EV Service',
-          minOdometer: 5000,
-          maxOdometer: 6000,
-          minDays: 180,
-          maxDays: 210,
-          anchorType: 'previous_service',
-          description: 'Brake fluid, coolant/thermal loop, suspension & battery health check.',
-          verified: true,
-        },
-      ];
-    case 'commercial':
-    case 'truck':
-      return [
-        {
-          id: 'sched_1',
-          serviceNumber: 1,
-          title: 'First Commercial Service',
-          minOdometer: 2500,
-          maxOdometer: 3000,
-          minDays: 30,
-          maxDays: 45,
-          anchorType: 'purchase',
-          description: 'Break-in oil change, axle & brake inspection.',
-          verified: true,
-        },
-        {
-          id: 'sched_2',
-          serviceNumber: 2,
-          title: 'Heavy Periodic Service',
-          minOdometer: 10000,
-          maxOdometer: 11000,
-          minDays: 90,
-          maxDays: 120,
-          anchorType: 'previous_service',
-          description: 'Oil, fuel filter, air filter, differential & brake lining service.',
-          verified: true,
-        },
-      ];
-    default:
-      return [
-        {
-          id: 'sched_1',
-          serviceNumber: 1,
-          title: 'First Service',
-          minOdometer: 1000,
-          maxOdometer: 1500,
-          minDays: 45,
-          maxDays: 60,
-          anchorType: 'purchase',
-          description: 'Initial inspection and fluid check.',
-          verified: true,
-        },
-      ];
+export function validateServiceScheduleItem(item: {
+  title: string;
+  minOdometer?: number;
+  maxOdometer?: number;
+  cost?: number;
+}): { ok: boolean; error?: string } {
+  if (!item.title.trim()) {
+    return { ok: false, error: 'Service name is required.' };
   }
+  const minKm = Number(item.minOdometer ?? 0);
+  const maxKm = Number(item.maxOdometer ?? 0);
+  if (Number.isNaN(minKm) || minKm < 0) {
+    return { ok: false, error: 'Starting KM must be 0 or greater.' };
+  }
+  if (Number.isNaN(maxKm) || maxKm <= minKm) {
+    return { ok: false, error: 'Ending KM must be greater than Starting KM.' };
+  }
+  const cost = Number(item.cost ?? 0);
+  if (Number.isNaN(cost) || cost < 0) {
+    return { ok: false, error: 'Service cost cannot be negative.' };
+  }
+  return { ok: true };
+}
+
+export function getDefaultScheduleForVehicle(vehicleType: VehicleType): ServiceScheduleItem[] {
+  const isEv = vehicleType === 'ev';
+  return [
+    {
+      id: 'sched_1',
+      serviceNumber: 1,
+      title: '1st Service',
+      minOdometer: 500,
+      maxOdometer: 750,
+      minDays: 30,
+      maxDays: 45,
+      anchorType: 'purchase',
+      description: isEv
+        ? 'Initial break-in inspection, brake check, battery & fastener torque check.'
+        : 'Initial break-in service: engine oil & filter change, chain & fastener check.',
+      requiredParts: isEv ? ['Brake Check', 'Fastener Torque'] : ['Engine Oil', 'Oil Filter'],
+      manualRef: 'Default Schedule (Editable)',
+      verified: true,
+      enabled: true,
+      cost: 0,
+      isFreeService: true,
+    },
+    {
+      id: 'sched_2',
+      serviceNumber: 2,
+      title: '2nd Service',
+      minOdometer: 4500,
+      maxOdometer: 5000,
+      minDays: 120,
+      maxDays: 150,
+      anchorType: 'purchase',
+      description: isEv
+        ? 'Periodic inspection, brake pad, suspension & thermal check.'
+        : 'Periodic inspection, air filter cleaning, brake pad & clutch check.',
+      requiredParts: isEv ? ['Brake Pads', 'Coolant Check'] : ['Air Filter Clean/Check'],
+      manualRef: 'Default Schedule (Editable)',
+      verified: true,
+      enabled: true,
+      cost: 0,
+      isFreeService: true,
+    },
+    {
+      id: 'sched_3',
+      serviceNumber: 3,
+      title: '3rd Service',
+      minOdometer: 9500,
+      maxOdometer: 10000,
+      minDays: 240,
+      maxDays: 270,
+      anchorType: 'purchase',
+      description: isEv
+        ? 'Full periodic service, brake fluid & drivetrain check.'
+        : 'Engine oil & filter replacement, spark plug inspection & fluid check.',
+      requiredParts: isEv ? ['Brake Fluid', 'Drivetrain Check'] : ['Engine Oil', 'Oil Filter', 'Spark Plug Check'],
+      manualRef: 'Default Schedule (Editable)',
+      verified: true,
+      enabled: true,
+      cost: 0,
+      isFreeService: true,
+    },
+  ];
 }
 
 const SEVERITY_RANK: Record<ServiceStatus, number> = {
