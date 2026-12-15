@@ -141,6 +141,7 @@ export const FirebaseStoragePanel: React.FC = () => {
         ...settings,
         mode: overrideConfig ? 'byo' : settings.mode,
         byoConfig: overrideConfig || settings.byoConfig,
+        autoSync: true,
         linkedUid: fbUser.uid,
         linkedEmail: fbUser.email,
       };
@@ -149,7 +150,7 @@ export const FirebaseStoragePanel: React.FC = () => {
       setCloudFiles(files);
       setStatusMsg({
         ok: true,
-        text: `Attached Gmail (${fbUser.email}) to Firebase project "${cfg.projectId}".`,
+        text: `Attached Gmail (${fbUser.email}) to "${cfg.projectId}". Auto-sync is active!`,
       });
     } catch (err) {
       setStatusMsg({ ok: false, text: formatFirebaseError(err) });
@@ -549,6 +550,14 @@ export const FirebaseStoragePanel: React.FC = () => {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
+              <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface-container-high border border-outline-variant/60 text-label-sm cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={settings.autoSync}
+                  onChange={(e) => updateSettings({ ...settings, autoSync: e.target.checked })}
+                />
+                Auto-Sync
+              </label>
               <button
                 type="button"
                 disabled={busy !== null}

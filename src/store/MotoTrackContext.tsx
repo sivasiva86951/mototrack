@@ -1,4 +1,12 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  getCurrentFirebaseUser,
+  loadFirebaseSettings,
+  resolveActiveFirebaseConfig,
+  restoreDatabaseWithMetaFromFirebaseStorage,
+  saveFirebaseSettings,
+  syncDatabaseToFirebaseStorage,
+} from '../services/firebaseStorageService';
 import { applyVehicleTheme, getDefaultThemeForVehicleType } from '../themes';
 import type {
   AccessoryRecord,
@@ -257,10 +265,109 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     currentUser ? loadUserDb(currentUser.id) : createEmptyDb()
   );
 
+  const skipNextCloudUploadRef = useRef(false);
+  const [fbSyncTrigger, setFbSyncTrigger] = useState(0);
+
   useEffect(() => {
-    if (currentUser) {
-      saveUserDb(currentUser.id, db);
+    const onSettingsChanged = () => setFbSyncTrigger((t) => t + 1);
+    window.addEventListener('mototrack:firebase-settings-changed', onSettingsChanged);
+    return () => window.removeEventListener('mototrack:firebase-settings-changed', onSettingsChanged);
+  }, []);
+
+  // Auto-restore from Firebase Storage when user connects Gmail or opens MotoTrack on a new device
+  useEffect(() => {
+    if (!currentUser) return;
+    const settings = loadFirebaseSettings(currentUser.id);
+    const cfg = resolveActiveFirebaseConfig(settings);
+    if (!cfg || settings.mode === 'local') return;
+
+    let cancelled = false;
+    const runRestore = async () => {
+      try {
+        const fbUser = await getCurrentFirebaseUser(cfg);
+        const uid = fbUser?.uid || settings.linkedUid;
+        if (!uid || cancelled) return;
+
+        const cloud = await restoreDatabaseWithMetaFromFirebaseStorage(cfg, uid);
+        if (cancelled) return;
+
+        const localUpdatedAt = localStorage.getItem(`mototrack_local_updated_${currentUser.id}`) || '';
+        if (cloud && cloud.database.vehicles.length > 0) {
+          const shouldRestore =
+            db.vehicles.length === 0 || (cloud.exportedAt && cloud.exportedAt > localUpdatedAt);
+          if (shouldRestore) {
+            skipNextCloudUploadRef.current = true;
+            const scoped: UserDatabase = {
+              ...cloud.database,
+              vehicles: cloud.database.vehicles.map((v) => ({ ...v, userId: currentUser.id })),
+              vehicleDocuments: (cloud.database.vehicleDocuments || []).map((d) => ({ ...d, userId: currentUser.id })),
+              documentJobs: (cloud.database.documentJobs || []).map((j) => ({ ...j, userId: currentUser.id })),
+              extractedSpecs: (cloud.database.extractedSpecs || []).map((s) => ({ ...s, userId: currentUser.id })),
+              scheduleHistory: (cloud.database.scheduleHistory || []).map((h) => ({ ...h, userId: currentUser.id })),
+              expenses: (cloud.database.expenses || []).map((e) => ({ ...e, userId: currentUser.id })),
+              fuelLogs: (cloud.database.fuelLogs || []).map((f) => ({ ...f, userId: currentUser.id })),
+              odometerLogs: (cloud.database.odometerLogs || []).map((o) => ({ ...o, userId: currentUser.id })),
+              maintenanceLogs: (cloud.database.maintenanceLogs || []).map((m) => ({ ...m, userId: currentUser.id })),
+              accessories: (cloud.database.accessories || []).map((a) => ({ ...a, userId: currentUser.id })),
+              customEvents: (cloud.database.customEvents || []).map((t) => ({ ...t, userId: currentUser.id })),
+              customReminders: (cloud.database.customReminders || []).map((r) => ({ ...r, userId: currentUser.id })),
+              auditLogs: (cloud.database.auditLogs || []).map((a) => ({ ...a, userId: currentUser.id })),
+            };
+            setDb(scoped);
+            localStorage.setItem(`mototrack_local_updated_${currentUser.id}`, cloud.exportedAt);
+            if (currentUser.onboardingState === 'VEHICLE_SETUP_PENDING' || !currentUser.activeVehicleId) {
+              const firstId = scoped.vehicles.find((v) => !v.archived)?.id || scoped.vehicles[0].id;
+              persistUser({
+                ...currentUser,
+                activeVehicleId: firstId,
+                onboardingState: 'RETURNING_USER',
+              });
+            }
+          }
+        } else if (!cloud && db.vehicles.length > 0 && settings.autoSync) {
+          const res = await syncDatabaseToFirebaseStorage(cfg, uid, db);
+          if (!cancelled) {
+            saveFirebaseSettings(currentUser.id, { ...settings, lastSyncedAt: res.updatedAt });
+          }
+        }
+      } catch {
+        // ignore silent background sync errors
+      }
+    };
+
+    void runRestore();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentUser?.id, fbSyncTrigger]);
+
+  // Save locally & auto-sync to Firebase Storage (debounced) when data changes
+  useEffect(() => {
+    if (!currentUser) return;
+    saveUserDb(currentUser.id, db);
+
+    if (skipNextCloudUploadRef.current) {
+      skipNextCloudUploadRef.current = false;
+      return;
     }
+
+    localStorage.setItem(`mototrack_local_updated_${currentUser.id}`, new Date().toISOString());
+
+    const settings = loadFirebaseSettings(currentUser.id);
+    const cfg = resolveActiveFirebaseConfig(settings);
+    if (!cfg || settings.mode === 'local' || !settings.autoSync || !settings.linkedUid) return;
+
+    const uid = settings.linkedUid;
+    const timer = setTimeout(() => {
+      void syncDatabaseToFirebaseStorage(cfg, uid, db)
+        .then((res) => {
+          localStorage.setItem(`mototrack_local_updated_${currentUser.id}`, res.updatedAt);
+        })
+        .catch(() => undefined);
+    }, 2000);
+
+    return () => clearTimeout(timer);
   }, [currentUser, db]);
 
   const activeVehicles = useMemo(

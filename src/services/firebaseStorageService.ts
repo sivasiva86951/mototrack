@@ -83,15 +83,16 @@ export function getDefaultFirebaseConfig(): FirebaseConfig | null {
 }
 
 export function loadFirebaseSettings(userId: string): FirebaseUserSettings {
-  if (!userId) return { mode: 'local', autoSync: false };
+  const hasDefault = Boolean(getDefaultFirebaseConfig());
+  if (!userId) return { mode: hasDefault ? 'default' : 'local', autoSync: hasDefault };
   try {
     const raw = localStorage.getItem(SETTINGS_KEY_PREFIX + userId);
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<FirebaseUserSettings>;
       return {
-        mode: parsed.mode || 'local',
+        mode: parsed.mode || (hasDefault ? 'default' : 'local'),
         byoConfig: parsed.byoConfig,
-        autoSync: Boolean(parsed.autoSync),
+        autoSync: parsed.autoSync !== undefined ? Boolean(parsed.autoSync) : true,
         lastSyncedAt: parsed.lastSyncedAt,
         linkedEmail: parsed.linkedEmail,
         linkedUid: parsed.linkedUid,
@@ -100,13 +101,14 @@ export function loadFirebaseSettings(userId: string): FirebaseUserSettings {
   } catch {
     // ignore invalid JSON
   }
-  return { mode: 'local', autoSync: false };
+  return { mode: hasDefault ? 'default' : 'local', autoSync: hasDefault };
 }
 
 export function saveFirebaseSettings(userId: string, settings: FirebaseUserSettings) {
   if (!userId) return;
   try {
     localStorage.setItem(SETTINGS_KEY_PREFIX + userId, JSON.stringify(settings));
+    window.dispatchEvent(new CustomEvent('mototrack:firebase-settings-changed', { detail: { userId } }));
   } catch {
     // ignore quota errors
   }
@@ -291,24 +293,40 @@ export async function syncDatabaseToFirebaseStorage(
   };
 }
 
+export async function restoreDatabaseWithMetaFromFirebaseStorage(
+  config: FirebaseConfig,
+  uid: string
+): Promise<{ exportedAt: string; database: UserDatabase } | null> {
+  try {
+    const app = await getOrInitFirebaseApp(config);
+    const storage = getStorage(app);
+    const fileRef = ref(storage, `users/${uid}/mototrack/database_backup.json`);
+    const url = await getDownloadURL(fileRef);
+    const res = await fetch(url);
+    if (!res.ok) return null;
+    const parsed = (await res.json()) as { exportedAt?: string; database?: UserDatabase } & Partial<UserDatabase>;
+    const db = parsed.database || parsed;
+    if (!db || !Array.isArray(db.vehicles)) return null;
+    return {
+      exportedAt: parsed.exportedAt || new Date(0).toISOString(),
+      database: db as UserDatabase,
+    };
+  } catch (err) {
+    const code = (err as { code?: string })?.code || '';
+    if (code === 'storage/object-not-found') return null;
+    throw err;
+  }
+}
+
 export async function restoreDatabaseFromFirebaseStorage(
   config: FirebaseConfig,
   uid: string
 ): Promise<UserDatabase> {
-  const app = await getOrInitFirebaseApp(config);
-  const storage = getStorage(app);
-  const fileRef = ref(storage, `users/${uid}/mototrack/database_backup.json`);
-  const url = await getDownloadURL(fileRef);
-  const res = await fetch(url);
-  if (!res.ok) {
-    throw new Error(`Failed to download backup (${res.status}).`);
+  const result = await restoreDatabaseWithMetaFromFirebaseStorage(config, uid);
+  if (!result) {
+    throw new Error('No cloud backup found in Firebase Storage yet.');
   }
-  const parsed = (await res.json()) as { database?: UserDatabase } & Partial<UserDatabase>;
-  const db = parsed.database || parsed;
-  if (!db || !Array.isArray(db.vehicles)) {
-    throw new Error('Cloud backup file is not a valid MotoTrack database.');
-  }
-  return db as UserDatabase;
+  return result.database;
 }
 
 export async function uploadFileToFirebaseStorage(
