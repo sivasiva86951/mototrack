@@ -473,7 +473,35 @@ export function buildVehicleReminders(
     });
   }
 
-  if (vehicle.insuranceExpiry) {
+  if (vehicle.odInsuranceExpiry) {
+    const days = Math.ceil((new Date(vehicle.odInsuranceExpiry).getTime() - Date.now()) / 86400000);
+    items.push({
+      id: `rem_ins_od_${vehicle.id}`,
+      userId: vehicle.userId,
+      vehicleId: vehicle.id,
+      title: 'Own-Damage (OD) Insurance Renewal',
+      targetLabel: `Target: ${vehicle.odInsuranceExpiry}`,
+      progressPct: days <= 30 ? 90 : 65,
+      status: days <= 30 ? 'Due Soon' : 'Upcoming',
+      detail: `${days >= 0 ? `${days} days remaining` : 'Expired'} · ${vehicle.odInsuranceProvider || vehicle.insuranceProvider || 'OD Policy'}`,
+    });
+  }
+
+  if (vehicle.tpInsuranceExpiry) {
+    const days = Math.ceil((new Date(vehicle.tpInsuranceExpiry).getTime() - Date.now()) / 86400000);
+    items.push({
+      id: `rem_ins_tp_${vehicle.id}`,
+      userId: vehicle.userId,
+      vehicleId: vehicle.id,
+      title: 'Third-Party (TP) Insurance Renewal',
+      targetLabel: `Target: ${vehicle.tpInsuranceExpiry}`,
+      progressPct: days <= 30 ? 90 : 45,
+      status: days <= 30 ? 'Due Soon' : 'Upcoming',
+      detail: `${days >= 0 ? `${days} days remaining` : 'Expired'} · ${vehicle.tpInsuranceProvider || vehicle.insuranceProvider || 'TP Policy'}`,
+    });
+  }
+
+  if (!vehicle.odInsuranceExpiry && !vehicle.tpInsuranceExpiry && vehicle.insuranceExpiry) {
     const days = Math.ceil((new Date(vehicle.insuranceExpiry).getTime() - Date.now()) / 86400000);
     items.push({
       id: `rem_ins_${vehicle.id}`,

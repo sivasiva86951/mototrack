@@ -135,6 +135,12 @@ export interface VehicleProfile {
   rcValidUntil: string;
   insuranceProvider: string;
   insuranceExpiry: string;
+  tpInsuranceProvider?: string;
+  tpInsuranceFrom?: string;
+  tpInsuranceExpiry?: string;
+  odInsuranceProvider?: string;
+  odInsuranceFrom?: string;
+  odInsuranceExpiry?: string;
   pucExpiry: string;
   periodicServiceKm: number;
   engineOilKm: number;
