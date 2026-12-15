@@ -157,7 +157,7 @@ export const AppShell: React.FC<AppShellProps> = ({
           collapsed ? 'w-20' : 'w-64'
         }`}
       >
-        <div className={`flex flex-col gap-5 ${collapsed ? 'p-3' : 'p-4'}`}>
+        <div className={`flex flex-col gap-3 ${collapsed ? 'p-2' : 'p-3'}`}>
           <div
             className={`flex items-center ${
               collapsed ? 'flex-col gap-2.5 py-1' : 'justify-between gap-2 px-2 py-1'
@@ -185,7 +185,7 @@ export const AppShell: React.FC<AppShellProps> = ({
             </button>
           </div>
 
-          <nav aria-label="Primary navigation" className="flex flex-col gap-1">
+          <nav aria-label="Primary navigation" className="flex flex-col gap-0.5">
             {navItems.map((item) => {
               const Icon = item.icon;
               const isActive = activePage === item.id;
@@ -196,8 +196,8 @@ export const AppShell: React.FC<AppShellProps> = ({
                   onClick={() => handleNav(item.id)}
                   title={collapsed ? item.label : undefined}
                   className={`flex items-center ${
-                    collapsed ? 'justify-center px-0 py-2.5' : 'justify-between gap-3 px-3 py-2.5'
-                  } rounded-xl text-left transition-colors ${
+                    collapsed ? 'justify-center px-0 py-2' : 'justify-between gap-2 px-2.5 py-1.5'
+                  } rounded-lg text-left transition-colors ${
                     isActive
                       ? 'bg-primary-container/15 text-primary border border-primary-container/30'
                       : 'text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface border border-transparent'
@@ -420,7 +420,7 @@ export const AppShell: React.FC<AppShellProps> = ({
           </div>
         </header>
 
-        <main className="flex-1 px-3 sm:px-5 pt-3 sm:pt-4 pb-24 lg:pb-6 w-full flex flex-col gap-3 sm:gap-4 animate-cockpit-in">
+        <main className="flex-1 px-3 sm:px-4 pt-2.5 sm:pt-3 pb-24 lg:pb-4 w-full flex flex-col gap-2.5 sm:gap-3 animate-cockpit-in">
           {children}
         </main>
       </div>

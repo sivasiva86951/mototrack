@@ -76,7 +76,7 @@ export const RemindersPage: React.FC<RemindersPageProps> = ({ onNavigate }) => {
           <button
             type="button"
             onClick={() => onNavigate('settings')}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-surface-container-high text-on-surface border border-outline-variant/60 font-label text-label-lg"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-surface-container-high text-on-surface border border-input font-label text-label-lg"
           >
             <SlidersHorizontal className="w-4 h-4 text-primary" />
             Configure Intervals
@@ -92,16 +92,16 @@ export const RemindersPage: React.FC<RemindersPageProps> = ({ onNavigate }) => {
         </div>
       </div>
 
-      <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 items-stretch">
+      <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 items-stretch">
         {reminders.map((r) => {
           const isCustom = r.id.startsWith('rem_') && !r.id.startsWith('rem_svc_') && !r.id.startsWith('rem_oil_') && !r.id.startsWith('rem_puc_') && !r.id.startsWith('rem_ins_');
           return (
             <article
               key={r.id}
-              className={`rounded-2xl bg-surface-container/80 border p-5 flex flex-col justify-between gap-4 ${
+              className={`rounded-lg bg-card border p-3 flex flex-col justify-between gap-4 ${
                 r.status === 'Due Soon' && !r.completed
                   ? 'border-warning/50'
-                  : 'border-outline-variant/40'
+                  : 'border-border'
               }`}
             >
               <header className="flex items-start justify-between gap-2">
@@ -204,7 +204,7 @@ export const RemindersPage: React.FC<RemindersPageProps> = ({ onNavigate }) => {
           }}
         >
           <form onSubmit={handleSubmit} className="flex flex-col">
-            <div className="p-5 sm:p-6 flex flex-col gap-4">
+            <div className="p-3 sm:p-3.5 flex flex-col gap-4">
               <label className="flex flex-col gap-1.5">
                 <span className="text-label-sm text-on-surface-variant">Reminder Title</span>
                 <input
@@ -213,7 +213,7 @@ export const RemindersPage: React.FC<RemindersPageProps> = ({ onNavigate }) => {
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="e.g. Tyre Pressure & Alignment Check"
-                  className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3.5 py-2 text-body-md text-on-surface"
+                  className="w-full rounded-xl bg-surface-container-lowest border border-input px-3.5 py-2 text-body-md text-on-surface"
                 />
               </label>
               <label className="flex flex-col gap-1.5">
@@ -223,7 +223,7 @@ export const RemindersPage: React.FC<RemindersPageProps> = ({ onNavigate }) => {
                   value={targetLabel}
                   onChange={(e) => setTargetLabel(e.target.value)}
                   placeholder="e.g. Target: 6,000 km or 15 Jan 2027"
-                  className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3.5 py-2 text-body-md text-on-surface"
+                  className="w-full rounded-xl bg-surface-container-lowest border border-input px-3.5 py-2 text-body-md text-on-surface"
                 />
               </label>
               <label className="flex flex-col gap-1.5">
@@ -233,15 +233,15 @@ export const RemindersPage: React.FC<RemindersPageProps> = ({ onNavigate }) => {
                   value={detail}
                   onChange={(e) => setDetail(e.target.value)}
                   placeholder="Optional details"
-                  className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3.5 py-2 text-body-md text-on-surface"
+                  className="w-full rounded-xl bg-surface-container-lowest border border-input px-3.5 py-2 text-body-md text-on-surface"
                 />
               </label>
             </div>
-            <footer className="flex items-center justify-end gap-3 px-6 py-4 bg-surface-container border-t border-outline-variant/40">
+            <footer className="flex items-center justify-end gap-3 px-6 py-4 bg-surface-container border-t border-border">
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="px-4 py-2 rounded-xl bg-surface-container-high text-on-surface border border-outline-variant/60 font-label text-label-lg"
+                className="px-4 py-2 rounded-xl bg-surface-container-high text-on-surface border border-input font-label text-label-lg"
               >
                 Cancel
               </button>

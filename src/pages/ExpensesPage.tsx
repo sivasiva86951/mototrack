@@ -102,7 +102,7 @@ export const ExpensesPage: React.FC<ExpensesPageProps> = ({ globalSearch, onOpen
           <button
             type="button"
             onClick={handleExportCsv}
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-surface-container-high text-on-surface border border-outline-variant/60 hover:bg-surface-container-highest font-label text-label-sm font-medium"
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-surface-container-high text-on-surface border border-input hover:bg-surface-container-highest font-label text-label-sm font-medium"
           >
             <Download className="w-4 h-4 text-secondary" />
             Export CSV
@@ -120,21 +120,21 @@ export const ExpensesPage: React.FC<ExpensesPageProps> = ({ globalSearch, onOpen
 
       {/* Summary Row */}
       <section className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-        <article className="rounded-2xl bg-surface-container/80 border border-outline-variant/40 p-4">
+        <article className="rounded-lg bg-card border border-border p-4">
           <p className="font-label text-label-sm text-on-surface-variant">Operating &amp; Upgrades</p>
           <h3 className="font-headline text-headline-md font-bold text-on-surface tabular-nums mt-1">
             {formatCurrency(metrics.operatingCost, sym)}
           </h3>
           <p className="text-body-sm text-outline mt-0.5">Excludes purchase &amp; loan principal</p>
         </article>
-        <article className="rounded-2xl bg-surface-container/80 border border-outline-variant/40 p-4">
+        <article className="rounded-lg bg-card border border-border p-4">
           <p className="font-label text-label-sm text-on-surface-variant">This Month ({currentMonthStr})</p>
           <h3 className="font-headline text-headline-md font-bold text-primary tabular-nums mt-1">
             {formatCurrency(currentMonthTotal, sym)}
           </h3>
           <p className="text-body-sm text-outline mt-0.5">Current month logged expenses</p>
         </article>
-        <article className="rounded-2xl bg-surface-container/80 border border-outline-variant/40 p-4">
+        <article className="rounded-lg bg-card border border-border p-4">
           <p className="font-label text-label-sm text-on-surface-variant">Loan EMI Paid Separately</p>
           <h3 className="font-headline text-headline-md font-bold text-secondary tabular-nums mt-1">
             {formatCurrency(metrics.emiPaidTotal, sym)}
@@ -144,7 +144,7 @@ export const ExpensesPage: React.FC<ExpensesPageProps> = ({ globalSearch, onOpen
       </section>
 
       {/* Filter & Sort Bar */}
-      <section className="rounded-2xl bg-surface-container/80 border border-outline-variant/40 p-3.5 flex flex-wrap items-center justify-between gap-2.5">
+      <section className="rounded-lg bg-card border border-border p-3.5 flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex flex-wrap items-center gap-2.5">
           <div className="relative flex items-center">
             <Search className="w-4 h-4 text-outline absolute left-3 pointer-events-none" />
@@ -153,13 +153,13 @@ export const ExpensesPage: React.FC<ExpensesPageProps> = ({ globalSearch, onOpen
               value={localSearch}
               onChange={(e) => setLocalSearch(e.target.value)}
               placeholder="Filter expenses..."
-              className="rounded-xl bg-surface-container-lowest border border-outline-variant/60 pl-9 pr-3 py-1.5 text-body-sm text-on-surface"
+              className="rounded-xl bg-surface-container-lowest border border-input pl-9 pr-3 py-1.5 text-body-sm text-on-surface"
             />
           </div>
           <select
             value={catFilter}
             onChange={(e) => setCatFilter(e.target.value)}
-            className="rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3 py-1.5 text-body-sm text-on-surface"
+            className="rounded-xl bg-surface-container-lowest border border-input px-3 py-1.5 text-body-sm text-on-surface"
           >
             <option value="all">All Categories</option>
             {CATEGORY_CONFIGS.map((c) => (
@@ -173,19 +173,19 @@ export const ExpensesPage: React.FC<ExpensesPageProps> = ({ globalSearch, onOpen
             value={fromDate}
             onChange={(e) => setFromDate(e.target.value)}
             aria-label="From date"
-            className="rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-2.5 py-1.5 font-mono text-xs text-on-surface"
+            className="rounded-xl bg-surface-container-lowest border border-input px-2.5 py-1.5 font-mono text-xs text-on-surface"
           />
           <input
             type="date"
             value={toDate}
             onChange={(e) => setToDate(e.target.value)}
             aria-label="To date"
-            className="rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-2.5 py-1.5 font-mono text-xs text-on-surface"
+            className="rounded-xl bg-surface-container-lowest border border-input px-2.5 py-1.5 font-mono text-xs text-on-surface"
           />
           <select
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as 'date-desc' | 'amount-desc' | 'amount-asc')}
-            className="rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3 py-1.5 text-body-sm text-on-surface"
+            className="rounded-xl bg-surface-container-lowest border border-input px-3 py-1.5 text-body-sm text-on-surface"
           >
             <option value="date-desc">Newest First</option>
             <option value="amount-desc">Highest Amount</option>
@@ -198,7 +198,7 @@ export const ExpensesPage: React.FC<ExpensesPageProps> = ({ globalSearch, onOpen
       {/* Mobile Card View (< sm) */}
       <section className="sm:hidden flex flex-col gap-2">
         {filtered.length === 0 ? (
-          <div className="rounded-xl border border-border bg-card p-5 text-center text-xs text-muted-foreground">
+          <div className="rounded-xl border border-border bg-card p-3 text-center text-xs text-muted-foreground">
             No expenses match your filters.
           </div>
         ) : (
@@ -269,14 +269,14 @@ export const ExpensesPage: React.FC<ExpensesPageProps> = ({ globalSearch, onOpen
       <section className="hidden sm:block rounded-xl bg-card border border-border overflow-x-auto">
         <table className="w-full text-left border-collapse min-w-[640px]">
           <thead>
-            <tr className="border-b border-outline-variant/40 text-label-sm text-outline">
-              <th className="py-3 px-4 font-medium">Expense</th>
-              <th className="py-3 px-3 font-medium">Category</th>
-              <th className="py-3 px-3 font-medium">Date</th>
-              <th className="py-3 px-3 font-medium">Odometer</th>
-              <th className="py-3 px-3 font-medium">Payment</th>
-              <th className="py-3 px-4 font-medium text-right">Amount</th>
-              <th className="py-3 px-4 font-medium text-right">Actions</th>
+            <tr className="border-b border-border text-label-sm text-outline">
+              <th className="py-2 px-4 font-medium">Expense</th>
+              <th className="py-2 px-3 font-medium">Category</th>
+              <th className="py-2 px-3 font-medium">Date</th>
+              <th className="py-2 px-3 font-medium">Odometer</th>
+              <th className="py-2 px-3 font-medium">Payment</th>
+              <th className="py-2 px-4 font-medium text-right">Amount</th>
+              <th className="py-2 px-4 font-medium text-right">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-outline-variant/30 text-body-sm">
@@ -289,23 +289,23 @@ export const ExpensesPage: React.FC<ExpensesPageProps> = ({ globalSearch, onOpen
             ) : (
               filtered.map((r) => (
                 <tr key={r.id} className="hover:bg-surface-container-high/50 transition-colors">
-                  <td className="py-3 px-4 text-on-surface font-medium">{r.title}</td>
-                  <td className="py-3 px-3">
+                  <td className="py-2 px-4 text-on-surface font-medium">{r.title}</td>
+                  <td className="py-2 px-3">
                     <span className="px-2.5 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant text-label-sm">
                       {r.category}
                     </span>
                   </td>
-                  <td className="py-3 px-3 font-mono text-mono-sm text-on-surface-variant">{r.date}</td>
-                  <td className="py-3 px-3 font-mono text-mono-sm text-on-surface-variant tabular-nums">
+                  <td className="py-2 px-3 font-mono text-mono-sm text-on-surface-variant">{r.date}</td>
+                  <td className="py-2 px-3 font-mono text-mono-sm text-on-surface-variant tabular-nums">
                     {r.odometer !== undefined && r.odometer !== null
                       ? `${r.odometer.toLocaleString()} ${distUnit}`
                       : '—'}
                   </td>
-                  <td className="py-3 px-3 text-on-surface-variant">{r.paymentMethod}</td>
-                  <td className="py-3 px-4 font-mono text-mono-md text-on-surface text-right tabular-nums">
+                  <td className="py-2 px-3 text-on-surface-variant">{r.paymentMethod}</td>
+                  <td className="py-2 px-4 font-mono text-mono-md text-on-surface text-right tabular-nums">
                     {formatCurrency(r.amount, sym)}
                   </td>
-                  <td className="py-3 px-4 text-right whitespace-nowrap">
+                  <td className="py-2 px-4 text-right whitespace-nowrap">
                     <button
                       type="button"
                       onClick={() => setEditingExpense(r)}

@@ -144,7 +144,7 @@ export const SettingsPage: React.FC = () => {
   };
 
   return (
-    <div className="w-full flex flex-col gap-5">
+    <div className="w-full flex flex-col gap-3">
       <div className="flex items-center justify-between gap-4">
         <div>
           <span className="font-label text-label-sm text-primary uppercase tracking-wider font-medium">
@@ -159,9 +159,9 @@ export const SettingsPage: React.FC = () => {
         )}
       </div>
 
-      <form onSubmit={handleSave} className="flex flex-col gap-6">
+      <form onSubmit={handleSave} className="flex flex-col gap-3">
         {/* End User Preferences */}
-        <section className="rounded-2xl bg-surface-container/80 border border-outline-variant/40 p-6 flex flex-col gap-4">
+        <section className="rounded-lg bg-card border border-border p-3.5 flex flex-col gap-4">
           <h2 className="font-headline text-headline-sm font-semibold text-on-surface">
             Rider / End-User Profile
           </h2>
@@ -172,7 +172,7 @@ export const SettingsPage: React.FC = () => {
                 type="text"
                 value={userName}
                 onChange={(e) => setUserName(e.target.value)}
-                className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3.5 py-2 text-body-md text-on-surface"
+                className="w-full rounded-xl bg-surface-container-lowest border border-input px-3.5 py-2 text-body-md text-on-surface"
               />
             </label>
             <label className="flex flex-col gap-1.5">
@@ -180,7 +180,7 @@ export const SettingsPage: React.FC = () => {
               <select
                 value={currencyCode}
                 onChange={(e) => setCurrencyCode(e.target.value)}
-                className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3.5 py-2 text-body-md text-on-surface"
+                className="w-full rounded-xl bg-surface-container-lowest border border-input px-3.5 py-2 text-body-md text-on-surface"
               >
                 <option value="INR">INR (₹)</option>
                 <option value="USD">USD ($)</option>
@@ -193,7 +193,7 @@ export const SettingsPage: React.FC = () => {
               <select
                 value={distanceUnit}
                 onChange={(e) => setDistanceUnit(e.target.value as 'km' | 'mi')}
-                className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3.5 py-2 text-body-md text-on-surface"
+                className="w-full rounded-xl bg-surface-container-lowest border border-input px-3.5 py-2 text-body-md text-on-surface"
               >
                 <option value="km">Kilometres (km)</option>
                 <option value="mi">Miles (mi)</option>
@@ -203,7 +203,7 @@ export const SettingsPage: React.FC = () => {
         </section>
 
         {/* Vehicle-Based Theme Selector */}
-        <section className="rounded-2xl bg-surface-container/80 border border-outline-variant/40 p-6 flex flex-col gap-4">
+        <section className="rounded-lg bg-card border border-border p-3.5 flex flex-col gap-4">
           <div>
             <h2 className="font-headline text-headline-sm font-semibold text-on-surface">
               Vehicle-Based Cockpit Theme
@@ -224,7 +224,7 @@ export const SettingsPage: React.FC = () => {
                 className={`p-3.5 rounded-xl border text-left flex items-center gap-3 transition-all ${
                   themeId === t.id
                     ? 'border-primary bg-surface-container-highest ring-1 ring-primary/40'
-                    : 'border-outline-variant/40 bg-surface-container-lowest hover:border-outline-variant'
+                    : 'border-border bg-surface-container-lowest hover:border-outline-variant'
                 }`}
               >
                 <span
@@ -241,7 +241,7 @@ export const SettingsPage: React.FC = () => {
         </section>
 
         {/* Vehicle Profile Configuration */}
-        <section className="rounded-2xl bg-surface-container/80 border border-outline-variant/40 p-6 flex flex-col gap-4">
+        <section className="rounded-lg bg-card border border-border p-3.5 flex flex-col gap-4">
           <h2 className="font-headline text-headline-sm font-semibold text-on-surface">
             Active Vehicle Profile
           </h2>
@@ -252,7 +252,7 @@ export const SettingsPage: React.FC = () => {
                 type="text"
                 value={brand}
                 onChange={(e) => setBrand(e.target.value)}
-                className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3.5 py-2 text-body-md text-on-surface"
+                className="w-full rounded-xl bg-surface-container-lowest border border-input px-3.5 py-2 text-body-md text-on-surface"
               />
             </label>
             <label className="flex flex-col gap-1.5">
@@ -261,7 +261,7 @@ export const SettingsPage: React.FC = () => {
                 type="text"
                 value={model}
                 onChange={(e) => setModel(e.target.value)}
-                className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3.5 py-2 text-body-md text-on-surface"
+                className="w-full rounded-xl bg-surface-container-lowest border border-input px-3.5 py-2 text-body-md text-on-surface"
               />
             </label>
             <label className="flex flex-col gap-1.5">
@@ -273,7 +273,7 @@ export const SettingsPage: React.FC = () => {
                   setVehicleType(vt);
                   setThemeId(getDefaultThemeForVehicleType(vt));
                 }}
-                className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3.5 py-2 text-body-md text-on-surface"
+                className="w-full rounded-xl bg-surface-container-lowest border border-input px-3.5 py-2 text-body-md text-on-surface"
               >
                 <option value="motorcycle">Naked / Street Bike</option>
                 <option value="superbike">Superbike / Racing</option>
@@ -289,7 +289,7 @@ export const SettingsPage: React.FC = () => {
                 type="number"
                 value={year}
                 onChange={(e) => setYear(e.target.value)}
-                className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3.5 py-2 font-mono text-body-md text-on-surface"
+                className="w-full rounded-xl bg-surface-container-lowest border border-input px-3.5 py-2 font-mono text-body-md text-on-surface"
               />
             </label>
             <label className="flex flex-col gap-1.5">
@@ -298,7 +298,7 @@ export const SettingsPage: React.FC = () => {
                 type="text"
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3.5 py-2 text-body-md text-on-surface"
+                className="w-full rounded-xl bg-surface-container-lowest border border-input px-3.5 py-2 text-body-md text-on-surface"
               />
             </label>
             <label className="flex flex-col gap-1.5">
@@ -311,7 +311,7 @@ export const SettingsPage: React.FC = () => {
                   setRegistration(formatIndianRegistrationInput(e.target.value));
                 }}
                 placeholder="TN 31 DX 4152"
-                className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3.5 py-2 font-mono text-body-md text-on-surface uppercase"
+                className="w-full rounded-xl bg-surface-container-lowest border border-input px-3.5 py-2 font-mono text-body-md text-on-surface uppercase"
               />
               {regError && <span className="text-xs text-error">{regError}</span>}
             </label>
@@ -320,7 +320,7 @@ export const SettingsPage: React.FC = () => {
               <select
                 value={fuelType}
                 onChange={(e) => setFuelType(e.target.value as FuelType)}
-                className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3.5 py-2 text-body-md text-on-surface"
+                className="w-full rounded-xl bg-surface-container-lowest border border-input px-3.5 py-2 text-body-md text-on-surface"
               >
                 <option value="Petrol">Petrol</option>
                 <option value="Electric">Electric</option>
@@ -334,7 +334,7 @@ export const SettingsPage: React.FC = () => {
                 type="date"
                 value={purchaseDate}
                 onChange={(e) => setPurchaseDate(e.target.value)}
-                className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3.5 py-2 font-mono text-body-md text-on-surface"
+                className="w-full rounded-xl bg-surface-container-lowest border border-input px-3.5 py-2 font-mono text-body-md text-on-surface"
               />
             </label>
             <label className="flex flex-col gap-1.5">
@@ -345,7 +345,7 @@ export const SettingsPage: React.FC = () => {
                 type="number"
                 value={purchasePrice}
                 onChange={(e) => setPurchasePrice(e.target.value)}
-                className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3.5 py-2 font-mono text-body-md text-on-surface"
+                className="w-full rounded-xl bg-surface-container-lowest border border-input px-3.5 py-2 font-mono text-body-md text-on-surface"
               />
             </label>
             <label className="flex flex-col gap-1.5">
@@ -356,7 +356,7 @@ export const SettingsPage: React.FC = () => {
                 type="number"
                 value={odometer}
                 onChange={(e) => setOdometer(e.target.value)}
-                className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3.5 py-2 font-mono text-body-md text-on-surface"
+                className="w-full rounded-xl bg-surface-container-lowest border border-input px-3.5 py-2 font-mono text-body-md text-on-surface"
               />
             </label>
             <label className="flex flex-col gap-1.5 sm:col-span-2">
@@ -368,14 +368,14 @@ export const SettingsPage: React.FC = () => {
                 value={imageUrl}
                 onChange={(e) => setImageUrl(e.target.value)}
                 placeholder="https://..."
-                className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3.5 py-2 text-body-md text-on-surface"
+                className="w-full rounded-xl bg-surface-container-lowest border border-input px-3.5 py-2 text-body-md text-on-surface"
               />
             </label>
           </div>
         </section>
 
         {/* Configurable Service Intervals */}
-        <section className="rounded-2xl bg-surface-container/80 border border-outline-variant/40 p-6 flex flex-col gap-4">
+        <section className="rounded-lg bg-card border border-border p-3.5 flex flex-col gap-4">
           <h2 className="font-headline text-headline-sm font-semibold text-on-surface">
             Configurable Service Intervals
           </h2>
@@ -388,7 +388,7 @@ export const SettingsPage: React.FC = () => {
                 type="number"
                 value={periodicServiceKm}
                 onChange={(e) => setPeriodicServiceKm(e.target.value)}
-                className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3.5 py-2 font-mono text-body-md text-on-surface"
+                className="w-full rounded-xl bg-surface-container-lowest border border-input px-3.5 py-2 font-mono text-body-md text-on-surface"
               />
             </label>
             <label className="flex flex-col gap-1.5">
@@ -399,7 +399,7 @@ export const SettingsPage: React.FC = () => {
                 type="number"
                 value={engineOilKm}
                 onChange={(e) => setEngineOilKm(e.target.value)}
-                className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3.5 py-2 font-mono text-body-md text-on-surface"
+                className="w-full rounded-xl bg-surface-container-lowest border border-input px-3.5 py-2 font-mono text-body-md text-on-surface"
               />
             </label>
             <label className="flex flex-col gap-1.5">
@@ -410,7 +410,7 @@ export const SettingsPage: React.FC = () => {
                 type="number"
                 value={chainLubeKm}
                 onChange={(e) => setChainLubeKm(e.target.value)}
-                className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3.5 py-2 font-mono text-body-md text-on-surface"
+                className="w-full rounded-xl bg-surface-container-lowest border border-input px-3.5 py-2 font-mono text-body-md text-on-surface"
               />
             </label>
           </div>
@@ -421,12 +421,12 @@ export const SettingsPage: React.FC = () => {
             <button
               type="button"
               onClick={handleExportBackup}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-surface-container-high text-on-surface border border-outline-variant/60 text-label-sm font-medium"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-surface-container-high text-on-surface border border-input text-label-sm font-medium"
             >
               <Download className="w-4 h-4 text-secondary" />
               Backup JSON
             </button>
-            <label className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-surface-container-high text-on-surface border border-outline-variant/60 text-label-sm font-medium cursor-pointer">
+            <label className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-surface-container-high text-on-surface border border-input text-label-sm font-medium cursor-pointer">
               <Upload className="w-4 h-4 text-primary" />
               Restore JSON
               <input type="file" accept="application/json" onChange={handleImportBackup} className="hidden" />
@@ -434,7 +434,7 @@ export const SettingsPage: React.FC = () => {
             <button
               type="button"
               onClick={replayTour}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-surface-container-high text-on-surface border border-outline-variant/60 text-label-sm font-medium"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-surface-container-high text-on-surface border border-input text-label-sm font-medium"
             >
               Replay Tour
             </button>

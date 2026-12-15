@@ -33,7 +33,7 @@ export const TimelinePage: React.FC = () => {
   const visible = events.filter((e) => filter === 'all' || e.type === filter);
 
   return (
-    <div className="w-full flex flex-col gap-5">
+    <div className="w-full flex flex-col gap-3">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <span className="font-label text-label-sm text-primary uppercase tracking-wider font-medium">
@@ -68,15 +68,15 @@ export const TimelinePage: React.FC = () => {
       </div>
 
       {visible.length === 0 ? (
-        <div className="rounded-2xl bg-surface-container/80 border border-outline-variant/40 p-8 text-center text-outline">
+        <div className="rounded-lg bg-card border border-border p-8 text-center text-outline">
           No timeline events for this filter yet.
         </div>
       ) : (
-        <section className="relative pl-6 border-l border-outline-variant/60 flex flex-col gap-5">
+        <section className="relative pl-6 border-l border-input flex flex-col gap-3">
           {visible.map((e) => (
             <article
               key={e.id}
-              className="relative rounded-2xl bg-surface-container/80 backdrop-blur-md border border-outline-variant/40 p-5 flex flex-col gap-2"
+              className="relative rounded-lg bg-card backdrop-blur-md border border-border p-3 flex flex-col gap-2"
             >
               <span
                 aria-hidden="true"

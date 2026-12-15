@@ -143,31 +143,31 @@ export const AnalyticsReportsPage: React.FC = () => {
 
       {/* 8-card Financial Breakdown Grid */}
       <section className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-        <article className="rounded-2xl bg-surface-container/80 border border-outline-variant/40 p-4">
+        <article className="rounded-lg bg-card border border-border p-4">
           <span className="font-label text-label-sm text-outline">Total Ownership Cost</span>
           <h3 className="font-headline text-headline-md font-bold text-on-surface tabular-nums mt-1">
             {formatCurrency(metrics.totalOwnershipCost, sym)}
           </h3>
         </article>
-        <article className="rounded-2xl bg-surface-container/80 border border-outline-variant/40 p-4">
+        <article className="rounded-lg bg-card border border-border p-4">
           <span className="font-label text-label-sm text-outline">Purchase Price</span>
           <h3 className="font-headline text-headline-md font-bold text-on-surface tabular-nums mt-1">
             {formatCurrency(activeVehicle.purchasePrice, sym)}
           </h3>
         </article>
-        <article className="rounded-2xl bg-surface-container/80 border border-outline-variant/40 p-4">
+        <article className="rounded-lg bg-card border border-border p-4">
           <span className="font-label text-label-sm text-outline">Total EMI Paid</span>
           <h3 className="font-headline text-headline-md font-bold text-secondary tabular-nums mt-1">
             {formatCurrency(metrics.emiPaidTotal, sym)}
           </h3>
         </article>
-        <article className="rounded-2xl bg-surface-container/80 border border-outline-variant/40 p-4">
+        <article className="rounded-lg bg-card border border-border p-4">
           <span className="font-label text-label-sm text-outline">Loan Outstanding</span>
           <h3 className="font-headline text-headline-md font-bold text-on-surface tabular-nums mt-1">
             {formatCurrency(metrics.loanOutstanding, sym)}
           </h3>
         </article>
-        <article className="rounded-2xl bg-surface-container/80 border border-outline-variant/40 p-4">
+        <article className="rounded-lg bg-card border border-border p-4">
           <span className="font-label text-label-sm text-outline">Cost per {distUnit}</span>
           <h3 className="font-headline text-headline-md font-bold text-primary tabular-nums mt-1">
             {metrics.runningCostPerKm !== null
@@ -175,19 +175,19 @@ export const AnalyticsReportsPage: React.FC = () => {
               : `${sym}0 / ${distUnit}`}
           </h3>
         </article>
-        <article className="rounded-2xl bg-surface-container/80 border border-outline-variant/40 p-4">
+        <article className="rounded-lg bg-card border border-border p-4">
           <span className="font-label text-label-sm text-outline">Monthly Avg Spend</span>
           <h3 className="font-headline text-headline-md font-bold text-on-surface tabular-nums mt-1">
             {formatCurrency(monthlyAvg, sym)} / mo
           </h3>
         </article>
-        <article className="rounded-2xl bg-surface-container/80 border border-outline-variant/40 p-4">
+        <article className="rounded-lg bg-card border border-border p-4">
           <span className="font-label text-label-sm text-outline">Operating Spend</span>
           <h3 className="font-headline text-headline-md font-bold text-on-surface tabular-nums mt-1">
             {formatCurrency(metrics.operatingCost, sym)}
           </h3>
         </article>
-        <article className="rounded-2xl bg-surface-container/80 border border-outline-variant/40 p-4">
+        <article className="rounded-lg bg-card border border-border p-4">
           <span className="font-label text-label-sm text-outline">Insurance &amp; Other</span>
           <h3 className="font-headline text-headline-md font-bold text-on-surface tabular-nums mt-1">
             {formatCurrency(metrics.otherOpsTotal, sym)}
@@ -206,7 +206,7 @@ export const AnalyticsReportsPage: React.FC = () => {
             return (
               <article
                 key={rpt.title}
-                className="rounded-2xl bg-surface-container/80 border border-outline-variant/40 p-5 flex flex-col justify-between gap-4"
+                className="rounded-lg bg-card border border-border p-3 flex flex-col justify-between gap-4"
               >
                 <div>
                   <h3 className="text-title-md font-semibold text-on-surface">{rpt.title}</h3>
@@ -218,7 +218,7 @@ export const AnalyticsReportsPage: React.FC = () => {
                   className={`inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl font-label text-label-sm font-medium ${
                     rpt.primary
                       ? 'bg-primary-container text-surface-container-lowest'
-                      : 'bg-surface-container-high text-on-surface border border-outline-variant/60'
+                      : 'bg-surface-container-high text-on-surface border border-input'
                   }`}
                 >
                   <Icon className={`w-4 h-4 ${rpt.primary ? '' : 'text-primary'}`} />

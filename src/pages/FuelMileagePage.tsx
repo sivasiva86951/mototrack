@@ -63,7 +63,7 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
 
       {/* 5 KPI Cards */}
       <section className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
-        <article className="rounded-2xl bg-surface-container/80 border border-outline-variant/40 p-4">
+        <article className="rounded-lg bg-card border border-border p-4">
           <span className="font-label text-label-sm text-on-surface-variant">
             {isEV ? 'Avg Efficiency' : 'Average Mileage'}
           </span>
@@ -78,7 +78,7 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
               : 'No measured cycles yet'}
           </p>
         </article>
-        <article className="rounded-2xl bg-surface-container/80 border border-outline-variant/40 p-4">
+        <article className="rounded-lg bg-card border border-border p-4">
           <span className="font-label text-label-sm text-on-surface-variant">Best Recorded</span>
           <h3 className="font-headline text-headline-md font-bold text-success tabular-nums mt-1">
             {stats.bestEfficiency !== null ? `${stats.bestEfficiency.toFixed(1)} ${effUnit}` : `0 ${effUnit}`}
@@ -87,7 +87,7 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
             {stats.bestEfficiency !== null ? 'Peak efficiency' : 'No measured cycles yet'}
           </p>
         </article>
-        <article className="rounded-2xl bg-surface-container/80 border border-outline-variant/40 p-4">
+        <article className="rounded-lg bg-card border border-border p-4">
           <span className="font-label text-label-sm text-on-surface-variant">Lowest Recorded</span>
           <h3 className="font-headline text-headline-md font-bold text-warning tabular-nums mt-1">
             {stats.lowestEfficiency !== null ? `${stats.lowestEfficiency.toFixed(1)} ${effUnit}` : `0 ${effUnit}`}
@@ -96,7 +96,7 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
             {stats.lowestEfficiency !== null ? 'Heavy traffic / load' : 'No measured cycles yet'}
           </p>
         </article>
-        <article className="rounded-2xl bg-surface-container/80 border border-outline-variant/40 p-4">
+        <article className="rounded-lg bg-card border border-border p-4">
           <span className="font-label text-label-sm text-on-surface-variant">Energy Cost / {distUnit}</span>
           <h3 className="font-headline text-headline-md font-bold text-on-surface tabular-nums mt-1">
             {costPerKm !== null ? `${sym}${costPerKm.toFixed(2)}/${distUnit}` : `${sym}0/${distUnit}`}
@@ -105,7 +105,7 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
             {stats.avgPricePerUnit !== null ? `Avg ${sym}${stats.avgPricePerUnit.toFixed(2)}/${qtyUnit}` : `${sym}0/${qtyUnit}`}
           </p>
         </article>
-        <article className="rounded-2xl bg-surface-container/80 border border-outline-variant/40 p-4 col-span-2 sm:col-span-1">
+        <article className="rounded-lg bg-card border border-border p-4 col-span-2 sm:col-span-1">
           <span className="font-label text-label-sm text-on-surface-variant">Last Session</span>
           <h3 className="font-headline text-headline-md font-bold text-on-surface tabular-nums mt-1">
             {lastRefill
@@ -121,7 +121,7 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
       {/* Mobile Card View (< sm) */}
       <section className="sm:hidden flex flex-col gap-2">
         {stats.rows.length === 0 ? (
-          <div className="rounded-xl border border-border bg-card p-5 text-center text-xs text-muted-foreground">
+          <div className="rounded-xl border border-border bg-card p-3 text-center text-xs text-muted-foreground">
             No {isEV ? 'charging' : 'fuel'} records yet.
           </div>
         ) : (
@@ -299,16 +299,16 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
       <section className="hidden sm:block rounded-xl bg-card border border-border overflow-x-auto">
         <table className="w-full text-left border-collapse min-w-[640px]">
           <thead>
-            <tr className="border-b border-outline-variant/40 text-label-sm text-outline">
-              <th className="py-3.5 px-5 font-medium">Date</th>
-              <th className="py-3.5 px-4 font-medium">Station</th>
-              <th className="py-3.5 px-4 font-medium">Odometer</th>
-              <th className="py-3.5 px-4 font-medium">Quantity</th>
-              <th className="py-3.5 px-4 font-medium">Rate</th>
-              <th className="py-3.5 px-4 font-medium">Type</th>
-              <th className="py-3.5 px-4 font-medium">Efficiency</th>
-              <th className="py-3.5 px-5 font-medium text-right">Total</th>
-              <th className="py-3.5 px-4 font-medium text-right">Action</th>
+            <tr className="border-b border-border text-label-sm text-outline">
+              <th className="py-2 px-5 font-medium">Date</th>
+              <th className="py-2 px-4 font-medium">Station</th>
+              <th className="py-2 px-4 font-medium">Odometer</th>
+              <th className="py-2 px-4 font-medium">Quantity</th>
+              <th className="py-2 px-4 font-medium">Rate</th>
+              <th className="py-2 px-4 font-medium">Type</th>
+              <th className="py-2 px-4 font-medium">Efficiency</th>
+              <th className="py-2 px-5 font-medium text-right">Total</th>
+              <th className="py-2 px-4 font-medium text-right">Action</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-outline-variant/30 text-body-sm">
@@ -328,7 +328,7 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
                           type="date"
                           value={draft.date}
                           onChange={(e) => setDraft((p) => ({ ...p, date: e.target.value }))}
-                          className="rounded bg-surface-container border border-outline-variant/60 px-2 py-1 font-mono text-xs"
+                          className="rounded bg-surface-container border border-input px-2 py-1 font-mono text-xs"
                         />
                       </td>
                       <td className="py-2 px-2">
@@ -336,7 +336,7 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
                           type="text"
                           value={draft.station}
                           onChange={(e) => setDraft((p) => ({ ...p, station: e.target.value }))}
-                          className="w-28 rounded bg-surface-container border border-outline-variant/60 px-2 py-1 text-xs"
+                          className="w-28 rounded bg-surface-container border border-input px-2 py-1 text-xs"
                         />
                       </td>
                       <td className="py-2 px-2">
@@ -345,7 +345,7 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
                           min="0"
                           value={draft.odometer}
                           onChange={(e) => setDraft((p) => ({ ...p, odometer: e.target.value }))}
-                          className="w-20 rounded bg-surface-container border border-outline-variant/60 px-2 py-1 font-mono text-xs"
+                          className="w-20 rounded bg-surface-container border border-input px-2 py-1 font-mono text-xs"
                         />
                       </td>
                       <td className="py-2 px-2">
@@ -355,7 +355,7 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
                           step="0.01"
                           value={draft.quantity}
                           onChange={(e) => setDraft((p) => ({ ...p, quantity: e.target.value }))}
-                          className="w-16 rounded bg-surface-container border border-outline-variant/60 px-2 py-1 font-mono text-xs"
+                          className="w-16 rounded bg-surface-container border border-input px-2 py-1 font-mono text-xs"
                         />
                       </td>
                       <td className="py-2 px-2">
@@ -365,7 +365,7 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
                           step="0.01"
                           value={draft.pricePerUnit}
                           onChange={(e) => setDraft((p) => ({ ...p, pricePerUnit: e.target.value }))}
-                          className="w-20 rounded bg-surface-container border border-outline-variant/60 px-2 py-1 font-mono text-xs"
+                          className="w-20 rounded bg-surface-container border border-input px-2 py-1 font-mono text-xs"
                         />
                       </td>
                       <td className="py-2 px-2">

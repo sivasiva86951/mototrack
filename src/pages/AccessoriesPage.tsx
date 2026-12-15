@@ -160,7 +160,7 @@ export const AccessoriesPage: React.FC = () => {
       </div>
 
       {/* Filter, Search & View Mode Bar */}
-      <section className="rounded-2xl bg-surface-container/80 border border-outline-variant/40 p-3.5 flex flex-wrap items-center justify-between gap-2.5">
+      <section className="rounded-lg bg-card border border-border p-3.5 flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex flex-wrap items-center gap-2.5">
           <div className="relative flex items-center">
             <Search className="w-4 h-4 text-outline absolute left-3 pointer-events-none" />
@@ -169,13 +169,13 @@ export const AccessoriesPage: React.FC = () => {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search gear..."
-              className="rounded-xl bg-surface-container-lowest border border-outline-variant/60 pl-9 pr-3 py-1.5 text-body-sm text-on-surface"
+              className="rounded-xl bg-surface-container-lowest border border-input pl-9 pr-3 py-1.5 text-body-sm text-on-surface"
             />
           </div>
           <select
             value={catFilter}
             onChange={(e) => setCatFilter(e.target.value)}
-            className="rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3 py-1.5 text-body-sm text-on-surface"
+            className="rounded-xl bg-surface-container-lowest border border-input px-3 py-1.5 text-body-sm text-on-surface"
           >
             <option value="all">All Categories</option>
             {ACCESSORY_CATEGORIES.map((c) => (
@@ -187,7 +187,7 @@ export const AccessoriesPage: React.FC = () => {
           <select
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as 'date-desc' | 'cost-desc' | 'cost-asc')}
-            className="rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3 py-1.5 text-body-sm text-on-surface"
+            className="rounded-xl bg-surface-container-lowest border border-input px-3 py-1.5 text-body-sm text-on-surface"
           >
             <option value="date-desc">Newest First</option>
             <option value="cost-desc">Highest Amount</option>
@@ -195,7 +195,7 @@ export const AccessoriesPage: React.FC = () => {
           </select>
         </div>
 
-        <div className="flex items-center gap-1 p-1 rounded-xl bg-surface-container-lowest border border-outline-variant/40">
+        <div className="flex items-center gap-1 p-1 rounded-xl bg-surface-container-lowest border border-border">
           <button
             type="button"
             onClick={() => setViewMode('grid')}
@@ -220,7 +220,7 @@ export const AccessoriesPage: React.FC = () => {
       </section>
 
       {filtered.length === 0 ? (
-        <div className="rounded-2xl bg-surface-container/80 border border-outline-variant/40 p-10 text-center text-outline">
+        <div className="rounded-lg bg-card border border-border p-10 text-center text-outline">
           No accessories or mods logged yet. Image uploads are optional—MotoTrack automatically
           displays a category illustration when no photo is attached.
         </div>
@@ -229,7 +229,7 @@ export const AccessoriesPage: React.FC = () => {
           {filtered.map((i) => (
             <article
               key={i.id}
-              className="h-full rounded-2xl bg-surface-container/80 border border-outline-variant/40 overflow-hidden flex flex-col justify-between"
+              className="h-full rounded-lg bg-card border border-border overflow-hidden flex flex-col justify-between"
             >
               <div>
                 <div
@@ -284,7 +284,7 @@ export const AccessoriesPage: React.FC = () => {
                   {i.notes && <p className="text-xs text-on-surface-variant mt-1">{i.notes}</p>}
                 </div>
               </div>
-              <footer className="px-4 py-3 border-t border-outline-variant/30 flex items-center justify-between">
+              <footer className="px-4 py-2 border-t border-outline-variant/30 flex items-center justify-between">
                 <span className="font-mono text-mono-md text-on-surface tabular-nums">
                   {formatCurrency(i.cost, sym)}
                 </span>
@@ -296,7 +296,7 @@ export const AccessoriesPage: React.FC = () => {
           ))}
         </section>
       ) : (
-        <section className="rounded-2xl bg-surface-container/80 border border-outline-variant/40 divide-y divide-outline-variant/30">
+        <section className="rounded-lg bg-card border border-border divide-y divide-outline-variant/30">
           {filtered.map((i) => (
             <div key={i.id} className="p-3.5 flex items-center justify-between gap-4">
               <div className="flex items-center gap-3 min-w-0">
@@ -354,7 +354,7 @@ export const AccessoriesPage: React.FC = () => {
           }}
         >
           <form onSubmit={handleSubmit} className="flex flex-col">
-            <div className="p-5 flex flex-col gap-3.5">
+            <div className="p-3 flex flex-col gap-3.5">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <label className="flex flex-col gap-1">
                   <span className="text-xs text-on-surface-variant">Product Name *</span>
@@ -364,7 +364,7 @@ export const AccessoriesPage: React.FC = () => {
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="e.g. Korda Evo / Bobo Holder"
-                    className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3 py-2 text-sm text-on-surface"
+                    className="w-full rounded-xl bg-surface-container-lowest border border-input px-3 py-2 text-sm text-on-surface"
                   />
                 </label>
                 <label className="flex flex-col gap-1">
@@ -372,7 +372,7 @@ export const AccessoriesPage: React.FC = () => {
                   <select
                     value={category}
                     onChange={(e) => setCategory(e.target.value)}
-                    className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3 py-2 text-sm text-on-surface"
+                    className="w-full rounded-xl bg-surface-container-lowest border border-input px-3 py-2 text-sm text-on-surface"
                   >
                     {ACCESSORY_CATEGORIES.map((c) => (
                       <option key={c} value={c}>
@@ -391,7 +391,7 @@ export const AccessoriesPage: React.FC = () => {
                     value={brand}
                     onChange={(e) => setBrand(e.target.value)}
                     placeholder="e.g. Axor / Rynox"
-                    className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3 py-2 text-sm text-on-surface"
+                    className="w-full rounded-xl bg-surface-container-lowest border border-input px-3 py-2 text-sm text-on-surface"
                   />
                 </label>
                 <label className="flex flex-col gap-1">
@@ -403,7 +403,7 @@ export const AccessoriesPage: React.FC = () => {
                     value={cost}
                     onChange={(e) => setCost(e.target.value)}
                     placeholder="1899"
-                    className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3 py-2 font-mono text-sm text-on-surface"
+                    className="w-full rounded-xl bg-surface-container-lowest border border-input px-3 py-2 font-mono text-sm text-on-surface"
                   />
                 </label>
               </div>
@@ -416,7 +416,7 @@ export const AccessoriesPage: React.FC = () => {
                     value={shop}
                     onChange={(e) => setShop(e.target.value)}
                     placeholder="Store"
-                    className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3 py-2 text-xs text-on-surface"
+                    className="w-full rounded-xl bg-surface-container-lowest border border-input px-3 py-2 text-xs text-on-surface"
                   />
                 </label>
                 <label className="flex flex-col gap-1">
@@ -428,7 +428,7 @@ export const AccessoriesPage: React.FC = () => {
                     placeholder="e.g. 1"
                     value={warranty}
                     onChange={(e) => setWarranty(e.target.value)}
-                    className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3 py-2 font-mono text-xs text-on-surface"
+                    className="w-full rounded-xl bg-surface-container-lowest border border-input px-3 py-2 font-mono text-xs text-on-surface"
                   />
                 </label>
                 <label className="flex flex-col gap-1">
@@ -437,7 +437,7 @@ export const AccessoriesPage: React.FC = () => {
                     type="date"
                     value={date}
                     onChange={(e) => setDate(e.target.value)}
-                    className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3 py-2 font-mono text-xs text-on-surface"
+                    className="w-full rounded-xl bg-surface-container-lowest border border-input px-3 py-2 font-mono text-xs text-on-surface"
                   />
                 </label>
               </div>
@@ -449,7 +449,7 @@ export const AccessoriesPage: React.FC = () => {
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="Size, fitment, or invoice ref"
-                  className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3 py-2 text-xs text-on-surface"
+                  className="w-full rounded-xl bg-surface-container-lowest border border-input px-3 py-2 text-xs text-on-surface"
                 />
               </label>
 
@@ -470,14 +470,14 @@ export const AccessoriesPage: React.FC = () => {
                 )}
               </div>
             </div>
-            <footer className="flex items-center justify-end gap-2.5 px-5 py-3.5 bg-surface-container border-t border-outline-variant/40">
+            <footer className="flex items-center justify-end gap-2.5 px-5 py-2 bg-surface-container border-t border-border">
               <button
                 type="button"
                 onClick={() => {
                   setModalOpen(false);
                   setEditingId(null);
                 }}
-                className="px-4 py-2 rounded-xl bg-surface-container-high text-on-surface border border-outline-variant/60 text-sm"
+                className="px-4 py-2 rounded-xl bg-surface-container-high text-on-surface border border-input text-sm"
               >
                 Cancel
               </button>

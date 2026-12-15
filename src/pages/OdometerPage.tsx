@@ -105,7 +105,7 @@ export const OdometerPage: React.FC = () => {
 
       {/* Summary Cards */}
       <section className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <article className="rounded-2xl bg-surface-container/80 border border-outline-variant/40 p-5">
+        <article className="rounded-lg bg-card border border-border p-3">
           <span className="text-label-sm text-on-surface-variant">Current Odometer</span>
           <h3 className="font-headline text-headline-lg font-bold text-on-surface tabular-nums mt-1">
             {activeVehicle.odometer.toLocaleString()} {distUnit}
@@ -114,7 +114,7 @@ export const OdometerPage: React.FC = () => {
             Initial: {activeVehicle.initialOdometer.toLocaleString()} {distUnit}
           </p>
         </article>
-        <article className="rounded-2xl bg-surface-container/80 border border-outline-variant/40 p-5">
+        <article className="rounded-lg bg-card border border-border p-3">
           <span className="text-label-sm text-on-surface-variant">Distance Travelled</span>
           <h3 className="font-headline text-headline-lg font-bold text-primary tabular-nums mt-1">
             {distanceTravelled !== null
@@ -123,7 +123,7 @@ export const OdometerPage: React.FC = () => {
           </h3>
           <p className="text-body-sm text-outline mt-1">Calculated from chronological readings</p>
         </article>
-        <article className="rounded-2xl bg-surface-container/80 border border-outline-variant/40 p-5">
+        <article className="rounded-lg bg-card border border-border p-3">
           <span className="text-label-sm text-on-surface-variant">Verified Readings</span>
           <h3 className="font-headline text-headline-lg font-bold text-secondary tabular-nums mt-1">
             {sortedLogs.length}
@@ -133,13 +133,13 @@ export const OdometerPage: React.FC = () => {
       </section>
 
       {/* Odometer Table */}
-      <section className="rounded-2xl bg-surface-container/80 backdrop-blur-md border border-outline-variant/40 overflow-x-auto">
+      <section className="rounded-lg bg-card backdrop-blur-md border border-border overflow-x-auto">
         <table className="w-full text-left border-collapse min-w-[600px]">
           <thead>
-            <tr className="border-b border-outline-variant/40 text-label-sm text-outline">
-              <th className="py-3.5 px-5 font-medium">Date</th>
-              <th className="py-3.5 px-4 font-medium">Odometer Value</th>
-              <th className="py-3.5 px-4 font-medium">Source</th>
+            <tr className="border-b border-border text-label-sm text-outline">
+              <th className="py-2 px-5 font-medium">Date</th>
+              <th className="py-2 px-4 font-medium">Odometer Value</th>
+              <th className="py-2 px-4 font-medium">Source</th>
               <th className="py-2.5 px-3 font-medium">Notes</th>
               <th className="py-2.5 px-3 font-medium text-right">Meter</th>
               <th className="py-2.5 px-3 font-medium text-right">Actions</th>
@@ -162,7 +162,7 @@ export const OdometerPage: React.FC = () => {
                           type="date"
                           value={editDraft.date}
                           onChange={(e) => setEditDraft((p) => ({ ...p, date: e.target.value }))}
-                          className="rounded bg-surface-container border border-outline-variant/60 px-2 py-1 font-mono text-xs"
+                          className="rounded bg-surface-container border border-input px-2 py-1 font-mono text-xs"
                         />
                       </td>
                       <td className="py-2 px-2">
@@ -171,7 +171,7 @@ export const OdometerPage: React.FC = () => {
                           min="0"
                           value={editDraft.value}
                           onChange={(e) => setEditDraft((p) => ({ ...p, value: e.target.value }))}
-                          className="w-24 rounded bg-surface-container border border-outline-variant/60 px-2 py-1 font-mono text-xs"
+                          className="w-24 rounded bg-surface-container border border-input px-2 py-1 font-mono text-xs"
                         />
                       </td>
                       <td className="py-2 px-2 text-xs text-outline capitalize">{o.source}</td>
@@ -180,7 +180,7 @@ export const OdometerPage: React.FC = () => {
                           type="text"
                           value={editDraft.notes}
                           onChange={(e) => setEditDraft((p) => ({ ...p, notes: e.target.value }))}
-                          className="w-full rounded bg-surface-container border border-outline-variant/60 px-2 py-1 text-xs"
+                          className="w-full rounded bg-surface-container border border-input px-2 py-1 text-xs"
                         />
                       </td>
                       <td className="py-2 px-2 text-right text-outline">—</td>
@@ -237,7 +237,7 @@ export const OdometerPage: React.FC = () => {
                         <img
                           src={o.meterImage}
                           alt="Odometer meter"
-                          className="w-10 h-7 object-cover rounded-md inline-block border border-outline-variant/40"
+                          className="w-10 h-7 object-cover rounded-md inline-block border border-border"
                         />
                       ) : (
                         <span className="text-outline">—</span>
@@ -301,7 +301,7 @@ export const OdometerPage: React.FC = () => {
           onClose={() => setModalOpen(false)}
         >
           <form onSubmit={handleSubmit} className="flex flex-col">
-            <div className="p-5 sm:p-6 flex flex-col gap-4">
+            <div className="p-3 sm:p-3.5 flex flex-col gap-4">
               {error && (
                 <div className="p-3 rounded-xl bg-error-container/40 border border-error/40 text-xs text-error flex items-start gap-2">
                   <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
@@ -320,7 +320,7 @@ export const OdometerPage: React.FC = () => {
                     min="0"
                     value={value}
                     onChange={(e) => setValue(e.target.value)}
-                    className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3.5 py-2 font-mono text-body-md text-on-surface"
+                    className="w-full rounded-xl bg-surface-container-lowest border border-input px-3.5 py-2 font-mono text-body-md text-on-surface"
                   />
                 </label>
                 <label className="flex flex-col gap-1.5">
@@ -330,7 +330,7 @@ export const OdometerPage: React.FC = () => {
                     required
                     value={date}
                     onChange={(e) => setDate(e.target.value)}
-                    className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3.5 py-2 font-mono text-body-md text-on-surface"
+                    className="w-full rounded-xl bg-surface-container-lowest border border-input px-3.5 py-2 font-mono text-body-md text-on-surface"
                   />
                 </label>
               </div>
@@ -342,7 +342,7 @@ export const OdometerPage: React.FC = () => {
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="e.g. Monthly check / Trip start"
-                  className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3.5 py-2 text-body-md text-on-surface"
+                  className="w-full rounded-xl bg-surface-container-lowest border border-input px-3.5 py-2 text-body-md text-on-surface"
                 />
               </label>
 
@@ -364,11 +364,11 @@ export const OdometerPage: React.FC = () => {
                 </span>
               </label>
             </div>
-            <footer className="flex items-center justify-end gap-3 px-6 py-4 bg-surface-container border-t border-outline-variant/40">
+            <footer className="flex items-center justify-end gap-3 px-6 py-4 bg-surface-container border-t border-border">
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="px-4 py-2 rounded-xl bg-surface-container-high text-on-surface border border-outline-variant/60 font-label text-label-lg"
+                className="px-4 py-2 rounded-xl bg-surface-container-high text-on-surface border border-input font-label text-label-lg"
               >
                 Cancel
               </button>

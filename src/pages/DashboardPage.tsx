@@ -143,8 +143,8 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
   return (
     <>
       {/* Top Hero Section */}
-      <section className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
-        <div className="xl:col-span-7 rounded-2xl bg-surface-container/80 backdrop-blur-md border border-outline-variant/40 p-6 flex flex-col justify-between gap-5">
+      <section className="grid grid-cols-1 xl:grid-cols-12 gap-3 items-stretch">
+        <div className="xl:col-span-7 rounded-lg bg-card backdrop-blur-md border border-border p-3.5 flex flex-col justify-between gap-3">
           <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
             <div className="flex flex-col gap-1.5">
               <span className="text-label-sm text-primary uppercase tracking-wider font-medium">
@@ -182,7 +182,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             <button
               type="button"
               onClick={() => onOpenQuickAdd('fuel')}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-surface-container-high text-on-surface border border-outline-variant/60 font-label text-label-lg hover:bg-surface-container-highest active:scale-[0.98] transition-all"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-surface-container-high text-on-surface border border-input font-label text-label-lg hover:bg-surface-container-highest active:scale-[0.98] transition-all"
             >
               {isEV ? <Zap className="w-4 h-4 text-primary" /> : <Fuel className="w-4 h-4 text-primary" />}
               {isEV ? 'Add Charge' : 'Record Fuel'}
@@ -190,7 +190,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             <button
               type="button"
               onClick={() => onOpenQuickAdd('maintenance')}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-surface-container-high text-on-surface border border-outline-variant/60 font-label text-label-lg hover:bg-surface-container-highest active:scale-[0.98] transition-all"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-surface-container-high text-on-surface border border-input font-label text-label-lg hover:bg-surface-container-highest active:scale-[0.98] transition-all"
             >
               <Wrench className="w-4 h-4 text-secondary" />
               Add Maintenance
@@ -199,7 +199,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
         </div>
 
         {/* Right: Vehicle Profile Card */}
-        <article className="xl:col-span-5 rounded-2xl bg-surface-container/80 backdrop-blur-md border border-outline-variant/40 overflow-hidden grid grid-cols-1 sm:grid-cols-12 items-stretch">
+        <article className="xl:col-span-5 rounded-lg bg-card backdrop-blur-md border border-border overflow-hidden grid grid-cols-1 sm:grid-cols-12 items-stretch">
           <div className="sm:col-span-7 relative min-h-44 max-h-56 overflow-hidden bg-surface-container-lowest flex items-center justify-center">
             {activeVehicle.imageUrl ? (
               <>
@@ -211,13 +211,13 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                 <div className="absolute inset-0 bg-gradient-to-t from-surface-container-lowest/85 via-transparent to-transparent sm:bg-gradient-to-r sm:from-transparent sm:to-surface-container/90" />
               </>
             ) : (
-              <div className="flex flex-col items-center gap-2 text-outline p-6">
+              <div className="flex flex-col items-center gap-2 text-outline p-3.5">
                 <VehiclePlaceholderIcon className="w-16 h-16 text-primary/70" />
                 <span className="text-label-sm">{activeVehicle.category}</span>
               </div>
             )}
           </div>
-          <div className="sm:col-span-5 p-5 flex flex-col justify-between gap-3">
+          <div className="sm:col-span-5 p-3 flex flex-col justify-between gap-3">
             <div className="flex flex-col gap-1">
               <span className="text-label-sm text-secondary">{activeVehicle.category}</span>
               <h2 className="font-headline text-headline-sm font-semibold text-on-surface">
@@ -255,7 +255,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
 
       {/* 8 Dynamic KPI Cards (Zero Demo Data — Honest Empty States) */}
       <section aria-label="Key ownership statistics" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch">
-        <article className="h-full rounded-2xl bg-surface-container/80 backdrop-blur-md border border-outline-variant/40 p-5 flex flex-col justify-between gap-3">
+        <article className="h-full rounded-lg bg-card backdrop-blur-md border border-border p-3 flex flex-col justify-between gap-3">
           <header className="flex items-center justify-between gap-2">
             <p className="text-label-sm text-on-surface-variant">Total Operating Expenses</p>
             <span className="w-8 h-8 rounded-lg bg-surface-container-high flex items-center justify-center text-primary">
@@ -272,7 +272,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
           </div>
         </article>
 
-        <article className="h-full rounded-2xl bg-surface-container/80 backdrop-blur-md border border-outline-variant/40 p-5 flex flex-col justify-between gap-3">
+        <article className="h-full rounded-lg bg-card backdrop-blur-md border border-border p-3 flex flex-col justify-between gap-3">
           <header className="flex items-center justify-between gap-2">
             <p className="text-label-sm text-on-surface-variant">
               {isEV ? 'Total Charging Spend' : 'Fuel Expenses'}
@@ -293,7 +293,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
           </div>
         </article>
 
-        <article className="h-full rounded-2xl bg-surface-container/80 backdrop-blur-md border border-outline-variant/40 p-5 flex flex-col justify-between gap-3">
+        <article className="h-full rounded-lg bg-card backdrop-blur-md border border-border p-3 flex flex-col justify-between gap-3">
           <header className="flex items-center justify-between gap-2">
             <p className="text-label-sm text-on-surface-variant">Maintenance Expenses</p>
             <span className="w-8 h-8 rounded-lg bg-surface-container-high flex items-center justify-center text-secondary">
@@ -310,7 +310,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
           </div>
         </article>
 
-        <article className="h-full rounded-2xl bg-surface-container/80 backdrop-blur-md border border-outline-variant/40 p-5 flex flex-col justify-between gap-3">
+        <article className="h-full rounded-lg bg-card backdrop-blur-md border border-border p-3 flex flex-col justify-between gap-3">
           <header className="flex items-center justify-between gap-2">
             <p className="text-label-sm text-on-surface-variant">Accessories &amp; Other</p>
             <span className="w-8 h-8 rounded-lg bg-surface-container-high flex items-center justify-center text-secondary">
@@ -327,7 +327,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
           </div>
         </article>
 
-        <article className="h-full rounded-2xl bg-surface-container/80 backdrop-blur-md border border-outline-variant/40 p-5 flex flex-col justify-between gap-3">
+        <article className="h-full rounded-lg bg-card backdrop-blur-md border border-border p-3 flex flex-col justify-between gap-3">
           <header className="flex items-center justify-between gap-2">
             <p className="text-label-sm text-on-surface-variant">Distance Travelled</p>
             <span className="w-8 h-8 rounded-lg bg-surface-container-high flex items-center justify-center text-secondary">
@@ -346,7 +346,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
           </div>
         </article>
 
-        <article className="h-full rounded-2xl bg-surface-container/80 backdrop-blur-md border border-outline-variant/40 p-5 flex flex-col justify-between gap-3">
+        <article className="h-full rounded-lg bg-card backdrop-blur-md border border-border p-3 flex flex-col justify-between gap-3">
           <header className="flex items-center justify-between gap-2">
             <p className="text-label-sm text-on-surface-variant">
               {isEV ? 'Avg Efficiency' : 'Average Mileage'}
@@ -369,7 +369,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
           </div>
         </article>
 
-        <article className="h-full rounded-2xl bg-surface-container/80 backdrop-blur-md border border-outline-variant/40 p-5 flex flex-col justify-between gap-3">
+        <article className="h-full rounded-lg bg-card backdrop-blur-md border border-border p-3 flex flex-col justify-between gap-3">
           <header className="flex items-center justify-between gap-2">
             <p className="text-label-sm text-on-surface-variant">
               {isEV ? 'Charging Cost / km' : `Fuel Cost / ${distUnit}`}
@@ -390,7 +390,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
           </div>
         </article>
 
-        <article className="h-full rounded-2xl bg-surface-container/80 backdrop-blur-md border border-outline-variant/40 p-5 flex flex-col justify-between gap-3">
+        <article className="h-full rounded-lg bg-card backdrop-blur-md border border-border p-3 flex flex-col justify-between gap-3">
           <header className="flex items-center justify-between gap-2">
             <p className="text-label-sm text-on-surface-variant">
               {metrics.nextPendingService ? metrics.nextPendingService.item.title : 'Upcoming Service'}
@@ -435,8 +435,8 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
 
       {/* Empty State for Newly Registered Vehicle with Zero Records */}
       {!hasAnyRecords ? (
-        <section className="rounded-3xl bg-surface-container/80 backdrop-blur-md border border-outline-variant/40 p-8 sm:p-12 text-center flex flex-col items-center gap-4">
-          <div className="w-16 h-16 rounded-2xl bg-primary-container/15 border border-primary-container/30 text-primary flex items-center justify-center">
+        <section className="rounded-3xl bg-card backdrop-blur-md border border-border p-8 sm:p-12 text-center flex flex-col items-center gap-4">
+          <div className="w-16 h-16 rounded-lg bg-primary-container/15 border border-primary-container/30 text-primary flex items-center justify-center">
             <Sparkles className="w-8 h-8" />
           </div>
           <h2 className="font-headline text-headline-md font-bold text-on-surface">
@@ -456,21 +456,21 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             <button
               type="button"
               onClick={() => onOpenQuickAdd('fuel')}
-              className="px-4 py-2.5 rounded-xl bg-surface-container-high text-on-surface border border-outline-variant/60 font-label text-label-lg"
+              className="px-4 py-2.5 rounded-xl bg-surface-container-high text-on-surface border border-input font-label text-label-lg"
             >
               {isEV ? 'Record Charge' : 'Record Fuel'}
             </button>
             <button
               type="button"
               onClick={() => onOpenQuickAdd('maintenance')}
-              className="px-4 py-2.5 rounded-xl bg-surface-container-high text-on-surface border border-outline-variant/60 font-label text-label-lg"
+              className="px-4 py-2.5 rounded-xl bg-surface-container-high text-on-surface border border-input font-label text-label-lg"
             >
               Add Maintenance
             </button>
             <button
               type="button"
               onClick={() => onNavigate('odometer')}
-              className="px-4 py-2.5 rounded-xl bg-surface-container-high text-on-surface border border-outline-variant/60 font-label text-label-lg"
+              className="px-4 py-2.5 rounded-xl bg-surface-container-high text-on-surface border border-input font-label text-label-lg"
             >
               Update Odometer
             </button>
@@ -515,8 +515,8 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
           </section>
 
           {/* Analytics Charts Grid */}
-          <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-            <article className="lg:col-span-7 rounded-2xl bg-surface-container/80 backdrop-blur-md border border-outline-variant/40 p-5 flex flex-col justify-between gap-4">
+          <section className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
+            <article className="lg:col-span-7 rounded-lg bg-card backdrop-blur-md border border-border p-3 flex flex-col justify-between gap-4">
               <header className="flex items-center justify-between gap-2">
                 <div>
                   <h3 className="text-title-md font-semibold text-on-surface">Monthly Expense Breakdown</h3>
@@ -564,7 +564,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
               </div>
             </article>
 
-            <article className="lg:col-span-5 rounded-2xl bg-surface-container/80 backdrop-blur-md border border-outline-variant/40 p-5 flex flex-col justify-between gap-4">
+            <article className="lg:col-span-5 rounded-lg bg-card backdrop-blur-md border border-border p-3 flex flex-col justify-between gap-4">
               <header className="flex items-center justify-between gap-2">
                 <div>
                   <h3 className="text-title-md font-semibold text-on-surface">Category-wise Spending</h3>
@@ -612,7 +612,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
           </section>
 
           {/* Recent Ledger Activity */}
-          <section className="rounded-2xl bg-surface-container/80 backdrop-blur-md border border-outline-variant/40 p-5 flex flex-col gap-4">
+          <section className="rounded-lg bg-card backdrop-blur-md border border-border p-3 flex flex-col gap-4">
             <header className="flex items-center justify-between gap-2">
               <div>
                 <h2 className="font-headline text-headline-sm font-semibold text-on-surface">
@@ -628,7 +628,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             </header>
             <div className="divide-y divide-outline-variant/30">
               {recentFiltered.map((r) => (
-                <div key={r.id} className="py-3 flex items-center justify-between gap-4">
+                <div key={r.id} className="py-2 flex items-center justify-between gap-4">
                   <div className="flex items-center gap-3 min-w-0">
                     <SmartCategoryThumbnail
                       imageUrl={r.receiptUrl}

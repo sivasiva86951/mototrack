@@ -90,7 +90,7 @@ export const MyBikePage: React.FC<MyBikePageProps> = ({ onNavigate, onOpenAddVeh
           <button
             type="button"
             onClick={() => onNavigate('settings')}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-surface-container-high text-on-surface border border-outline-variant/60 hover:bg-surface-container-highest font-label text-label-lg"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-surface-container-high text-on-surface border border-input hover:bg-surface-container-highest font-label text-label-lg"
           >
             <Pencil className="w-4 h-4 text-primary" />
             Edit Profile &amp; Theme
@@ -115,7 +115,7 @@ export const MyBikePage: React.FC<MyBikePageProps> = ({ onNavigate, onOpenAddVeh
               className={`flex items-center gap-2 px-3.5 py-2 rounded-xl border transition-colors ${
                 v.id === activeVehicle.id
                   ? 'bg-primary-container/15 border-primary-container/50 text-primary'
-                  : 'bg-surface-container border-outline-variant/40 text-on-surface-variant'
+                  : 'bg-surface-container border-border text-on-surface-variant'
               }`}
             >
               <button
@@ -150,8 +150,8 @@ export const MyBikePage: React.FC<MyBikePageProps> = ({ onNavigate, onOpenAddVeh
       )}
 
       {/* Hero Showcase */}
-      <section className="rounded-2xl bg-surface-container/80 backdrop-blur-md border border-outline-variant/40 overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch">
-        <div className="lg:col-span-6 relative min-h-64 bg-surface-container-lowest flex items-center justify-center">
+      <section className="rounded-lg bg-card border border-border overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch">
+        <div className="lg:col-span-5 relative h-44 sm:h-48 lg:h-auto lg:min-h-44 bg-surface-container-lowest flex items-center justify-center">
           {activeVehicle.imageUrl ? (
             <>
               <img
@@ -162,61 +162,61 @@ export const MyBikePage: React.FC<MyBikePageProps> = ({ onNavigate, onOpenAddVeh
               <div className="absolute inset-0 bg-gradient-to-t from-surface-container-lowest/80 via-transparent to-transparent" />
             </>
           ) : (
-            <div className="flex flex-col items-center gap-2 text-outline p-8">
-              <VehiclePlaceholderIcon className="w-20 h-20 text-primary/70" />
-              <span className="text-body-sm">Add a custom image URL in Settings</span>
+            <div className="flex flex-col items-center gap-1.5 text-outline p-4">
+              <VehiclePlaceholderIcon className="w-14 h-14 text-primary/70" />
+              <span className="text-[11px]">Add image URL in Settings</span>
             </div>
           )}
-          <div className="absolute bottom-4 left-4 flex items-center gap-2">
-            <span className="px-3 py-1 rounded-full bg-surface-container-high/90 text-on-surface font-mono text-mono-sm border border-outline-variant/50">
+          <div className="absolute bottom-2.5 left-2.5 flex items-center gap-1.5">
+            <span className="px-2 py-0.5 rounded-md bg-surface-container-high/90 text-on-surface font-mono text-[11px] border border-border">
               {activeVehicle.registration}
             </span>
-            <span className="px-3 py-1 rounded-full bg-surface-container-lowest/95 text-success border border-success/40 font-label text-label-sm">
+            <span className="px-2 py-0.5 rounded-md bg-surface-container-lowest/95 text-success border border-success/40 font-label text-[11px]">
               Active
             </span>
           </div>
         </div>
 
-        <div className="lg:col-span-6 p-6 flex flex-col justify-between gap-5">
+        <div className="lg:col-span-7 p-3.5 flex flex-col justify-center gap-3">
           <div>
-            <span className="font-label text-label-sm text-secondary">{activeVehicle.category}</span>
-            <h2 className="font-headline text-headline-md font-bold text-on-surface mt-1">
+            <span className="font-label text-[11px] text-secondary">{activeVehicle.category}</span>
+            <h2 className="font-headline text-base font-bold text-on-surface">
               {activeVehicle.year} {activeVehicle.brand} {activeVehicle.model}
             </h2>
-            <p className="text-body-md text-on-surface-variant mt-1">
+            <p className="text-xs text-muted-foreground">
               {activeVehicle.engineSpec || `${activeVehicle.fuelType} Powertrain`}
             </p>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-4 border-t border-outline-variant/30">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-2.5 border-t border-border">
             <div>
-              <span className="font-label text-label-sm text-outline block">Current Odometer</span>
-              <span className="font-mono text-mono-md text-on-surface tabular-nums">
+              <span className="font-label text-[11px] text-outline block">Current Odometer</span>
+              <span className="font-mono text-xs font-semibold text-on-surface tabular-nums">
                 {activeVehicle.odometer.toLocaleString()} {distUnit}
               </span>
             </div>
             <div>
-              <span className="font-label text-label-sm text-outline block">Purchase Date</span>
-              <span className="font-mono text-mono-md text-on-surface">{activeVehicle.purchaseDate}</span>
+              <span className="font-label text-[11px] text-outline block">Purchase Date</span>
+              <span className="font-mono text-xs font-semibold text-on-surface">{activeVehicle.purchaseDate}</span>
             </div>
             <div>
-              <span className="font-label text-label-sm text-outline block">Fuel / Energy</span>
-              <span className="font-mono text-mono-md text-on-surface">{activeVehicle.fuelType}</span>
+              <span className="font-label text-[11px] text-outline block">Fuel / Energy</span>
+              <span className="font-mono text-xs font-semibold text-on-surface">{activeVehicle.fuelType}</span>
             </div>
             <div>
-              <span className="font-label text-label-sm text-outline block">Purchase Price</span>
-              <span className="font-mono text-mono-md text-on-surface tabular-nums">
+              <span className="font-label text-[11px] text-outline block">Purchase Price</span>
+              <span className="font-mono text-xs font-semibold text-on-surface tabular-nums">
                 {formatCurrency(activeVehicle.purchasePrice, sym)}
               </span>
             </div>
             <div>
-              <span className="font-label text-label-sm text-outline block">On-Road Cost</span>
-              <span className="font-mono text-mono-md text-on-surface tabular-nums">
+              <span className="font-label text-[11px] text-outline block">On-Road Cost</span>
+              <span className="font-mono text-xs font-semibold text-on-surface tabular-nums">
                 {formatCurrency(activeVehicle.onRoadPrice, sym)}
               </span>
             </div>
             <div>
-              <span className="font-label text-label-sm text-outline block">Operating Spend</span>
-              <span className="font-mono text-mono-md text-primary tabular-nums">
+              <span className="font-label text-[11px] text-outline block">Operating Spend</span>
+              <span className="font-mono text-xs font-semibold text-primary tabular-nums">
                 {formatCurrency(metrics.operatingCost, sym)}
               </span>
             </div>
@@ -225,44 +225,44 @@ export const MyBikePage: React.FC<MyBikePageProps> = ({ onNavigate, onOpenAddVeh
       </section>
 
       {/* Financing & Compliance */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-        <article className="lg:col-span-7 rounded-2xl bg-surface-container/80 backdrop-blur-md border border-outline-variant/40 p-6 flex flex-col justify-between gap-4">
-          <header className="flex items-center justify-between">
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
+        <article className="lg:col-span-7 rounded-lg bg-card border border-border p-3.5 flex flex-col justify-between gap-2.5">
+          <header className="flex items-center justify-between gap-2">
             <div>
-              <h2 className="font-headline text-headline-sm font-semibold text-on-surface">
+              <h2 className="font-headline text-sm font-semibold text-on-surface">
                 Financing &amp; Loan Breakdown
               </h2>
-              <p className="text-body-sm text-on-surface-variant">
-                Principal, down payment, and interest tracked separately to avoid double-counting.
+              <p className="text-[11px] text-muted-foreground">
+                Principal, down payment, and interest tracked separately.
               </p>
             </div>
-            <span className="px-2.5 py-1 rounded-full bg-surface-container-high text-secondary font-mono text-mono-sm">
+            <span className="px-2 py-0.5 rounded-md bg-surface-container-high text-secondary font-mono text-[11px] border border-border shrink-0">
               {activeVehicle.emiTotalMonths > 0 ? `${activeVehicle.emiTotalMonths}-Mo EMI` : 'Owned Outright'}
             </span>
           </header>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 py-2">
-            <div className="p-3.5 rounded-xl bg-surface-container-low border border-outline-variant/30">
-              <span className="font-label text-label-sm text-outline block">Down Payment</span>
-              <span className="font-mono text-mono-md text-on-surface tabular-nums">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div className="p-2.5 rounded-lg bg-surface-container-low border border-border">
+              <span className="font-label text-[11px] text-outline block">Down Payment</span>
+              <span className="font-mono text-xs font-semibold text-on-surface tabular-nums">
                 {formatCurrency(activeVehicle.downPayment, sym)}
               </span>
             </div>
-            <div className="p-3.5 rounded-xl bg-surface-container-low border border-outline-variant/30">
-              <span className="font-label text-label-sm text-outline block">Loan Principal</span>
-              <span className="font-mono text-mono-md text-on-surface tabular-nums">
+            <div className="p-2.5 rounded-lg bg-surface-container-low border border-border">
+              <span className="font-label text-[11px] text-outline block">Loan Principal</span>
+              <span className="font-mono text-xs font-semibold text-on-surface tabular-nums">
                 {formatCurrency(activeVehicle.loanPrincipal, sym)}
               </span>
             </div>
-            <div className="p-3.5 rounded-xl bg-surface-container-low border border-outline-variant/30">
-              <span className="font-label text-label-sm text-outline block">
+            <div className="p-2.5 rounded-lg bg-surface-container-low border border-border">
+              <span className="font-label text-[11px] text-outline block">
                 EMI Paid ({activeVehicle.emiPaidMonths}/{activeVehicle.emiTotalMonths})
               </span>
-              <span className="font-mono text-mono-md text-primary tabular-nums">
+              <span className="font-mono text-xs font-semibold text-primary tabular-nums">
                 {formatCurrency(metrics.emiPaidTotal, sym)}
               </span>
             </div>
-            <div className="p-3.5 rounded-xl bg-surface-container-low border border-outline-variant/30">
-              <span className="font-label text-label-sm text-outline block">Loan Outstanding</span>
+            <div className="p-2.5 rounded-lg bg-surface-container-low border border-border">
+              <span className="font-label text-[11px] text-outline block">Loan Outstanding</span>
               <span className="font-mono text-mono-md text-on-surface tabular-nums">
                 {formatCurrency(metrics.loanOutstanding, sym)}
               </span>
@@ -281,7 +281,7 @@ export const MyBikePage: React.FC<MyBikePageProps> = ({ onNavigate, onOpenAddVeh
           </div>
         </article>
 
-        <article className="lg:col-span-5 rounded-xl bg-card border border-border p-4 sm:p-5 flex flex-col justify-between gap-3">
+        <article className="lg:col-span-5 rounded-xl bg-card border border-border p-4 sm:p-3 flex flex-col justify-between gap-3">
           <header className="flex items-start justify-between gap-2">
             <div>
               <h2 className="font-headline text-headline-sm font-semibold text-on-surface">

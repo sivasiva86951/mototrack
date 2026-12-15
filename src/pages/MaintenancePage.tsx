@@ -279,7 +279,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({ onOpenAddMaint
           <button
             type="button"
             onClick={openBulkConfig}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-surface-container-high text-on-surface border border-outline-variant/60 font-label text-label-sm font-medium"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-surface-container-high text-on-surface border border-input font-label text-label-sm font-medium"
           >
             <SlidersHorizontal className="w-3.5 h-3.5 text-primary" />
             Service Config
@@ -287,7 +287,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({ onOpenAddMaint
           <button
             type="button"
             onClick={() => setHistoryFilter({ open: true, title: 'All Activity & Edit History' })}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-surface-container-high text-on-surface border border-outline-variant/60 font-label text-label-sm font-medium"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-surface-container-high text-on-surface border border-input font-label text-label-sm font-medium"
           >
             <History className="w-3.5 h-3.5 text-secondary" />
             Activity Logs
@@ -295,7 +295,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({ onOpenAddMaint
           <button
             type="button"
             onClick={() => setScheduleOpen(true)}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-surface-container-high text-on-surface border border-outline-variant/60 font-label text-label-sm font-medium"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-surface-container-high text-on-surface border border-input font-label text-label-sm font-medium"
           >
             <BookOpen className="w-3.5 h-3.5 text-primary" />
             Import
@@ -368,7 +368,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({ onOpenAddMaint
                     )
                   }
                   placeholder="Service name"
-                  className="rounded-lg bg-surface-container border border-outline-variant/60 px-2.5 py-1.5 text-xs text-on-surface"
+                  className="rounded-lg bg-surface-container border border-input px-2.5 py-1.5 text-xs text-on-surface"
                 />
                 <input
                   type="text"
@@ -379,7 +379,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({ onOpenAddMaint
                     )
                   }
                   placeholder="Description"
-                  className="rounded-lg bg-surface-container border border-outline-variant/60 px-2.5 py-1.5 text-xs text-on-surface"
+                  className="rounded-lg bg-surface-container border border-input px-2.5 py-1.5 text-xs text-on-surface"
                 />
                 <div className="grid grid-cols-3 gap-1.5">
                   <label className="flex flex-col gap-0.5">
@@ -395,7 +395,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({ onOpenAddMaint
                           )
                         )
                       }
-                      className="rounded-lg bg-surface-container border border-outline-variant/60 px-2 py-1 font-mono text-xs text-on-surface"
+                      className="rounded-lg bg-surface-container border border-input px-2 py-1 font-mono text-xs text-on-surface"
                     />
                   </label>
                   <label className="flex flex-col gap-0.5">
@@ -411,7 +411,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({ onOpenAddMaint
                           )
                         )
                       }
-                      className="rounded-lg bg-surface-container border border-outline-variant/60 px-2 py-1 font-mono text-xs text-on-surface"
+                      className="rounded-lg bg-surface-container border border-input px-2 py-1 font-mono text-xs text-on-surface"
                     />
                   </label>
                   <label className="flex flex-col gap-0.5">
@@ -427,7 +427,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({ onOpenAddMaint
                           )
                         )
                       }
-                      className="rounded-lg bg-surface-container border border-outline-variant/60 px-2 py-1 font-mono text-xs text-on-surface"
+                      className="rounded-lg bg-surface-container border border-input px-2 py-1 font-mono text-xs text-on-surface"
                     />
                   </label>
                 </div>
@@ -480,12 +480,12 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({ onOpenAddMaint
           return (
             <article
               key={ev.item.id}
-              className={`rounded-xl bg-surface-container/80 border p-3 flex flex-col justify-between gap-2 transition-opacity ${
+              className={`rounded-xl bg-card border p-3 flex flex-col justify-between gap-2 transition-opacity ${
                 !isEnabled
                   ? 'opacity-55 border-outline-variant/30'
                   : ev.status === 'Overdue' || ev.status === 'Due'
                     ? 'border-warning/60'
-                    : 'border-outline-variant/40'
+                    : 'border-border'
               }`}
             >
               {isEditing ? (
@@ -508,14 +508,14 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({ onOpenAddMaint
                     value={draftTitle}
                     onChange={(e) => setDraftTitle(e.target.value)}
                     placeholder="Service name"
-                    className="w-full rounded-lg bg-surface-container-lowest border border-outline-variant/60 px-2.5 py-1 text-xs text-on-surface"
+                    className="w-full rounded-lg bg-surface-container-lowest border border-input px-2.5 py-1 text-xs text-on-surface"
                   />
                   <textarea
                     rows={2}
                     value={draftDesc}
                     onChange={(e) => setDraftDesc(e.target.value)}
                     placeholder="Description / parts"
-                    className="w-full rounded-lg bg-surface-container-lowest border border-outline-variant/60 px-2.5 py-1 text-xs text-on-surface resize-none"
+                    className="w-full rounded-lg bg-surface-container-lowest border border-input px-2.5 py-1 text-xs text-on-surface resize-none"
                   />
                   <div className="grid grid-cols-3 gap-1.5">
                     <label className="flex flex-col gap-0.5">
@@ -525,7 +525,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({ onOpenAddMaint
                         min="0"
                         value={draftMinKm}
                         onChange={(e) => setDraftMinKm(e.target.value)}
-                        className="rounded-lg bg-surface-container-lowest border border-outline-variant/60 px-2 py-1 font-mono text-xs text-on-surface"
+                        className="rounded-lg bg-surface-container-lowest border border-input px-2 py-1 font-mono text-xs text-on-surface"
                       />
                     </label>
                     <label className="flex flex-col gap-0.5">
@@ -535,7 +535,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({ onOpenAddMaint
                         min="1"
                         value={draftMaxKm}
                         onChange={(e) => setDraftMaxKm(e.target.value)}
-                        className="rounded-lg bg-surface-container-lowest border border-outline-variant/60 px-2 py-1 font-mono text-xs text-on-surface"
+                        className="rounded-lg bg-surface-container-lowest border border-input px-2 py-1 font-mono text-xs text-on-surface"
                       />
                     </label>
                     <label className="flex flex-col gap-0.5">
@@ -545,7 +545,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({ onOpenAddMaint
                         min="0"
                         value={draftCost}
                         onChange={(e) => setDraftCost(e.target.value)}
-                        className="rounded-lg bg-surface-container-lowest border border-outline-variant/60 px-2 py-1 font-mono text-xs text-on-surface"
+                        className="rounded-lg bg-surface-container-lowest border border-input px-2 py-1 font-mono text-xs text-on-surface"
                       />
                     </label>
                   </div>
@@ -653,7 +653,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({ onOpenAddMaint
       </section>
 
       {/* Clear Service-Wise Cost Breakdown */}
-      <section className="rounded-xl bg-surface-container/80 border border-outline-variant/40 p-3 flex flex-col gap-2">
+      <section className="rounded-xl bg-card border border-border p-3 flex flex-col gap-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="font-label text-label-sm font-semibold uppercase tracking-wider text-on-surface-variant">
             Service Cost Breakdown
@@ -695,7 +695,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({ onOpenAddMaint
       </section>
 
       {/* Editable Service & Material History Table */}
-      <section className="rounded-xl bg-surface-container/80 border border-outline-variant/40 overflow-x-auto">
+      <section className="rounded-xl bg-card border border-border overflow-x-auto">
         {logError && (
           <div className="px-3 py-2 text-xs text-error bg-error-container/25 border-b border-error/40">
             {logError}
@@ -703,7 +703,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({ onOpenAddMaint
         )}
         <table className="w-full text-left border-collapse min-w-[580px]">
           <thead>
-            <tr className="border-b border-outline-variant/40 text-label-sm text-outline">
+            <tr className="border-b border-border text-label-sm text-outline">
               <th className="py-2 px-3 font-medium">Service / Material</th>
               <th className="py-2 px-2.5 font-medium">Date</th>
               <th className="py-2 px-2.5 font-medium">Odometer</th>
@@ -732,7 +732,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({ onOpenAddMaint
                           type="text"
                           value={logDraft.serviceType}
                           onChange={(e) => setLogDraft((p) => ({ ...p, serviceType: e.target.value }))}
-                          className="w-full rounded bg-surface-container border border-outline-variant/60 px-2 py-1 text-xs"
+                          className="w-full rounded bg-surface-container border border-input px-2 py-1 text-xs"
                         />
                       </td>
                       <td className="py-2 px-2">
@@ -740,7 +740,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({ onOpenAddMaint
                           type="date"
                           value={logDraft.date}
                           onChange={(e) => setLogDraft((p) => ({ ...p, date: e.target.value }))}
-                          className="rounded bg-surface-container border border-outline-variant/60 px-2 py-1 font-mono text-xs"
+                          className="rounded bg-surface-container border border-input px-2 py-1 font-mono text-xs"
                         />
                       </td>
                       <td className="py-2 px-2">
@@ -749,7 +749,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({ onOpenAddMaint
                           min="0"
                           value={logDraft.odometer}
                           onChange={(e) => setLogDraft((p) => ({ ...p, odometer: e.target.value }))}
-                          className="w-24 rounded bg-surface-container border border-outline-variant/60 px-2 py-1 font-mono text-xs"
+                          className="w-24 rounded bg-surface-container border border-input px-2 py-1 font-mono text-xs"
                         />
                       </td>
                       <td className="py-2 px-2">
@@ -757,7 +757,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({ onOpenAddMaint
                           type="text"
                           value={logDraft.serviceCenter}
                           onChange={(e) => setLogDraft((p) => ({ ...p, serviceCenter: e.target.value }))}
-                          className="w-full rounded bg-surface-container border border-outline-variant/60 px-2 py-1 text-xs"
+                          className="w-full rounded bg-surface-container border border-input px-2 py-1 text-xs"
                         />
                       </td>
                       <td className="py-2 px-2 text-right">
@@ -766,7 +766,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({ onOpenAddMaint
                           min="0"
                           value={logDraft.partsCost}
                           onChange={(e) => setLogDraft((p) => ({ ...p, partsCost: e.target.value }))}
-                          className="w-24 rounded bg-surface-container border border-outline-variant/60 px-2 py-1 font-mono text-xs text-right"
+                          className="w-24 rounded bg-surface-container border border-input px-2 py-1 font-mono text-xs text-right"
                         />
                       </td>
                       <td className="py-2 px-3 text-right whitespace-nowrap">
@@ -845,7 +845,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({ onOpenAddMaint
       </section>
 
       {/* Compact Import Manuals Section */}
-      <section className="rounded-xl bg-surface-container/80 border border-outline-variant/40 p-3 flex flex-col gap-2.5">
+      <section className="rounded-xl bg-card border border-border p-3 flex flex-col gap-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="font-headline text-title-md font-semibold text-on-surface">
@@ -893,7 +893,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({ onOpenAddMaint
               return (
                 <div
                   key={doc.id}
-                  className="p-2.5 rounded-lg bg-surface-container-lowest/80 border border-outline-variant/40 flex items-center justify-between gap-2"
+                  className="p-2.5 rounded-lg bg-surface-container-lowest/80 border border-border flex items-center justify-between gap-2"
                 >
                   <div className="flex items-center gap-2 min-w-0">
                     <FileText className="w-4 h-4 text-primary shrink-0" />
