@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { LayoutGrid, List, Pencil, Plus, Search, Trash2, Upload } from 'lucide-react';
+import { ConfirmDialog } from '../components/ui/confirm-dialog';
 import { ShadcnSelect } from '../components/ui/select';
 import { ModalWrapper } from '../components/QuickModals';
 import { useActiveVehicle } from '../store/MotoTrackContext';
@@ -26,6 +27,7 @@ export const AccessoriesPage: React.FC = () => {
     useActiveVehicle();
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<{ label: string; onConfirm: () => void } | null>(null);
   const [previewImg, setPreviewImg] = useState<{ src: string; title: string } | null>(null);
 
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
@@ -256,9 +258,10 @@ export const AccessoriesPage: React.FC = () => {
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
-                        if (window.confirm(`Delete "${i.name}"?`)) {
-                          deleteAccessory(i.id);
-                        }
+                        setConfirmDelete({
+                          label: `Delete "${i.name}"? This action will be recorded in the audit log.`,
+                          onConfirm: () => deleteAccessory(i.id),
+                        });
                       }}
                       aria-label={`Delete ${i.name}`}
                       className="p-1.5 rounded-lg bg-surface-container-lowest/85 text-outline hover:text-error"
@@ -325,9 +328,10 @@ export const AccessoriesPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => {
-                    if (window.confirm(`Delete "${i.name}"?`)) {
-                      deleteAccessory(i.id);
-                    }
+                    setConfirmDelete({
+                      label: `Delete "${i.name}"? This action will be recorded in the audit log.`,
+                      onConfirm: () => deleteAccessory(i.id),
+                    });
                   }}
                   aria-label={`Delete ${i.name}`}
                   className="p-1.5 rounded-lg text-outline hover:text-error"
@@ -489,6 +493,12 @@ export const AccessoriesPage: React.FC = () => {
           </div>
         </ModalWrapper>
       )}
+      <ConfirmDialog
+        open={Boolean(confirmDelete)}
+        description={confirmDelete?.label || ''}
+        onConfirm={() => confirmDelete?.onConfirm()}
+        onCancel={() => setConfirmDelete(null)}
+      />
     </>
   );
 };

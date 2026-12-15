@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { AlertTriangle, Camera, Check, Gauge, History, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { AuditHistoryModal } from '../components/AuditHistoryModal';
+import { ConfirmDialog } from '../components/ui/confirm-dialog';
 import { ModalWrapper } from '../components/QuickModals';
 import { useActiveVehicle } from '../store/MotoTrackContext';
 import { computeDistanceTravelled } from '../utils/calculations';
@@ -15,6 +16,7 @@ export const OdometerPage: React.FC = () => {
     deleteOdometerReading,
   } = useActiveVehicle();
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<{ label: string; onConfirm: () => void } | null>(null);
   const [editDraft, setEditDraft] = useState({ date: '', value: '', notes: '' });
   const [historyFilter, setHistoryFilter] = useState<{ open: boolean; recordId?: string; title?: string }>({
     open: false,
@@ -276,9 +278,10 @@ export const OdometerPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => {
-                          if (window.confirm(`Delete odometer reading ${o.value.toLocaleString()} ${distUnit} (${o.date})?`)) {
-                            deleteOdometerReading(o.id);
-                          }
+                          setConfirmDelete({
+                            label: `Delete odometer reading ${o.value.toLocaleString()} ${distUnit} (${o.date})?`,
+                            onConfirm: () => deleteOdometerReading(o.id),
+                          });
                         }}
                         aria-label="Delete odometer reading"
                         className="p-1 rounded-lg text-outline hover:text-error hover:bg-error-container/20"
@@ -388,6 +391,12 @@ export const OdometerPage: React.FC = () => {
         onClose={() => setHistoryFilter({ open: false })}
         filterRecordId={historyFilter.recordId}
         title={historyFilter.title}
+      />
+      <ConfirmDialog
+        open={Boolean(confirmDelete)}
+        description={confirmDelete?.label || ''}
+        onConfirm={() => confirmDelete?.onConfirm()}
+        onCancel={() => setConfirmDelete(null)}
       />
     </>
   );

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { CheckCircle2, History, Pencil, Plus, SlidersHorizontal, Trash2 } from 'lucide-react';
 import { AuditHistoryModal } from '../components/AuditHistoryModal';
+import { ConfirmDialog } from '../components/ui/confirm-dialog';
 import { ModalWrapper } from '../components/QuickModals';
 import { useActiveVehicle } from '../store/MotoTrackContext';
 import type { PageId } from '../types';
@@ -21,6 +22,7 @@ export const RemindersPage: React.FC<RemindersPageProps> = ({ onNavigate }) => {
     toggleReminderComplete,
   } = useActiveVehicle();
   const [modalOpen, setModalOpen] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState<{ label: string; onConfirm: () => void } | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [title, setTitle] = useState('');
   const [targetLabel, setTargetLabel] = useState('');
@@ -178,9 +180,10 @@ export const RemindersPage: React.FC<RemindersPageProps> = ({ onNavigate }) => {
                     <button
                       type="button"
                       onClick={() => {
-                        if (window.confirm(`Delete reminder "${r.title}"?`)) {
-                          deleteReminder(r.id);
-                        }
+                        setConfirmDelete({
+                          label: `Delete reminder "${r.title}"?`,
+                          onConfirm: () => deleteReminder(r.id),
+                        });
                       }}
                       aria-label="Delete reminder"
                       className="p-1.5 rounded-lg bg-surface-container-high text-outline hover:text-error"
@@ -260,6 +263,12 @@ export const RemindersPage: React.FC<RemindersPageProps> = ({ onNavigate }) => {
         onClose={() => setHistoryFilter({ open: false })}
         filterRecordId={historyFilter.recordId}
         title={historyFilter.title}
+      />
+      <ConfirmDialog
+        open={Boolean(confirmDelete)}
+        description={confirmDelete?.label || ''}
+        onConfirm={() => confirmDelete?.onConfirm()}
+        onCancel={() => setConfirmDelete(null)}
       />
     </>
   );

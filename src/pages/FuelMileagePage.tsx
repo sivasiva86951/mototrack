@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Check, History, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { AuditHistoryModal } from '../components/AuditHistoryModal';
+import { ConfirmDialog } from '../components/ui/confirm-dialog';
 import { useActiveVehicle } from '../store/MotoTrackContext';
 import { computeFuelStats, formatCurrency } from '../utils/calculations';
 
@@ -12,6 +13,7 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
   const { currentUser, activeVehicle, vehicleFuelLogs, updateFuelLog, deleteFuelLog } =
     useActiveVehicle();
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<{ label: string; onConfirm: () => void } | null>(null);
   const [draft, setDraft] = useState({
     date: '',
     station: '',
@@ -278,9 +280,10 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
                   <button
                     type="button"
                     onClick={() => {
-                      if (window.confirm(`Delete fuel log "${l.station}" (${l.date})?`)) {
-                        deleteFuelLog(l.id);
-                      }
+                      setConfirmDelete({
+                        label: `Delete fuel log "${l.station}" (${l.date})?`,
+                        onConfirm: () => deleteFuelLog(l.id),
+                      });
                     }}
                     aria-label="Delete fuel log"
                     className="p-1 rounded text-muted-foreground hover:text-error"
@@ -490,9 +493,10 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
                       <button
                         type="button"
                         onClick={() => {
-                          if (window.confirm(`Delete fuel log "${l.station}" (${l.date})?`)) {
-                            deleteFuelLog(l.id);
-                          }
+                          setConfirmDelete({
+                            label: `Delete fuel log "${l.station}" (${l.date})?`,
+                            onConfirm: () => deleteFuelLog(l.id),
+                          });
                         }}
                         aria-label="Delete fuel log"
                         className="p-1 rounded-lg text-outline hover:text-error hover:bg-error-container/20"
@@ -512,6 +516,12 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
         onClose={() => setHistoryFilter({ open: false })}
         filterRecordId={historyFilter.recordId}
         title={historyFilter.title}
+      />
+      <ConfirmDialog
+        open={Boolean(confirmDelete)}
+        description={confirmDelete?.label || ''}
+        onConfirm={() => confirmDelete?.onConfirm()}
+        onCancel={() => setConfirmDelete(null)}
       />
     </>
   );

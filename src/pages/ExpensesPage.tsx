@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Download, History, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { ConfirmDialog } from '../components/ui/confirm-dialog';
 import { ShadcnSelect } from '../components/ui/select';
 import { AuditHistoryModal } from '../components/AuditHistoryModal';
 import { AddExpenseModal } from '../components/QuickModals';
@@ -45,6 +46,7 @@ export const ExpensesPage: React.FC<ExpensesPageProps> = ({ globalSearch, onOpen
   const [fromDate, setFromDate] = useState(defaultRange.from);
   const [toDate, setToDate] = useState(defaultRange.to);
   const [editingExpense, setEditingExpense] = useState<ExpenseRecord | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<{ label: string; onConfirm: () => void } | null>(null);
   const [historyFilter, setHistoryFilter] = useState<{ open: boolean; recordId?: string; title?: string }>({
     open: false,
   });
@@ -265,9 +267,10 @@ export const ExpensesPage: React.FC<ExpensesPageProps> = ({ globalSearch, onOpen
                   <button
                     type="button"
                     onClick={() => {
-                      if (window.confirm(`Delete expense "${r.title}" (${r.date})?`)) {
-                        deleteExpense(r.id);
-                      }
+                      setConfirmDelete({
+                        label: `Delete expense "${r.title}" (${r.date})?`,
+                        onConfirm: () => deleteExpense(r.id),
+                      });
                     }}
                     aria-label="Delete expense"
                     className="p-1 rounded text-muted-foreground hover:text-error"
@@ -347,9 +350,10 @@ export const ExpensesPage: React.FC<ExpensesPageProps> = ({ globalSearch, onOpen
                     <button
                       type="button"
                       onClick={() => {
-                        if (window.confirm(`Delete expense "${r.title}" (${r.date})?`)) {
-                          deleteExpense(r.id);
-                        }
+                        setConfirmDelete({
+                          label: `Delete expense "${r.title}" (${r.date})?`,
+                          onConfirm: () => deleteExpense(r.id),
+                        });
                       }}
                       aria-label="Delete expense"
                       className="p-1.5 rounded-lg text-outline hover:text-error hover:bg-error-container/20"
@@ -375,6 +379,12 @@ export const ExpensesPage: React.FC<ExpensesPageProps> = ({ globalSearch, onOpen
         onClose={() => setHistoryFilter({ open: false })}
         filterRecordId={historyFilter.recordId}
         title={historyFilter.title}
+      />
+      <ConfirmDialog
+        open={Boolean(confirmDelete)}
+        description={confirmDelete?.label || ''}
+        onConfirm={() => confirmDelete?.onConfirm()}
+        onCancel={() => setConfirmDelete(null)}
       />
     </>
   );

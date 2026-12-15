@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { AuditHistoryModal } from '../components/AuditHistoryModal';
+import { ConfirmDialog } from '../components/ui/confirm-dialog';
 import { ManualExtractionLoader } from '../components/ManualExtractionLoader';
 import { ManualReviewModal } from '../components/ManualReviewModal';
 import { ServiceScheduleManager } from '../components/ServiceScheduleManager';
@@ -47,6 +48,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({ onOpenAddMaint
   } = useActiveVehicle();
 
   const [scheduleOpen, setScheduleOpen] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState<{ label: string; onConfirm: () => void } | null>(null);
   const [configOpen, setConfigOpen] = useState(false);
   const [historyFilter, setHistoryFilter] = useState<{ open: boolean; recordId?: string; title?: string }>({
     open: false,
@@ -236,8 +238,10 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({ onOpenAddMaint
   };
 
   const handleDeleteLog = (r: MaintenanceRecord) => {
-    if (!window.confirm(`Delete service record "${r.serviceType}" (${r.date})?`)) return;
-    deleteMaintenanceLog(r.id);
+    setConfirmDelete({
+      label: `Delete service record "${r.serviceType}" (${r.date})?`,
+      onConfirm: () => deleteMaintenanceLog(r.id),
+    });
   };
 
   const handleManualUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -950,6 +954,12 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({ onOpenAddMaint
         onClose={() => setHistoryFilter({ open: false })}
         filterRecordId={historyFilter.recordId}
         title={historyFilter.title}
+      />
+      <ConfirmDialog
+        open={Boolean(confirmDelete)}
+        description={confirmDelete?.label || ''}
+        onConfirm={() => confirmDelete?.onConfirm()}
+        onCancel={() => setConfirmDelete(null)}
       />
     </>
   );

@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Bike, Car, Check, FileBadge, Leaf, Pencil, Plus, ShieldCheck, Trash2, X, Zap } from 'lucide-react';
+import { ConfirmDialog } from '../components/ui/confirm-dialog';
 import { useActiveVehicle } from '../store/MotoTrackContext';
 import type { PageId } from '../types';
 import { computeVehicleMetrics, formatCurrency } from '../utils/calculations';
@@ -27,6 +28,7 @@ export const MyBikePage: React.FC<MyBikePageProps> = ({ onNavigate, onOpenAddVeh
   } = useActiveVehicle();
 
   const [editingDocs, setEditingDocs] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState<{ label: string; onConfirm: () => void } | null>(null);
   const [rcValidUntil, setRcValidUntil] = useState(activeVehicle.rcValidUntil || '');
   const [tpProvider, setTpProvider] = useState(
     activeVehicle.tpInsuranceProvider || activeVehicle.insuranceProvider || ''
@@ -135,9 +137,10 @@ export const MyBikePage: React.FC<MyBikePageProps> = ({ onNavigate, onOpenAddVeh
               <button
                 type="button"
                 onClick={() => {
-                  if (window.confirm(`Delete ${v.brand} ${v.model} and all its records?`)) {
-                    deleteVehicle(v.id);
-                  }
+                  setConfirmDelete({
+                    label: `Delete ${v.brand} ${v.model} and all its records?`,
+                    onConfirm: () => deleteVehicle(v.id),
+                  });
                 }}
                 aria-label={`Remove ${v.model}`}
                 className="p-1 text-outline hover:text-error"
@@ -525,6 +528,12 @@ export const MyBikePage: React.FC<MyBikePageProps> = ({ onNavigate, onOpenAddVeh
           )}
         </article>
       </section>
+      <ConfirmDialog
+        open={Boolean(confirmDelete)}
+        description={confirmDelete?.label || ''}
+        onConfirm={() => confirmDelete?.onConfirm()}
+        onCancel={() => setConfirmDelete(null)}
+      />
     </>
   );
 };
