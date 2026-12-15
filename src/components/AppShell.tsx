@@ -143,7 +143,7 @@ export const AppShell: React.FC<AppShellProps> = ({
   };
 
   return (
-    <div className="min-h-screen flex bg-surface relative overflow-x-hidden pb-24 lg:pb-0">
+    <div className="h-[100dvh] flex bg-surface relative overflow-hidden">
       {/* Subtle ambient cockpit glow keyed to active vehicle theme */}
       <div
         aria-hidden="true"
@@ -153,7 +153,7 @@ export const AppShell: React.FC<AppShellProps> = ({
 
       {/* Collapsible Desktop Sidebar */}
       <aside
-        className={`hidden lg:flex flex-col justify-between min-h-screen shrink-0 bg-surface-container-low/95 backdrop-blur-md border-r border-outline-variant/40 transition-all duration-200 z-30 ${
+        className={`hidden lg:flex flex-col justify-between h-full overflow-y-auto shrink-0 bg-surface-container-low/95 backdrop-blur-md border-r border-outline-variant/40 transition-all duration-200 z-30 ${
           collapsed ? 'w-20' : 'w-64'
         }`}
       >
@@ -298,9 +298,9 @@ export const AppShell: React.FC<AppShellProps> = ({
       </aside>
 
       {/* Main Content Column */}
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
         {/* Top Utility Header */}
-        <header className="sticky top-0 z-20 bg-surface/85 backdrop-blur-md border-b border-outline-variant/40 px-3 sm:px-5 lg:px-6 py-2 sm:py-2.5 pt-safe">
+        <header className="shrink-0 z-20 bg-surface/85 backdrop-blur-md border-b border-outline-variant/40 px-3 sm:px-5 lg:px-6 py-2 sm:py-2.5 pt-safe">
           <div className="max-w-7xl mx-auto flex items-center justify-between gap-2">
             <div className="flex items-center gap-3 min-w-0">
               <button
@@ -420,7 +420,7 @@ export const AppShell: React.FC<AppShellProps> = ({
           </div>
         </header>
 
-        <main className="flex-1 px-3 sm:px-4 pt-2.5 sm:pt-3 pb-24 lg:pb-4 w-full flex flex-col gap-2.5 sm:gap-3 animate-cockpit-in">
+        <main className="flex-1 overflow-y-auto px-3 sm:px-4 pt-2.5 sm:pt-3 pb-24 lg:pb-4 w-full flex flex-col gap-2.5 sm:gap-3 animate-cockpit-in">
           {children}
         </main>
       </div>
