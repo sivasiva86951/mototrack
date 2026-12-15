@@ -118,9 +118,186 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
         </article>
       </section>
 
-      {/* Fuel Log Table */}
-      <section className="rounded-2xl bg-surface-container/80 backdrop-blur-md border border-outline-variant/40 overflow-x-auto">
-        <table className="w-full text-left border-collapse min-w-[680px]">
+      {/* Mobile Card View (< sm) */}
+      <section className="sm:hidden flex flex-col gap-2">
+        {stats.rows.length === 0 ? (
+          <div className="rounded-xl border border-border bg-card p-5 text-center text-xs text-muted-foreground">
+            No {isEV ? 'charging' : 'fuel'} records yet.
+          </div>
+        ) : (
+          stats.rows.map((l) =>
+            editingId === l.id ? (
+              <article
+                key={l.id}
+                className="rounded-xl border border-primary/50 bg-card p-3 flex flex-col gap-2"
+              >
+                <div className="grid grid-cols-2 gap-2">
+                  <input
+                    type="date"
+                    value={draft.date}
+                    onChange={(e) => setDraft((p) => ({ ...p, date: e.target.value }))}
+                    className="rounded-lg bg-surface-container-lowest border border-input px-2 py-1 font-mono text-xs"
+                  />
+                  <input
+                    type="text"
+                    value={draft.station}
+                    onChange={(e) => setDraft((p) => ({ ...p, station: e.target.value }))}
+                    placeholder="Station"
+                    className="rounded-lg bg-surface-container-lowest border border-input px-2 py-1 text-xs"
+                  />
+                  <input
+                    type="number"
+                    min="0"
+                    value={draft.odometer}
+                    onChange={(e) => setDraft((p) => ({ ...p, odometer: e.target.value }))}
+                    placeholder="Odometer"
+                    className="rounded-lg bg-surface-container-lowest border border-input px-2 py-1 font-mono text-xs"
+                  />
+                  <input
+                    type="number"
+                    min="0.01"
+                    step="0.01"
+                    value={draft.quantity}
+                    onChange={(e) => setDraft((p) => ({ ...p, quantity: e.target.value }))}
+                    placeholder={qtyUnit}
+                    className="rounded-lg bg-surface-container-lowest border border-input px-2 py-1 font-mono text-xs"
+                  />
+                  <input
+                    type="number"
+                    min="0.01"
+                    step="0.01"
+                    value={draft.pricePerUnit}
+                    onChange={(e) => setDraft((p) => ({ ...p, pricePerUnit: e.target.value }))}
+                    placeholder={`Rate/${qtyUnit}`}
+                    className="rounded-lg bg-surface-container-lowest border border-input px-2 py-1 font-mono text-xs"
+                  />
+                  <label className="inline-flex items-center gap-1.5 text-xs px-2">
+                    <input
+                      type="checkbox"
+                      checked={draft.fullTank}
+                      onChange={(e) => setDraft((p) => ({ ...p, fullTank: e.target.checked }))}
+                    />
+                    Full Tank
+                  </label>
+                </div>
+                <div className="flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setEditingId(null)}
+                    className="px-2.5 py-1 rounded-lg bg-surface-container-high text-xs"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const q = Number(draft.quantity);
+                      const r = Number(draft.pricePerUnit);
+                      const o = Number(draft.odometer);
+                      if (!draft.date || !draft.station.trim() || q <= 0 || r <= 0 || o < 0) return;
+                      updateFuelLog(l.id, {
+                        date: draft.date,
+                        station: draft.station.trim(),
+                        odometer: o,
+                        quantity: q,
+                        pricePerUnit: r,
+                        totalAmount: Math.round(q * r),
+                        fullTank: draft.fullTank,
+                      });
+                      setEditingId(null);
+                    }}
+                    className="px-3 py-1 rounded-lg bg-primary-container text-white text-xs font-medium"
+                  >
+                    Save
+                  </button>
+                </div>
+              </article>
+            ) : (
+              <article
+                key={l.id}
+                className="rounded-xl border border-border bg-card p-3 flex flex-col gap-2"
+              >
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-semibold text-xs text-on-surface truncate">{l.station}</span>
+                    <span
+                      className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${
+                        l.fullTank ? 'bg-success/15 text-success' : 'bg-warning/15 text-warning'
+                      }`}
+                    >
+                      {l.fullTank ? 'Full' : 'Partial'}
+                    </span>
+                  </div>
+                  <span className="font-mono text-[11px] text-muted-foreground">
+                    {l.date} · {l.odometer.toLocaleString()} {distUnit}
+                  </span>
+                </div>
+                <span className="font-mono text-sm font-bold text-primary shrink-0">
+                  {formatCurrency(l.totalCost, sym)}
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-[11px] border-t border-border/60 pt-1.5">
+                <span className="font-mono text-muted-foreground">
+                  {l.quantity.toFixed(1)} {qtyUnit} @ {sym}{l.pricePerUnit.toFixed(2)} ·{' '}
+                  <span className={l.computedEfficiency ? 'text-primary' : ''}>{l.efficiencyLabel}</span>
+                </span>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingId(l.id);
+                      setDraft({
+                        date: l.date,
+                        station: l.station,
+                        odometer: String(l.odometer),
+                        quantity: String(l.quantity),
+                        pricePerUnit: String(l.pricePerUnit),
+                        fullTank: l.fullTank,
+                      });
+                    }}
+                    aria-label="Edit fuel log"
+                    className="p-1 rounded text-muted-foreground hover:text-primary"
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setHistoryFilter({
+                        open: true,
+                        recordId: l.id,
+                        title: `History · ${l.station} (${l.date})`,
+                      })
+                    }
+                    aria-label="View fuel log history"
+                    className="p-1 rounded text-muted-foreground hover:text-secondary"
+                  >
+                    <History className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (window.confirm(`Delete fuel log "${l.station}" (${l.date})?`)) {
+                        deleteFuelLog(l.id);
+                      }
+                    }}
+                    aria-label="Delete fuel log"
+                    className="p-1 rounded text-muted-foreground hover:text-error"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+              </article>
+            )
+          )
+        )}
+      </section>
+
+      {/* Fuel Log Table (Desktop/Tablet >= sm) */}
+      <section className="hidden sm:block rounded-xl bg-card border border-border overflow-x-auto">
+        <table className="w-full text-left border-collapse min-w-[640px]">
           <thead>
             <tr className="border-b border-outline-variant/40 text-label-sm text-outline">
               <th className="py-3.5 px-5 font-medium">Date</th>

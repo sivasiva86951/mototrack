@@ -195,8 +195,78 @@ export const ExpensesPage: React.FC<ExpensesPageProps> = ({ globalSearch, onOpen
         <span className="font-mono text-mono-sm text-outline">{filtered.length} Records</span>
       </section>
 
-      {/* Expenses Table */}
-      <section className="rounded-2xl bg-surface-container/80 border border-outline-variant/40 overflow-x-auto">
+      {/* Mobile Card View (< sm) */}
+      <section className="sm:hidden flex flex-col gap-2">
+        {filtered.length === 0 ? (
+          <div className="rounded-xl border border-border bg-card p-5 text-center text-xs text-muted-foreground">
+            No expenses match your filters.
+          </div>
+        ) : (
+          filtered.map((r) => (
+            <article
+              key={r.id}
+              className="rounded-xl border border-border bg-card p-3 flex flex-col gap-1.5"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="font-semibold text-xs text-on-surface truncate">{r.title}</p>
+                  <p className="text-[11px] text-muted-foreground truncate">
+                    {r.category} · {r.date}
+                  </p>
+                </div>
+                <span className="font-mono text-sm font-bold text-primary shrink-0">
+                  {formatCurrency(r.amount, sym)}
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-[11px] border-t border-border/60 pt-1.5">
+                <span className="text-muted-foreground font-mono">
+                  {r.odometer !== undefined ? `${r.odometer.toLocaleString()} ${distUnit} · ` : ''}
+                  {r.paymentMethod}
+                </span>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setEditingExpense(r)}
+                    aria-label="Edit expense"
+                    className="p-1 rounded text-muted-foreground hover:text-primary"
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setHistoryFilter({
+                        open: true,
+                        recordId: r.id,
+                        title: `History · ${r.title}`,
+                      })
+                    }
+                    aria-label="View expense history"
+                    className="p-1 rounded text-muted-foreground hover:text-secondary"
+                  >
+                    <History className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (window.confirm(`Delete expense "${r.title}" (${r.date})?`)) {
+                        deleteExpense(r.id);
+                      }
+                    }}
+                    aria-label="Delete expense"
+                    className="p-1 rounded text-muted-foreground hover:text-error"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            </article>
+          ))
+        )}
+      </section>
+
+      {/* Expenses Table (Desktop/Tablet >= sm) */}
+      <section className="hidden sm:block rounded-xl bg-card border border-border overflow-x-auto">
         <table className="w-full text-left border-collapse min-w-[640px]">
           <thead>
             <tr className="border-b border-outline-variant/40 text-label-sm text-outline">

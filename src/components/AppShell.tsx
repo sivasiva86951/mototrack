@@ -321,16 +321,16 @@ export const AppShell: React.FC<AppShellProps> = ({
               </div>
             </div>
 
-            <div className="flex items-center gap-2 sm:gap-3 flex-1 justify-end max-w-xl">
-              <label className="relative flex items-center flex-1 max-w-xs">
-                <span className="sr-only">Search RideLedger</span>
-                <Search className="w-4 h-4 text-outline absolute left-3 pointer-events-none" />
+            <div className="flex items-center gap-1.5 sm:gap-2.5 flex-1 justify-end max-w-xl">
+              <label className="relative flex items-center flex-1 max-w-[150px] sm:max-w-xs">
+                <span className="sr-only">Search MotoTrack</span>
+                <Search className="w-3.5 h-3.5 text-outline absolute left-2.5 pointer-events-none" />
                 <input
                   type="search"
                   value={searchQuery}
                   onChange={(e) => onSearchChange(e.target.value)}
-                  placeholder="Search expenses, fuel, service..."
-                  className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 pl-9 pr-3 py-1.5 text-body-sm text-on-surface placeholder:text-outline focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none"
+                  placeholder="Search..."
+                  className="w-full rounded-lg bg-surface-container-lowest border border-input pl-8 pr-2.5 py-1.5 text-xs text-on-surface placeholder:text-outline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                 />
               </label>
 
@@ -342,7 +342,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                   })
                 }
                 aria-label="Toggle dark or light theme"
-                className="w-9 h-9 rounded-xl bg-surface-container-high text-on-surface-variant border border-outline-variant/50 hover:text-on-surface flex items-center justify-center transition-colors shrink-0"
+                className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-surface-container-high text-on-surface-variant border border-border hover:text-on-surface flex items-center justify-center transition-colors shrink-0"
               >
                 {currentUser.colorMode === 'dark' ? (
                   <Sun className="w-4 h-4" />
@@ -420,7 +420,7 @@ export const AppShell: React.FC<AppShellProps> = ({
           </div>
         </header>
 
-        <main className="flex-1 px-3 sm:px-5 py-3 sm:py-4 w-full flex flex-col gap-3 sm:gap-4 animate-cockpit-in">
+        <main className="flex-1 px-3 sm:px-5 pt-3 sm:pt-4 pb-24 lg:pb-6 w-full flex flex-col gap-3 sm:gap-4 animate-cockpit-in">
           {children}
         </main>
       </div>
@@ -477,7 +477,7 @@ export const AppShell: React.FC<AppShellProps> = ({
         type="button"
         onClick={() => onOpenQuickAdd('expense')}
         aria-label="Quick add record"
-        className="lg:hidden fixed bottom-20 right-4 z-30 w-12 h-12 rounded-full bg-primary-container text-surface-container-lowest shadow-xl flex items-center justify-center hover:bg-primary active:scale-95 transition-transform"
+        className="lg:hidden fixed bottom-18 right-3.5 z-30 w-11 h-11 rounded-full bg-primary-container text-white shadow-xl flex items-center justify-center hover:brightness-110 active:scale-95 transition-transform"
       >
         <Plus className="w-6 h-6" />
       </button>

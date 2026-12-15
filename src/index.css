@@ -52,6 +52,15 @@
   --color-outline-variant: var(--rl-outline-variant);
   --color-scrim: #000000;
 
+  /* shadcn/ui semantic tokens mapped to active vehicle theme */
+  --color-card: var(--rl-surface-container);
+  --color-card-foreground: var(--rl-on-surface);
+  --color-muted: var(--rl-surface-high);
+  --color-muted-foreground: var(--rl-on-surface-variant);
+  --color-border: color-mix(in srgb, var(--rl-outline-variant) 55%, transparent);
+  --color-input: color-mix(in srgb, var(--rl-outline-variant) 65%, transparent);
+  --color-ring: var(--rl-primary-container);
+
   --font-display: "Manrope", sans-serif;
   --font-headline: "Manrope", sans-serif;
   --font-title: "Geist", sans-serif;

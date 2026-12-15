@@ -28,12 +28,12 @@ export const ModalWrapper: React.FC<ModalWrapperProps> = ({ title, subtitle, onC
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, y: 12, scale: 0.97 }}
       transition={{ duration: 0.22, ease: [0.2, 0, 0, 1] }}
-      className="relative z-10 w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl bg-surface-container-high text-on-surface border border-outline-variant/60 shadow-2xl overflow-hidden max-h-[90vh] flex flex-col"
+      className="relative z-10 w-full sm:max-w-lg rounded-t-2xl sm:rounded-xl bg-card text-card-foreground border border-border shadow-2xl overflow-hidden max-h-[90dvh] flex flex-col"
     >
-      <header className="flex items-start justify-between gap-4 p-5 sm:p-6 border-b border-outline-variant/40">
-        <div>
-          <h2 className="font-headline text-headline-sm font-semibold text-on-surface">{title}</h2>
-          {subtitle && <p className="text-body-sm text-on-surface-variant mt-1">{subtitle}</p>}
+      <header className="flex items-start justify-between gap-3 px-4 py-3 border-b border-border">
+        <div className="min-w-0">
+          <h2 className="font-headline text-sm font-semibold text-on-surface truncate">{title}</h2>
+          {subtitle && <p className="text-xs text-muted-foreground mt-0.5">{subtitle}</p>}
         </div>
         <button
           type="button"
