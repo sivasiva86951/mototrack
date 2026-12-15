@@ -232,14 +232,13 @@ export const DynamicExpenseForm: React.FC<DynamicExpenseFormProps> = ({
       });
     } else if (config.id === 'maintenance') {
       const parts = Number(values.partsCost) || 0;
-      const labour = Number(values.labourCost) || 0;
       addMaintenanceLog({
         serviceType: String(values.serviceType || 'Periodic Service'),
         date: effectiveDate,
         odometer: effectiveOdo ?? activeVehicle.odometer,
         serviceCenter: String(values.serviceCenter || 'Service Center'),
-        partsCost: parts > 0 || labour > 0 ? parts : effectiveAmount,
-        labourCost: labour,
+        partsCost: parts > 0 ? parts : effectiveAmount,
+        labourCost: 0,
         nextDueOdometer: Number(values.nextServiceKm) || (effectiveOdo ?? activeVehicle.odometer) + activeVehicle.periodicServiceKm,
         notes: values.notes ? String(values.notes) : undefined,
       });

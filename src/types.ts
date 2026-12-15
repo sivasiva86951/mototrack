@@ -95,6 +95,9 @@ export interface ServiceScheduleItem {
   completed?: boolean;
   completedDate?: string;
   completedOdometer?: number;
+  enabled?: boolean;
+  cost?: number;
+  isFreeService?: boolean;
 }
 
 export interface VehicleProfile {

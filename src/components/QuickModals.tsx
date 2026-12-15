@@ -205,7 +205,6 @@ export const AddMaintenanceModal: React.FC<{ onClose: () => void }> = ({ onClose
   const [odometer, setOdometer] = useState(String(activeVehicle.odometer));
   const [serviceCenter, setServiceCenter] = useState('');
   const [partsCost, setPartsCost] = useState('');
-  const [labourCost, setLabourCost] = useState('');
   const [nextDueOdometer, setNextDueOdometer] = useState(
     String(activeVehicle.odometer + activeVehicle.periodicServiceKm)
   );
@@ -219,7 +218,7 @@ export const AddMaintenanceModal: React.FC<{ onClose: () => void }> = ({ onClose
       odometer: Number(odometer) || activeVehicle.odometer,
       serviceCenter: serviceCenter.trim() || 'Service Center',
       partsCost: Number(partsCost) || 0,
-      labourCost: Number(labourCost) || 0,
+      labourCost: 0,
       nextDueOdometer: Number(nextDueOdometer) || activeVehicle.odometer + activeVehicle.periodicServiceKm,
     });
     onClose();
@@ -228,11 +227,11 @@ export const AddMaintenanceModal: React.FC<{ onClose: () => void }> = ({ onClose
   return (
     <ModalWrapper
       title="Log Maintenance"
-      subtitle="Record service work, parts cost, and next service interval."
+      subtitle="Free service (₹0 labour) — record material & spare parts cost."
       onClose={onClose}
     >
       <form onSubmit={handleSubmit} className="flex flex-col">
-        <div className="p-5 sm:p-6 flex flex-col gap-4">
+        <div className="p-4 flex flex-col gap-3">
           <label className="flex flex-col gap-1.5">
             <span className="text-label-sm text-on-surface-variant">Maintenance Type</span>
             <select
@@ -273,31 +272,27 @@ export const AddMaintenanceModal: React.FC<{ onClose: () => void }> = ({ onClose
               />
             </label>
           </div>
-          <div className="grid grid-cols-2 gap-4">
-            <label className="flex flex-col gap-1.5">
+          <div className="grid grid-cols-2 gap-3">
+            <label className="flex flex-col gap-1">
               <span className="text-label-sm text-on-surface-variant">
-                Spare Parts ({currentUser.currencySymbol})
+                Material / Parts ({currentUser.currencySymbol})
               </span>
               <input
                 type="number"
+                min="0"
                 value={partsCost}
                 onChange={(e) => setPartsCost(e.target.value)}
                 placeholder="0"
-                className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3.5 py-2 font-mono text-body-md text-on-surface"
+                className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3 py-1.5 font-mono text-body-md text-on-surface"
               />
             </label>
-            <label className="flex flex-col gap-1.5">
-              <span className="text-label-sm text-on-surface-variant">
-                Labour ({currentUser.currencySymbol})
-              </span>
-              <input
-                type="number"
-                value={labourCost}
-                onChange={(e) => setLabourCost(e.target.value)}
-                placeholder="0"
-                className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3.5 py-2 font-mono text-body-md text-on-surface"
-              />
-            </label>
+            <div className="flex flex-col gap-1">
+              <span className="text-label-sm text-on-surface-variant">Labour Charges</span>
+              <div className="w-full rounded-xl bg-success/10 border border-success/30 px-3 py-1.5 font-mono text-body-md text-success flex items-center justify-between">
+                <span>{currentUser.currencySymbol}0</span>
+                <span className="text-[11px] font-sans font-medium">Free Service</span>
+              </div>
+            </div>
           </div>
           <div className="grid grid-cols-2 gap-4">
             <label className="flex flex-col gap-1.5">
