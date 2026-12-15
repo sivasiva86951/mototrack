@@ -1,6 +1,21 @@
 import React, { useMemo, useState } from 'react';
+import { Bike, Flag, Fuel, Gauge, Shield, Wrench } from 'lucide-react';
+import { Badge } from '../components/ui/badge';
 import { useActiveVehicle } from '../store/MotoTrackContext';
+import type { TimelineEvent } from '../types';
 import { buildTimelineEvents, formatCurrency } from '../utils/calculations';
+
+const TYPE_META: Record<
+  TimelineEvent['type'],
+  { label: string; icon: React.FC<{ className?: string }>; badge: 'default' | 'secondary' | 'success' | 'warning' }
+> = {
+  milestone: { label: 'Milestone', icon: Flag, badge: 'default' },
+  fuel: { label: 'Fuel', icon: Fuel, badge: 'warning' },
+  service: { label: 'Service', icon: Wrench, badge: 'success' },
+  accessory: { label: 'Gear', icon: Shield, badge: 'secondary' },
+  odometer: { label: 'Odometer', icon: Gauge, badge: 'secondary' },
+  ride: { label: 'Ride', icon: Bike, badge: 'default' },
+};
 
 export const TimelinePage: React.FC = () => {
   const {
@@ -33,18 +48,20 @@ export const TimelinePage: React.FC = () => {
   const visible = events.filter((e) => filter === 'all' || e.type === filter);
 
   return (
-    <div className="w-full flex flex-col gap-3">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="w-full flex flex-col gap-2.5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
           <span className="font-label text-label-sm text-primary uppercase tracking-wider font-medium">
             Chronological History · Since {activeVehicle.purchaseDate}
           </span>
-          <h1 className="font-headline text-headline-lg font-bold text-on-surface">Ownership Timeline</h1>
+          <h1 className="font-headline text-headline-lg font-bold text-on-surface">
+            Ownership Timeline
+          </h1>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-1">
           {(
             [
-              { id: 'all', label: 'All Events' },
+              { id: 'all', label: 'All' },
               { id: 'milestone', label: 'Milestones' },
               { id: 'service', label: 'Service' },
               { id: 'accessory', label: 'Gear' },
@@ -55,10 +72,10 @@ export const TimelinePage: React.FC = () => {
               key={btn.id}
               type="button"
               onClick={() => setFilter(btn.id)}
-              className={`px-3.5 py-1.5 rounded-full text-label-sm font-medium transition-colors ${
+              className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
                 filter === btn.id
-                  ? 'bg-primary-container text-surface-container-lowest'
-                  : 'bg-surface-container-high text-on-surface-variant border border-outline-variant/50'
+                  ? 'bg-primary-container text-white'
+                  : 'bg-surface-container-high text-on-surface-variant border border-border hover:text-on-surface'
               }`}
             >
               {btn.label}
@@ -68,32 +85,45 @@ export const TimelinePage: React.FC = () => {
       </div>
 
       {visible.length === 0 ? (
-        <div className="rounded-lg bg-card border border-border p-8 text-center text-outline">
+        <div className="rounded-lg bg-card border border-border p-6 text-center text-xs text-muted-foreground">
           No timeline events for this filter yet.
         </div>
       ) : (
-        <section className="relative pl-6 border-l border-input flex flex-col gap-3">
-          {visible.map((e) => (
-            <article
-              key={e.id}
-              className="relative rounded-lg bg-card backdrop-blur-md border border-border p-3 flex flex-col gap-2"
-            >
-              <span
-                aria-hidden="true"
-                className="absolute -left-[31px] top-6 w-3.5 h-3.5 rounded-full bg-primary-container border-2 border-surface"
-              />
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-mono text-mono-sm text-primary">
-                  {e.date} · {e.odometer.toLocaleString()} {distUnit}
+        <section className="rounded-lg bg-card border border-border divide-y divide-border/70 overflow-hidden">
+          {visible.map((e) => {
+            const meta = TYPE_META[e.type] || TYPE_META.milestone;
+            const Icon = meta.icon;
+            return (
+              <article
+                key={e.id}
+                className="px-3 py-2 flex items-center gap-2.5 hover:bg-surface-container-high/40 transition-colors"
+              >
+                <span className="w-7 h-7 rounded-md bg-surface-container-lowest border border-border flex items-center justify-center shrink-0 text-primary">
+                  <Icon className="w-3.5 h-3.5" />
                 </span>
-                <span className="font-mono text-mono-md text-on-surface tabular-nums">
-                  {formatCurrency(e.amount, sym)}
-                </span>
-              </div>
-              <h2 className="font-headline text-title-md font-semibold text-on-surface">{e.title}</h2>
-              <p className="text-body-sm text-on-surface-variant">{e.description}</p>
-            </article>
-          ))}
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span className="font-headline text-xs font-semibold text-on-surface truncate">
+                        {e.title}
+                      </span>
+                      <Badge variant={meta.badge} className="hidden sm:inline-flex">
+                        {meta.label}
+                      </Badge>
+                    </div>
+                    <span className="font-mono text-xs font-semibold text-on-surface tabular-nums shrink-0">
+                      {e.amount > 0 ? formatCurrency(e.amount, sym) : '—'}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-muted-foreground truncate mt-0.5">
+                    <span className="font-mono text-primary/90">{e.date}</span> ·{' '}
+                    <span className="font-mono">{e.odometer.toLocaleString()} {distUnit}</span>
+                    {e.description ? ` · ${e.description}` : ''}
+                  </p>
+                </div>
+              </article>
+            );
+          })}
         </section>
       )}
     </div>
