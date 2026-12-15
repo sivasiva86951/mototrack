@@ -71,7 +71,11 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
             {stats.avgEfficiency !== null ? `${stats.avgEfficiency.toFixed(1)} ${effUnit}` : `0 ${effUnit}`}
           </h3>
           <p className="text-body-sm text-outline mt-0.5">
-            {stats.avgEfficiency !== null ? 'Full-cycle average' : 'No measured cycles yet'}
+            {stats.avgEfficiency !== null
+              ? stats.isEstimated
+                ? 'Estimated (partial refills)'
+                : 'Full-cycle average'
+              : 'No measured cycles yet'}
           </p>
         </article>
         <article className="rounded-2xl bg-surface-container/80 border border-outline-variant/40 p-4">

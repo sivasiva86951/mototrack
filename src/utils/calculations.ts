@@ -33,6 +33,7 @@ export function computeFuelStats(
   avgEfficiency: number | null;
   bestEfficiency: number | null;
   lowestEfficiency: number | null;
+  isEstimated: boolean;
 } {
   const unitLabel = isEV ? 'kWh' : 'L';
   const effUnit = isEV ? `${distanceUnit}/${unitLabel}` : `${distanceUnit}/l`;
@@ -91,10 +92,36 @@ export function computeFuelStats(
   const validEffs = rows
     .map((r) => r.computedEfficiency)
     .filter((v): v is number => v !== null && v > 0);
+
+  let isEstimated = false;
+  let fallbackEffs: number[] = [];
+
+  // Fallback for partial-only logs (2+ refills with increasing odometer, no full-tank pair yet)
+  if (validEffs.length === 0 && asc.length >= 2) {
+    for (let i = 1; i < asc.length; i++) {
+      const prev = asc[i - 1];
+      const curr = asc[i];
+      const dist = curr.odometer - prev.odometer;
+      if (dist > 0 && prev.quantity > 0) {
+        const est = Number((dist / prev.quantity).toFixed(2));
+        fallbackEffs.push(est);
+        const row = rows.find((r) => r.id === curr.id);
+        if (row) {
+          row.computedEfficiency = est;
+          row.efficiencyLabel = `~${est.toFixed(1)} ${effUnit} (Est.)`;
+        }
+      }
+    }
+    if (fallbackEffs.length > 0) {
+      isEstimated = true;
+    }
+  }
+
+  const effPool = validEffs.length > 0 ? validEffs : fallbackEffs;
   const avgEfficiency =
-    validEffs.length > 0 ? validEffs.reduce((a, b) => a + b, 0) / validEffs.length : null;
-  const bestEfficiency = validEffs.length > 0 ? Math.max(...validEffs) : null;
-  const lowestEfficiency = validEffs.length > 0 ? Math.min(...validEffs) : null;
+    effPool.length > 0 ? effPool.reduce((a, b) => a + b, 0) / effPool.length : null;
+  const bestEfficiency = effPool.length > 0 ? Math.max(...effPool) : null;
+  const lowestEfficiency = effPool.length > 0 ? Math.min(...effPool) : null;
 
   return {
     rows,
@@ -104,6 +131,7 @@ export function computeFuelStats(
     avgEfficiency,
     bestEfficiency,
     lowestEfficiency,
+    isEstimated,
   };
 }
 
