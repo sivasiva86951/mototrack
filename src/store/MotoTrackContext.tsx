@@ -1701,7 +1701,20 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           customReminders: (parsed.customReminders || []).map((r) => ({ ...r, userId: currentUser.id })),
           auditLogs: (parsed.auditLogs || []).map((a) => ({ ...a, userId: currentUser.id })),
         };
+        skipNextCloudUploadRef.current = true;
         setDb(scoped);
+        const firstActive = scoped.vehicles.find((v) => !v.archived) || scoped.vehicles[0];
+        if (
+          firstActive &&
+          (!scoped.vehicles.some((v) => v.id === currentUser.activeVehicleId) ||
+            currentUser.onboardingState === 'VEHICLE_SETUP_PENDING')
+        ) {
+          persistUser({
+            ...currentUser,
+            activeVehicleId: firstActive.id,
+            onboardingState: 'RETURNING_USER',
+          });
+        }
         return true;
       }
     } catch {

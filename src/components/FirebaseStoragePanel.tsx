@@ -219,7 +219,7 @@ export const FirebaseStoragePanel: React.FC = () => {
       setCloudFiles(files);
       setStatusMsg({
         ok: true,
-        text: `Database synced to Firebase Storage (${res.fullPath}).`,
+        text: `Synced ${db.vehicles.length} vehicle(s), ${db.fuelLogs.length} fuel, ${db.expenses.length} expenses to Cloud!`,
       });
     } catch (err) {
       setStatusMsg({ ok: false, text: formatFirebaseError(err) });
@@ -238,7 +238,7 @@ export const FirebaseStoragePanel: React.FC = () => {
       setStatusMsg({
         ok,
         text: ok
-          ? 'Restored MotoTrack database from Firebase Storage!'
+          ? `Restored ${cloudDb.vehicles.length} vehicle(s), ${cloudDb.fuelLogs?.length || 0} fuel, ${cloudDb.expenses?.length || 0} expenses from Cloud!`
           : 'Could not import cloud database.',
       });
     } catch (err) {

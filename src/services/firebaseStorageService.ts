@@ -277,7 +277,17 @@ export async function syncDatabaseToFirebaseStorage(
   const exportedAt = new Date().toISOString();
   const cleanDb = JSON.parse(JSON.stringify(db)) as UserDatabase;
 
-  // Primary: Cloud Firestore (instant, zero-CORS)
+  // Primary: Cloud Firestore (instant, zero-CORS; guard against 1MB Firestore doc limit)
+  let firestoreDb = cleanDb;
+  const rawLen = JSON.stringify(cleanDb).length;
+  if (rawLen > 850_000) {
+    firestoreDb = JSON.parse(
+      JSON.stringify(cleanDb, (_k, v) =>
+        typeof v === 'string' && v.startsWith('data:') && v.length > 30_000 ? '' : v
+      )
+    ) as UserDatabase;
+  }
+
   let firestoreOk = false;
   let firestoreErr: unknown = null;
   try {
@@ -285,7 +295,7 @@ export async function syncDatabaseToFirebaseStorage(
     await setDoc(doc(firestore, 'users', uid, 'mototrack', 'database'), {
       app: 'MotoTrack',
       exportedAt,
-      database: cleanDb,
+      database: firestoreDb,
     });
     firestoreOk = true;
   } catch (err) {
