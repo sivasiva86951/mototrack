@@ -279,6 +279,7 @@ export async function syncDatabaseToFirebaseStorage(
 
   // Primary: Cloud Firestore (instant, zero-CORS)
   let firestoreOk = false;
+  let firestoreErr: unknown = null;
   try {
     const firestore = getFirestore(app);
     await setDoc(doc(firestore, 'users', uid, 'mototrack', 'database'), {
@@ -287,8 +288,8 @@ export async function syncDatabaseToFirebaseStorage(
       database: cleanDb,
     });
     firestoreOk = true;
-  } catch {
-    // Fall through to Storage attempt
+  } catch (err) {
+    firestoreErr = err;
   }
 
   // Secondary: Firebase Storage JSON backup
@@ -308,7 +309,7 @@ export async function syncDatabaseToFirebaseStorage(
         downloadUrl: '',
       };
     }
-    throw err;
+    throw firestoreErr || err;
   }
 }
 
@@ -448,15 +449,16 @@ export async function testFirebaseStorageConnection(
 ): Promise<{ ok: boolean; message: string }> {
   try {
     const app = await getOrInitFirebaseApp(config);
-    const storage = getStorage(app);
-    const checkRef = ref(storage, `users/${uid}/mototrack/.healthcheck.txt`);
-    await uploadString(checkRef, `MotoTrack healthcheck ${new Date().toISOString()}`, 'raw', {
-      contentType: 'text/plain',
-    });
-    await deleteObject(checkRef);
+    const firestore = getFirestore(app);
+    const healthDoc = doc(firestore, 'users', uid, 'mototrack', 'healthcheck');
+    await setDoc(healthDoc, { checkedAt: new Date().toISOString() });
+    const snap = await getDoc(healthDoc);
+    if (!snap.exists()) {
+      return { ok: false, message: 'Firestore write did not persist.' };
+    }
     return {
       ok: true,
-      message: `Connected to "${config.projectId}" (${config.storageBucket}). Read & write verified!`,
+      message: `Cloud Firestore connected to "${config.projectId}"! Your data syncs automatically across web & mobile.`,
     };
   } catch (err) {
     return {

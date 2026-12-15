@@ -6,11 +6,20 @@ import {
   Bike,
   Car,
   Check,
+  CloudDownload,
   ImagePlus,
   LogOut,
   Truck,
   Zap,
 } from 'lucide-react';
+import {
+  connectFirebaseWithGoogle,
+  formatFirebaseError,
+  getDefaultFirebaseConfig,
+  loadFirebaseSettings,
+  restoreDatabaseWithMetaFromFirebaseStorage,
+  saveFirebaseSettings,
+} from '../services/firebaseStorageService';
 import { useMotoTrack } from '../store/MotoTrackContext';
 import {
   applyVehicleTheme,
@@ -52,7 +61,48 @@ const CATEGORY_ICONS: Record<VehicleType, React.ComponentType<{ className?: stri
 };
 
 export const VehicleWizard: React.FC<VehicleWizardProps> = ({ isModal, onDone, onCancel }) => {
-  const { currentUser, db, addVehicle, addExpense, updateUserProfile, logout } = useMotoTrack();
+  const { currentUser, db, addVehicle, addExpense, updateUserProfile, importStateJson, logout } =
+    useMotoTrack();
+  const [restoringCloud, setRestoringCloud] = useState(false);
+
+  const handleRestoreFromCloud = async () => {
+    if (!currentUser) return;
+    const cfg = getDefaultFirebaseConfig();
+    if (!cfg) {
+      setError('Cloud sync is not configured.');
+      return;
+    }
+    setError('');
+    setRestoringCloud(true);
+    try {
+      const fbUser = await connectFirebaseWithGoogle(cfg, currentUser.email);
+      const prev = loadFirebaseSettings(currentUser.id);
+      saveFirebaseSettings(currentUser.id, {
+        ...prev,
+        mode: 'default',
+        autoSync: true,
+        linkedUid: fbUser.uid,
+        linkedEmail: fbUser.email,
+      });
+      const cloud = await restoreDatabaseWithMetaFromFirebaseStorage(cfg, fbUser.uid);
+      if (!cloud || cloud.database.vehicles.length === 0) {
+        setError(
+          `Signed in as ${fbUser.email}, but no cloud vehicles were found yet. Open Settings -> Firebase -> Sync Backup on your desktop first.`
+        );
+        return;
+      }
+      const ok = importStateJson(JSON.stringify(cloud.database));
+      if (ok) {
+        const firstId =
+          cloud.database.vehicles.find((v) => !v.archived)?.id || cloud.database.vehicles[0].id;
+        updateUserProfile({ activeVehicleId: firstId, onboardingState: 'RETURNING_USER' });
+      }
+    } catch (err) {
+      setError(formatFirebaseError(err));
+    } finally {
+      setRestoringCloud(false);
+    }
+  };
 
   const [step, setStep] = useState(1);
 
@@ -251,14 +301,27 @@ export const VehicleWizard: React.FC<VehicleWizardProps> = ({ isModal, onDone, o
                 Cancel
               </button>
             ) : (
-              <button
-                type="button"
-                onClick={logout}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container-high text-xs text-on-surface-variant hover:text-on-surface"
-              >
-                <LogOut className="w-3.5 h-3.5" />
-                Sign Out
-              </button>
+              <div className="flex items-center gap-2">
+                {db.vehicles.length === 0 && (
+                  <button
+                    type="button"
+                    disabled={restoringCloud}
+                    onClick={() => void handleRestoreFromCloud()}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary-container/15 text-primary border border-primary-container/40 text-xs font-medium hover:bg-primary-container/25 disabled:opacity-50"
+                  >
+                    <CloudDownload className="w-3.5 h-3.5" />
+                    {restoringCloud ? 'Restoring...' : 'Restore from Gmail'}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={logout}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container-high text-xs text-on-surface-variant hover:text-on-surface"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  Sign Out
+                </button>
+              </div>
             )}
           </div>
         </header>
