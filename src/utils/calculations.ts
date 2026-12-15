@@ -139,13 +139,15 @@ export function computeDistanceTravelled(
   vehicle: VehicleProfile,
   odometerLogs: OdometerRecord[]
 ): number | null {
-  if (odometerLogs.length >= 2) {
-    const sorted = [...odometerLogs].sort((a, b) => a.date.localeCompare(b.date) || a.value - b.value);
-    const first = sorted[0].value;
-    const last = sorted[sorted.length - 1].value;
-    if (last > first) return last - first;
-  }
-  const diff = vehicle.odometer - (vehicle.initialOdometer || 0);
+  const maxLogOdo = odometerLogs.reduce((max, o) => Math.max(max, o.value), 0);
+  const currentOdo = Math.max(vehicle.odometer || 0, maxLogOdo);
+  const initialOdo =
+    vehicle.initialOdometer !== undefined
+      ? vehicle.initialOdometer
+      : odometerLogs.length > 0
+        ? Math.min(...odometerLogs.map((o) => o.value))
+        : 0;
+  const diff = currentOdo - initialOdo;
   return diff > 0 ? diff : null;
 }
 
