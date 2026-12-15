@@ -7,6 +7,7 @@ import {
   signOut,
   type User as FirebaseAuthUser,
 } from 'firebase/auth';
+import { doc, getDoc, getFirestore, setDoc } from 'firebase/firestore';
 import {
   deleteObject,
   getDownloadURL,
@@ -261,6 +262,9 @@ export function formatFirebaseError(err: unknown): string {
   if (code === 'storage/bucket-not-found' || code === 'storage/project-not-found') {
     return 'Firebase Storage bucket not found. Make sure you clicked "Get Started" in Firebase Console -> Storage and copied the exact storageBucket.';
   }
+  if (code === 'storage/unknown') {
+    return 'Firebase Storage returned storage/unknown. Open Firebase Console -> Databases & Storage -> Storage -> Get started (and publish Storage Rules). Note: Your MotoTrack data still syncs automatically via Cloud Firestore!';
+  }
   return msg;
 }
 
@@ -270,35 +274,69 @@ export async function syncDatabaseToFirebaseStorage(
   db: UserDatabase
 ): Promise<{ updatedAt: string; fullPath: string; downloadUrl: string }> {
   const app = await getOrInitFirebaseApp(config);
-  const storage = getStorage(app);
-  const fullPath = `users/${uid}/mototrack/database_backup.json`;
-  const fileRef = ref(storage, fullPath);
+  const exportedAt = new Date().toISOString();
+  const cleanDb = JSON.parse(JSON.stringify(db)) as UserDatabase;
 
-  const payload = JSON.stringify(
-    {
+  // Primary: Cloud Firestore (instant, zero-CORS)
+  let firestoreOk = false;
+  try {
+    const firestore = getFirestore(app);
+    await setDoc(doc(firestore, 'users', uid, 'mototrack', 'database'), {
       app: 'MotoTrack',
-      exportedAt: new Date().toISOString(),
-      database: db,
-    },
-    null,
-    2
-  );
+      exportedAt,
+      database: cleanDb,
+    });
+    firestoreOk = true;
+  } catch {
+    // Fall through to Storage attempt
+  }
 
-  await uploadString(fileRef, payload, 'raw', { contentType: 'application/json' });
-  const downloadUrl = await getDownloadURL(fileRef);
-  return {
-    updatedAt: new Date().toISOString(),
-    fullPath,
-    downloadUrl,
-  };
+  // Secondary: Firebase Storage JSON backup
+  const fullPath = `users/${uid}/mototrack/database_backup.json`;
+  try {
+    const storage = getStorage(app);
+    const fileRef = ref(storage, fullPath);
+    const payload = JSON.stringify({ app: 'MotoTrack', exportedAt, database: cleanDb }, null, 2);
+    await uploadString(fileRef, payload, 'raw', { contentType: 'application/json' });
+    const downloadUrl = await getDownloadURL(fileRef);
+    return { updatedAt: exportedAt, fullPath, downloadUrl };
+  } catch (err) {
+    if (firestoreOk) {
+      return {
+        updatedAt: exportedAt,
+        fullPath: `firestore://users/${uid}/mototrack/database`,
+        downloadUrl: '',
+      };
+    }
+    throw err;
+  }
 }
 
 export async function restoreDatabaseWithMetaFromFirebaseStorage(
   config: FirebaseConfig,
   uid: string
 ): Promise<{ exportedAt: string; database: UserDatabase } | null> {
+  const app = await getOrInitFirebaseApp(config);
+
+  // Primary: Cloud Firestore
   try {
-    const app = await getOrInitFirebaseApp(config);
+    const firestore = getFirestore(app);
+    const snap = await getDoc(doc(firestore, 'users', uid, 'mototrack', 'database'));
+    if (snap.exists()) {
+      const data = snap.data() as { exportedAt?: string; database?: UserDatabase };
+      if (data?.database && Array.isArray(data.database.vehicles)) {
+        return {
+          exportedAt: data.exportedAt || new Date(0).toISOString(),
+          database: data.database,
+        };
+      }
+    }
+  } catch {
+    // Fall back to Firebase Storage
+  }
+
+  // Secondary: Firebase Storage
+  try {
     const storage = getStorage(app);
     const fileRef = ref(storage, `users/${uid}/mototrack/database_backup.json`);
     const url = await getDownloadURL(fileRef);

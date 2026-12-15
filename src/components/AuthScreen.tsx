@@ -2,6 +2,13 @@ import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowRight, KeyRound, Mail, Plus, User, X } from 'lucide-react';
 import { MotoTrackIcon } from './MotoTrackLogo';
+import {
+  connectFirebaseWithGoogle,
+  formatFirebaseError,
+  getDefaultFirebaseConfig,
+  loadFirebaseSettings,
+  saveFirebaseSettings,
+} from '../services/firebaseStorageService';
 import { useMotoTrack } from '../store/MotoTrackContext';
 
 declare global {
@@ -106,11 +113,46 @@ export const AuthScreen: React.FC = () => {
     }
   };
 
-  const handleContinueWithGoogle = () => {
+  const handleContinueWithGoogle = async () => {
     setError('');
     setMessage('');
 
-    // If a Google OAuth Client ID is configured, open the real Google Account Chooser popup
+    const defaultFb = getDefaultFirebaseConfig();
+    if (defaultFb) {
+      setLoading(true);
+      try {
+        const fbUser = await connectFirebaseWithGoogle(defaultFb);
+        const email = fbUser.email;
+        if (!email) {
+          setError('Could not retrieve your Gmail address.');
+          return;
+        }
+        const res = loginWithGoogle(fbUser.displayName || email.split('@')[0], email);
+        if (!res.ok) {
+          setError(res.error || 'Google sign-in failed.');
+          return;
+        }
+        const sessionUserId = localStorage.getItem('mototrack_session_v1');
+        if (sessionUserId) {
+          const prev = loadFirebaseSettings(sessionUserId);
+          saveFirebaseSettings(sessionUserId, {
+            ...prev,
+            mode: 'default',
+            autoSync: true,
+            linkedUid: fbUser.uid,
+            linkedEmail: email,
+          });
+        }
+        return;
+      } catch (err) {
+        setError(formatFirebaseError(err));
+        return;
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    // Fallback: Google Identity Services OAuth if Firebase isn't configured
     if (GOOGLE_CLIENT_ID && gisReady && window.google?.accounts?.oauth2) {
       setLoading(true);
       try {
