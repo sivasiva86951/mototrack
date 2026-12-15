@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Check, Download, RotateCcw, Upload } from 'lucide-react';
-import { useActiveVehicle } from '../store/AutoTrackContext';
+import { FirebaseStoragePanel } from '../components/FirebaseStoragePanel';
+import { useActiveVehicle } from '../store/MotoTrackContext';
 import { getDefaultThemeForVehicleType, VEHICLE_THEMES } from '../themes';
 import type { FuelType, ThemeId, VehicleType } from '../types';
 import {
@@ -455,6 +456,8 @@ export const SettingsPage: React.FC = () => {
           </button>
         </div>
       </form>
+
+      <FirebaseStoragePanel />
     </div>
   );
 };

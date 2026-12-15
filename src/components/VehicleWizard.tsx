@@ -11,7 +11,7 @@ import {
   Truck,
   Zap,
 } from 'lucide-react';
-import { useAutoTrack } from '../store/AutoTrackContext';
+import { useMotoTrack } from '../store/MotoTrackContext';
 import {
   applyVehicleTheme,
   getDefaultThemeForVehicleType,
@@ -52,7 +52,7 @@ const CATEGORY_ICONS: Record<VehicleType, React.ComponentType<{ className?: stri
 };
 
 export const VehicleWizard: React.FC<VehicleWizardProps> = ({ isModal, onDone, onCancel }) => {
-  const { currentUser, db, addVehicle, addExpense, updateUserProfile, logout } = useAutoTrack();
+  const { currentUser, db, addVehicle, addExpense, updateUserProfile, logout } = useMotoTrack();
 
   const [step, setStep] = useState(1);
 

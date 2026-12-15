@@ -30,7 +30,7 @@ import {
   X,
   Zap,
 } from 'lucide-react';
-import { useActiveVehicle } from '../store/AutoTrackContext';
+import { useActiveVehicle } from '../store/MotoTrackContext';
 import { MotoTrackIcon } from './MotoTrackLogo';
 import { VEHICLE_THEMES } from '../themes';
 import type { PageId } from '../types';

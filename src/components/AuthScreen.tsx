@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowRight, KeyRound, Mail, Plus, User, X } from 'lucide-react';
 import { MotoTrackIcon } from './MotoTrackLogo';
-import { useAutoTrack } from '../store/AutoTrackContext';
+import { useMotoTrack } from '../store/MotoTrackContext';
 
 declare global {
   interface Window {
@@ -52,7 +52,7 @@ export const AuthScreen: React.FC = () => {
     savedGoogleAccounts,
     resetPassword,
     replayTour,
-  } = useAutoTrack();
+  } = useMotoTrack();
 
   const [mode, setMode] = useState<'login' | 'register' | 'forgot'>('register');
   const [name, setName] = useState('');

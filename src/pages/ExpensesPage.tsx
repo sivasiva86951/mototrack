@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Download, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { AddExpenseModal } from '../components/QuickModals';
 import { CATEGORY_CONFIGS } from '../config/expenseCategories';
-import { useActiveVehicle } from '../store/AutoTrackContext';
+import { useActiveVehicle } from '../store/MotoTrackContext';
 import type { ExpenseRecord } from '../types';
 import { computeVehicleMetrics, downloadCSV, formatCurrency } from '../utils/calculations';
 

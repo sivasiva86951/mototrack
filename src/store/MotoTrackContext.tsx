@@ -23,10 +23,44 @@ import type {
 import { getDefaultScheduleForVehicle } from '../utils/maintenanceEngine';
 import { processManualFile } from '../utils/manualExtractor';
 
-const USERS_KEY = 'autotrack_users_v1';
-const SESSION_KEY = 'autotrack_session_v1';
-const VISITOR_TOUR_KEY = 'autotrack_visitor_tour_v1';
-const DB_PREFIX = 'autotrack_db_';
+const USERS_KEY = 'mototrack_users_v1';
+const SESSION_KEY = 'mototrack_session_v1';
+const VISITOR_TOUR_KEY = 'mototrack_visitor_tour_v1';
+const DB_PREFIX = 'mototrack_db_';
+
+const LEGACY_USERS_KEY = 'autotrack_users_v1';
+const LEGACY_SESSION_KEY = 'autotrack_session_v1';
+const LEGACY_VISITOR_TOUR_KEY = 'autotrack_visitor_tour_v1';
+const LEGACY_DB_PREFIX = 'autotrack_db_';
+
+function migrateLegacyStorageKeys() {
+  try {
+    if (!localStorage.getItem(USERS_KEY) && localStorage.getItem(LEGACY_USERS_KEY)) {
+      localStorage.setItem(USERS_KEY, localStorage.getItem(LEGACY_USERS_KEY)!);
+    }
+    if (!localStorage.getItem(SESSION_KEY) && localStorage.getItem(LEGACY_SESSION_KEY)) {
+      localStorage.setItem(SESSION_KEY, localStorage.getItem(LEGACY_SESSION_KEY)!);
+    }
+    if (!localStorage.getItem(VISITOR_TOUR_KEY) && localStorage.getItem(LEGACY_VISITOR_TOUR_KEY)) {
+      localStorage.setItem(VISITOR_TOUR_KEY, localStorage.getItem(LEGACY_VISITOR_TOUR_KEY)!);
+    }
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key && key.startsWith(LEGACY_DB_PREFIX)) {
+        const suffix = key.slice(LEGACY_DB_PREFIX.length);
+        const newKey = DB_PREFIX + suffix;
+        if (!localStorage.getItem(newKey)) {
+          const val = localStorage.getItem(key);
+          if (val) localStorage.setItem(newKey, val);
+        }
+      }
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+migrateLegacyStorageKeys();
 
 function createEmptyDb(): UserDatabase {
   return {
@@ -45,10 +79,10 @@ function createEmptyDb(): UserDatabase {
   };
 }
 
-async function hashPassword(password: string): Promise<string> {
+async function hashPassword(password: string, salt = 'mototrack_salt_'): Promise<string> {
   try {
     if (window.crypto?.subtle) {
-      const data = new TextEncoder().encode('autotrack_salt_' + password);
+      const data = new TextEncoder().encode(salt + password);
       const buf = await window.crypto.subtle.digest('SHA-256', data);
       return Array.from(new Uint8Array(buf))
         .map((b) => b.toString(16).padStart(2, '0'))
@@ -57,7 +91,7 @@ async function hashPassword(password: string): Promise<string> {
   } catch {
     // fallback below
   }
-  return btoa(unescape(encodeURIComponent('at_' + password)));
+  return btoa(unescape(encodeURIComponent('mt_' + password)));
 }
 
 function loadUsers(): AuthUser[] {
@@ -114,7 +148,7 @@ function saveUserDb(userId: string, db: UserDatabase) {
   }
 }
 
-interface AutoTrackContextValue {
+interface MotoTrackContextValue {
   visitorTourDone: boolean;
   completeVisitorTour: () => void;
   replayTour: () => void;
@@ -188,9 +222,9 @@ interface AutoTrackContextValue {
   importStateJson: (raw: string) => boolean;
 }
 
-const AutoTrackContext = createContext<AutoTrackContextValue | null>(null);
+const MotoTrackContext = createContext<MotoTrackContextValue | null>(null);
 
-export const AutoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [visitorTourDone, setVisitorTourDone] = useState<boolean>(() => {
     return localStorage.getItem(VISITOR_TOUR_KEY) === 'true';
   });
@@ -317,7 +351,14 @@ export const AutoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       return { ok: false, error: 'No account found with this email.' };
     }
     const passwordHash = await hashPassword(password);
-    if (found.provider === 'email' && found.passwordHash !== passwordHash) {
+    const legacyHash = await hashPassword(password, 'autotrack_salt_');
+    const legacyFallback = btoa(unescape(encodeURIComponent('at_' + password)));
+    if (
+      found.provider === 'email' &&
+      found.passwordHash !== passwordHash &&
+      found.passwordHash !== legacyHash &&
+      found.passwordHash !== legacyFallback
+    ) {
       return { ok: false, error: 'Incorrect password. Please try again.' };
     }
     const nextState: OnboardingState =
@@ -1101,7 +1142,7 @@ export const AutoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   );
 
   return (
-    <AutoTrackContext.Provider
+    <MotoTrackContext.Provider
       value={{
         visitorTourDone,
         completeVisitorTour,
@@ -1158,18 +1199,18 @@ export const AutoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       }}
     >
       {children}
-    </AutoTrackContext.Provider>
+    </MotoTrackContext.Provider>
   );
 };
 
-export function useAutoTrack() {
-  const ctx = useContext(AutoTrackContext);
-  if (!ctx) throw new Error('useAutoTrack must be used inside AutoTrackProvider');
+export function useMotoTrack() {
+  const ctx = useContext(MotoTrackContext);
+  if (!ctx) throw new Error('useMotoTrack must be used inside MotoTrackProvider');
   return ctx;
 }
 
 export function useActiveVehicle() {
-  const ctx = useAutoTrack();
+  const ctx = useMotoTrack();
   if (!ctx.activeVehicle || !ctx.currentUser) {
     throw new Error('useActiveVehicle requires an authenticated user and active vehicle');
   }

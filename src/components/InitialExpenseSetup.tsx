@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowRight, CheckCircle2, Receipt } from 'lucide-react';
-import { useActiveVehicle } from '../store/AutoTrackContext';
+import { useActiveVehicle } from '../store/MotoTrackContext';
 import { DynamicExpenseForm } from './DynamicExpenseForm';
 
 export const InitialExpenseSetup: React.FC = () => {

@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { AlertTriangle, Camera, Gauge, Plus } from 'lucide-react';
 import { ModalWrapper } from '../components/QuickModals';
-import { useActiveVehicle } from '../store/AutoTrackContext';
+import { useActiveVehicle } from '../store/MotoTrackContext';
 import { computeDistanceTravelled } from '../utils/calculations';
 
 export const OdometerPage: React.FC = () => {

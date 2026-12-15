@@ -6,7 +6,7 @@ import {
   getCategoryConfigByIdOrName,
   type DynamicFieldKey,
 } from '../config/expenseCategories';
-import { useActiveVehicle } from '../store/AutoTrackContext';
+import { useActiveVehicle } from '../store/MotoTrackContext';
 import type { ExpenseRecord } from '../types';
 import { formatIndianRegistrationInput } from '../utils/indianRegistration';
 

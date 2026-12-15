@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowRight, Fuel, Zap } from 'lucide-react';
-import { useActiveVehicle } from '../store/AutoTrackContext';
+import { useActiveVehicle } from '../store/MotoTrackContext';
 
 export const InitialFuelSetup: React.FC = () => {
   const { currentUser, activeVehicle, addFuelLog, setOnboardingState } = useActiveVehicle();

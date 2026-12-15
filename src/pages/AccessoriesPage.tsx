@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { LayoutGrid, List, Pencil, Plus, Search, Trash2, Upload } from 'lucide-react';
 import { ModalWrapper } from '../components/QuickModals';
-import { useActiveVehicle } from '../store/AutoTrackContext';
+import { useActiveVehicle } from '../store/MotoTrackContext';
 import type { AccessoryRecord } from '../types';
 import { formatCurrency } from '../utils/calculations';
 import { SmartCategoryThumbnail } from '../utils/categoryVisuals';

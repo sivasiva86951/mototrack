@@ -24,7 +24,7 @@ import { OdometerPage } from './pages/OdometerPage';
 import { RemindersPage } from './pages/RemindersPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { TimelinePage } from './pages/TimelinePage';
-import { AutoTrackProvider, useAutoTrack } from './store/AutoTrackContext';
+import { MotoTrackProvider, useMotoTrack } from './store/MotoTrackContext';
 import type { PageId } from './types';
 
 const VALID_PAGES: PageId[] = [
@@ -49,8 +49,8 @@ function parseHashPage(): { page: PageId; action?: string } {
   return { page, action: params.get('action') || undefined };
 }
 
-const AutoTrackAppInner: React.FC = () => {
-  const { visitorTourDone, completeVisitorTour, currentUser, activeVehicle } = useAutoTrack();
+const MotoTrackAppInner: React.FC = () => {
+  const { visitorTourDone, completeVisitorTour, currentUser, activeVehicle } = useMotoTrack();
   const initial = parseHashPage();
   const [activePage, setActivePage] = useState<PageId>(initial.page);
   const [searchQuery, setSearchQuery] = useState('');
@@ -168,9 +168,9 @@ const AutoTrackAppInner: React.FC = () => {
 export function App() {
   return (
     <MotionConfig reducedMotion="user">
-      <AutoTrackProvider>
-        <AutoTrackAppInner />
-      </AutoTrackProvider>
+      <MotoTrackProvider>
+        <MotoTrackAppInner />
+      </MotoTrackProvider>
     </MotionConfig>
   );
 }

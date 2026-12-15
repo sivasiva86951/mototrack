@@ -15,7 +15,7 @@ import {
   Wrench,
   Zap,
 } from 'lucide-react';
-import { useActiveVehicle } from '../store/AutoTrackContext';
+import { useActiveVehicle } from '../store/MotoTrackContext';
 import type { PageId } from '../types';
 import { computeVehicleMetrics, formatCurrency } from '../utils/calculations';
 import { SmartCategoryThumbnail } from '../utils/categoryVisuals';
