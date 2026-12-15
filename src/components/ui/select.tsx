@@ -11,7 +11,8 @@ export const SelectTrigger: React.FC<
 > = ({ className, children, ...props }) => (
   <SelectPrimitive.Trigger
     className={cn(
-      'flex h-[34px] w-full items-center justify-between gap-2 rounded-lg border border-input bg-surface-container-lowest px-2.5 py-1 text-xs text-on-surface shadow-xs transition-colors focus:outline-none focus:ring-2 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer',
+      'flex h-[34px] items-center justify-between gap-2 rounded-lg border border-input bg-surface-container-lowest px-2.5 py-1 text-xs text-on-surface shadow-xs transition-colors focus:outline-none focus:ring-2 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer',
+      !className?.includes('w-') && 'w-full',
       className
     )}
     {...props}

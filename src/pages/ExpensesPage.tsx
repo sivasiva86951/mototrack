@@ -25,11 +25,25 @@ export const ExpensesPage: React.FC<ExpensesPageProps> = ({ globalSearch, onOpen
     deleteExpense,
   } = useActiveVehicle();
 
+  const defaultRange = useMemo(() => {
+    const today = new Date().toISOString().slice(0, 10);
+    const anchor =
+      activeVehicle.purchaseDate && /^\d{4}-\d{2}-\d{2}$/.test(activeVehicle.purchaseDate)
+        ? activeVehicle.purchaseDate
+        : today;
+    const d = new Date(`${anchor}T00:00:00Z`);
+    d.setUTCMonth(d.getUTCMonth() - 3);
+    return {
+      from: d.toISOString().slice(0, 10),
+      to: anchor > today ? anchor : today,
+    };
+  }, [activeVehicle.purchaseDate]);
+
   const [catFilter, setCatFilter] = useState('all');
   const [sortBy, setSortBy] = useState<'date-desc' | 'amount-desc' | 'amount-asc'>('date-desc');
   const [localSearch, setLocalSearch] = useState('');
-  const [fromDate, setFromDate] = useState('');
-  const [toDate, setToDate] = useState('');
+  const [fromDate, setFromDate] = useState(defaultRange.from);
+  const [toDate, setToDate] = useState(defaultRange.to);
   const [editingExpense, setEditingExpense] = useState<ExpenseRecord | null>(null);
   const [historyFilter, setHistoryFilter] = useState<{ open: boolean; recordId?: string; title?: string }>({
     open: false,
@@ -144,54 +158,57 @@ export const ExpensesPage: React.FC<ExpensesPageProps> = ({ globalSearch, onOpen
         </article>
       </section>
 
-      {/* Filter & Sort Bar */}
-      <section className="rounded-lg bg-card border border-border p-3.5 flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="relative flex items-center">
-            <Search className="w-4 h-4 text-outline absolute left-3 pointer-events-none" />
-            <input
-              type="search"
-              value={localSearch}
-              onChange={(e) => setLocalSearch(e.target.value)}
-              placeholder="Filter expenses..."
-              className="rounded-xl bg-surface-container-lowest border border-input pl-9 pr-3 py-1.5 text-body-sm text-on-surface"
-            />
-          </div>
-          <ShadcnSelect
-            value={catFilter}
-            onValueChange={setCatFilter}
-            options={[
-              { value: 'all', label: 'All Categories' },
-              ...CATEGORY_CONFIGS.map((c) => ({ value: c.name, label: c.name })),
-            ]}
-            className="w-44"
+      {/* Filter & Sort Bar (Single-line on desktop) */}
+      <section className="rounded-lg bg-card border border-border p-2.5 flex flex-wrap lg:flex-nowrap items-center gap-2">
+        <div className="relative flex items-center flex-1 min-w-[150px]">
+          <Search className="w-3.5 h-3.5 text-outline absolute left-2.5 pointer-events-none" />
+          <input
+            type="search"
+            value={localSearch}
+            onChange={(e) => setLocalSearch(e.target.value)}
+            placeholder="Filter expenses..."
+            className="w-full h-[34px] rounded-lg bg-surface-container-lowest border border-input pl-8 pr-2.5 text-xs text-on-surface"
           />
+        </div>
+        <ShadcnSelect
+          value={catFilter}
+          onValueChange={setCatFilter}
+          options={[
+            { value: 'all', label: 'All Categories' },
+            ...CATEGORY_CONFIGS.map((c) => ({ value: c.name, label: c.name })),
+          ]}
+          className="w-full sm:w-44 shrink-0"
+        />
+        <div className="flex items-center gap-1.5 shrink-0">
           <input
             type="date"
             value={fromDate}
             onChange={(e) => setFromDate(e.target.value)}
             aria-label="From date"
-            className="rounded-lg bg-surface-container-lowest border border-input px-2.5 py-1.5 font-mono text-xs text-on-surface"
+            className="h-[34px] w-[126px] rounded-lg bg-surface-container-lowest border border-input px-2 font-mono text-xs text-on-surface"
           />
+          <span className="text-xs text-outline">–</span>
           <input
             type="date"
             value={toDate}
             onChange={(e) => setToDate(e.target.value)}
             aria-label="To date"
-            className="rounded-lg bg-surface-container-lowest border border-input px-2.5 py-1.5 font-mono text-xs text-on-surface"
-          />
-          <ShadcnSelect
-            value={sortBy}
-            onValueChange={(v) => setSortBy(v as 'date-desc' | 'amount-desc' | 'amount-asc')}
-            options={[
-              { value: 'date-desc', label: 'Newest First' },
-              { value: 'amount-desc', label: 'Highest Amount' },
-              { value: 'amount-asc', label: 'Lowest Amount' },
-            ]}
-            className="w-36"
+            className="h-[34px] w-[126px] rounded-lg bg-surface-container-lowest border border-input px-2 font-mono text-xs text-on-surface"
           />
         </div>
-        <span className="font-mono text-mono-sm text-outline">{filtered.length} Records</span>
+        <ShadcnSelect
+          value={sortBy}
+          onValueChange={(v) => setSortBy(v as 'date-desc' | 'amount-desc' | 'amount-asc')}
+          options={[
+            { value: 'date-desc', label: 'Newest First' },
+            { value: 'amount-desc', label: 'Highest Amount' },
+            { value: 'amount-asc', label: 'Lowest Amount' },
+          ]}
+          className="w-full sm:w-36 shrink-0"
+        />
+        <span className="font-mono text-[11px] text-outline whitespace-nowrap ml-auto">
+          {filtered.length} Records
+        </span>
       </section>
 
       {/* Mobile Card View (< sm) */}
