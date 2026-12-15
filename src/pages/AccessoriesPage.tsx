@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { LayoutGrid, List, Pencil, Plus, Search, Trash2, Upload } from 'lucide-react';
+import { ShadcnSelect } from '../components/ui/select';
 import { ModalWrapper } from '../components/QuickModals';
 import { useActiveVehicle } from '../store/MotoTrackContext';
 import type { AccessoryRecord } from '../types';
@@ -172,27 +173,22 @@ export const AccessoriesPage: React.FC = () => {
               className="rounded-xl bg-surface-container-lowest border border-input pl-9 pr-3 py-1.5 text-body-sm text-on-surface"
             />
           </div>
-          <select
+          <ShadcnSelect
             value={catFilter}
-            onChange={(e) => setCatFilter(e.target.value)}
-            className="rounded-xl bg-surface-container-lowest border border-input px-3 py-1.5 text-body-sm text-on-surface"
-          >
-            <option value="all">All Categories</option>
-            {ACCESSORY_CATEGORIES.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
-          <select
+            onValueChange={setCatFilter}
+            options={[{ value: 'all', label: 'All Categories' }, ...ACCESSORY_CATEGORIES]}
+            className="w-40"
+          />
+          <ShadcnSelect
             value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as 'date-desc' | 'cost-desc' | 'cost-asc')}
-            className="rounded-xl bg-surface-container-lowest border border-input px-3 py-1.5 text-body-sm text-on-surface"
-          >
-            <option value="date-desc">Newest First</option>
-            <option value="cost-desc">Highest Amount</option>
-            <option value="cost-asc">Lowest Amount</option>
-          </select>
+            onValueChange={(v) => setSortBy(v as 'date-desc' | 'cost-desc' | 'cost-asc')}
+            options={[
+              { value: 'date-desc', label: 'Newest First' },
+              { value: 'cost-desc', label: 'Highest Amount' },
+              { value: 'cost-asc', label: 'Lowest Amount' },
+            ]}
+            className="w-36"
+          />
         </div>
 
         <div className="flex items-center gap-1 p-1 rounded-xl bg-surface-container-lowest border border-border">
@@ -367,20 +363,14 @@ export const AccessoriesPage: React.FC = () => {
                     className="w-full rounded-xl bg-surface-container-lowest border border-input px-3 py-2 text-sm text-on-surface"
                   />
                 </label>
-                <label className="flex flex-col gap-1">
+                <div className="flex flex-col gap-1">
                   <span className="text-xs text-on-surface-variant">Category</span>
-                  <select
+                  <ShadcnSelect
                     value={category}
-                    onChange={(e) => setCategory(e.target.value)}
-                    className="w-full rounded-xl bg-surface-container-lowest border border-input px-3 py-2 text-sm text-on-surface"
-                  >
-                    {ACCESSORY_CATEGORIES.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                    onValueChange={setCategory}
+                    options={ACCESSORY_CATEGORIES}
+                  />
+                </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">

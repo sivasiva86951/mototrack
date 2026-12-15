@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Download, History, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { ShadcnSelect } from '../components/ui/select';
 import { AuditHistoryModal } from '../components/AuditHistoryModal';
 import { AddExpenseModal } from '../components/QuickModals';
 import { CATEGORY_CONFIGS } from '../config/expenseCategories';
@@ -156,41 +157,39 @@ export const ExpensesPage: React.FC<ExpensesPageProps> = ({ globalSearch, onOpen
               className="rounded-xl bg-surface-container-lowest border border-input pl-9 pr-3 py-1.5 text-body-sm text-on-surface"
             />
           </div>
-          <select
+          <ShadcnSelect
             value={catFilter}
-            onChange={(e) => setCatFilter(e.target.value)}
-            className="rounded-xl bg-surface-container-lowest border border-input px-3 py-1.5 text-body-sm text-on-surface"
-          >
-            <option value="all">All Categories</option>
-            {CATEGORY_CONFIGS.map((c) => (
-              <option key={c.id} value={c.name}>
-                {c.name}
-              </option>
-            ))}
-          </select>
+            onValueChange={setCatFilter}
+            options={[
+              { value: 'all', label: 'All Categories' },
+              ...CATEGORY_CONFIGS.map((c) => ({ value: c.name, label: c.name })),
+            ]}
+            className="w-44"
+          />
           <input
             type="date"
             value={fromDate}
             onChange={(e) => setFromDate(e.target.value)}
             aria-label="From date"
-            className="rounded-xl bg-surface-container-lowest border border-input px-2.5 py-1.5 font-mono text-xs text-on-surface"
+            className="rounded-lg bg-surface-container-lowest border border-input px-2.5 py-1.5 font-mono text-xs text-on-surface"
           />
           <input
             type="date"
             value={toDate}
             onChange={(e) => setToDate(e.target.value)}
             aria-label="To date"
-            className="rounded-xl bg-surface-container-lowest border border-input px-2.5 py-1.5 font-mono text-xs text-on-surface"
+            className="rounded-lg bg-surface-container-lowest border border-input px-2.5 py-1.5 font-mono text-xs text-on-surface"
           />
-          <select
+          <ShadcnSelect
             value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as 'date-desc' | 'amount-desc' | 'amount-asc')}
-            className="rounded-xl bg-surface-container-lowest border border-input px-3 py-1.5 text-body-sm text-on-surface"
-          >
-            <option value="date-desc">Newest First</option>
-            <option value="amount-desc">Highest Amount</option>
-            <option value="amount-asc">Lowest Amount</option>
-          </select>
+            onValueChange={(v) => setSortBy(v as 'date-desc' | 'amount-desc' | 'amount-asc')}
+            options={[
+              { value: 'date-desc', label: 'Newest First' },
+              { value: 'amount-desc', label: 'Highest Amount' },
+              { value: 'amount-asc', label: 'Lowest Amount' },
+            ]}
+            className="w-36"
+          />
         </div>
         <span className="font-mono text-mono-sm text-outline">{filtered.length} Records</span>
       </section>

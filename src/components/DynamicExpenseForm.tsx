@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Upload } from 'lucide-react';
+import { ShadcnSelect } from './ui/select';
 import {
   CATEGORY_CONFIGS,
   FIELD_REGISTRY,
@@ -321,20 +322,14 @@ export const DynamicExpenseForm: React.FC<DynamicExpenseFormProps> = ({
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
       {/* Category Selector */}
-      <label className="flex flex-col gap-1">
+      <div className="flex flex-col gap-1">
         <span className="text-xs font-medium text-on-surface-variant">Expense Category</span>
-        <select
+        <ShadcnSelect
           value={categoryId}
-          onChange={(e) => handleCategoryChange(e.target.value)}
-          className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3 py-2 text-sm text-on-surface focus:border-primary focus:outline-none"
-        >
-          {applicableCategories.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </select>
-      </label>
+          onValueChange={handleCategoryChange}
+          options={applicableCategories.map((c) => ({ value: c.id, label: c.name }))}
+        />
+      </div>
 
       {/* Dynamic Fields Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -372,17 +367,11 @@ export const DynamicExpenseForm: React.FC<DynamicExpenseFormProps> = ({
                 {displayLabel} {isRequired && <span className="text-primary">*</span>}
               </span>
               {def.type === 'select' ? (
-                <select
+                <ShadcnSelect
                   value={String(values[key] ?? def.options?.[0] ?? '')}
-                  onChange={(e) => setField(key, e.target.value)}
-                  className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3 py-2 text-sm text-on-surface"
-                >
-                  {def.options?.map((opt) => (
-                    <option key={opt} value={opt}>
-                      {opt}
-                    </option>
-                  ))}
-                </select>
+                  onValueChange={(v) => setField(key, v)}
+                  options={def.options || []}
+                />
               ) : (
                 <input
                   type={def.type}

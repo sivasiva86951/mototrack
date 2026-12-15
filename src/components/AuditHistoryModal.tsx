@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { History, ShieldCheck, X } from 'lucide-react';
+import { ShadcnSelect } from './ui/select';
 import { useActiveVehicle } from '../store/MotoTrackContext';
 import type { AuditAction, AuditLogEntry, AuditRecordType } from '../types';
 
@@ -95,42 +96,35 @@ export const AuditHistoryModal: React.FC<AuditHistoryModalProps> = ({
 
         {!filterRecordId && (
           <div className="px-4 py-2.5 bg-surface-container-lowest/60 border-b border-outline-variant/30 grid grid-cols-2 sm:grid-cols-4 gap-2">
-            <select
+            <ShadcnSelect
               value={vehicleFilter}
-              onChange={(e) => setVehicleFilter(e.target.value)}
-              className="rounded-lg bg-surface-container border border-outline-variant/50 px-2.5 py-1.5 text-xs text-on-surface"
-            >
-              <option value="all">All Vehicles</option>
-              {activeVehicles.map((v) => (
-                <option key={v.id} value={v.id}>
-                  {v.brand} {v.model}
-                </option>
-              ))}
-            </select>
-
-            <select
+              onValueChange={setVehicleFilter}
+              options={[
+                { value: 'all', label: 'All Vehicles' },
+                ...activeVehicles.map((v) => ({ value: v.id, label: `${v.brand} ${v.model}` })),
+              ]}
+            />
+            <ShadcnSelect
               value={typeFilter}
-              onChange={(e) => setTypeFilter(e.target.value)}
-              className="rounded-lg bg-surface-container border border-outline-variant/50 px-2.5 py-1.5 text-xs text-on-surface"
-            >
-              <option value="all">All Types</option>
-              {(Object.keys(RECORD_TYPE_LABELS) as AuditRecordType[]).map((t) => (
-                <option key={t} value={t}>
-                  {RECORD_TYPE_LABELS[t]}
-                </option>
-              ))}
-            </select>
-
-            <select
+              onValueChange={setTypeFilter}
+              options={[
+                { value: 'all', label: 'All Types' },
+                ...(Object.keys(RECORD_TYPE_LABELS) as AuditRecordType[]).map((t) => ({
+                  value: t,
+                  label: RECORD_TYPE_LABELS[t],
+                })),
+              ]}
+            />
+            <ShadcnSelect
               value={actionFilter}
-              onChange={(e) => setActionFilter(e.target.value)}
-              className="rounded-lg bg-surface-container border border-outline-variant/50 px-2.5 py-1.5 text-xs text-on-surface"
-            >
-              <option value="all">All Actions</option>
-              <option value="Created">Created</option>
-              <option value="Updated">Updated</option>
-              <option value="Deleted">Deleted</option>
-            </select>
+              onValueChange={setActionFilter}
+              options={[
+                { value: 'all', label: 'All Actions' },
+                { value: 'Created', label: 'Created' },
+                { value: 'Updated', label: 'Updated' },
+                { value: 'Deleted', label: 'Deleted' },
+              ]}
+            />
 
             <input
               type="date"

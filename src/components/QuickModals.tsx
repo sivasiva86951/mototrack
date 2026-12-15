@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Smartphone, X } from 'lucide-react';
+import { ShadcnSelect } from './ui/select';
 import { useActiveVehicle } from '../store/MotoTrackContext';
 import { MAINTENANCE_TYPES } from '../themes';
 import type { ExpenseRecord } from '../types';
@@ -231,20 +232,14 @@ export const AddMaintenanceModal: React.FC<{ onClose: () => void }> = ({ onClose
     >
       <form onSubmit={handleSubmit} className="flex flex-col">
         <div className="p-4 flex flex-col gap-3">
-          <label className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-1">
             <span className="text-label-sm text-on-surface-variant">Maintenance Type</span>
-            <select
+            <ShadcnSelect
               value={serviceType}
-              onChange={(e) => setServiceType(e.target.value)}
-              className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3.5 py-2 text-body-md text-on-surface"
-            >
-              {MAINTENANCE_TYPES.map((t) => (
-                <option key={t} value={t}>
-                  {t}
-                </option>
-              ))}
-            </select>
-          </label>
+              onValueChange={setServiceType}
+              options={MAINTENANCE_TYPES}
+            />
+          </div>
           <div className="grid grid-cols-2 gap-4">
             <label className="flex flex-col gap-1.5">
               <span className="text-label-sm text-on-surface-variant">
