@@ -1,5 +1,5 @@
-import React, { useMemo } from 'react';
-import { Bike, Car, FileBadge, Leaf, Pencil, Plus, ShieldCheck, Trash2, Zap } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { Bike, Car, Check, FileBadge, Leaf, Pencil, Plus, ShieldCheck, Trash2, X, Zap } from 'lucide-react';
 import { useActiveVehicle } from '../store/MotoTrackContext';
 import type { PageId } from '../types';
 import { computeVehicleMetrics, formatCurrency } from '../utils/calculations';
@@ -21,9 +21,16 @@ export const MyBikePage: React.FC<MyBikePageProps> = ({ onNavigate, onOpenAddVeh
     vehicleMaintenanceLogs,
     vehicleAccessories,
     setActiveVehicleId,
+    updateVehicle,
     archiveVehicle,
     deleteVehicle,
   } = useActiveVehicle();
+
+  const [editingDocs, setEditingDocs] = useState(false);
+  const [rcValidUntil, setRcValidUntil] = useState(activeVehicle.rcValidUntil || '');
+  const [insuranceProvider, setInsuranceProvider] = useState(activeVehicle.insuranceProvider || '');
+  const [insuranceExpiry, setInsuranceExpiry] = useState(activeVehicle.insuranceExpiry || '');
+  const [pucExpiry, setPucExpiry] = useState(activeVehicle.pucExpiry || '');
 
   const sym = currentUser.currencySymbol;
   const distUnit = currentUser.distanceUnit;
@@ -262,62 +269,157 @@ export const MyBikePage: React.FC<MyBikePageProps> = ({ onNavigate, onOpenAddVeh
           </div>
         </article>
 
-        <article className="lg:col-span-5 rounded-2xl bg-surface-container/80 backdrop-blur-md border border-outline-variant/40 p-6 flex flex-col justify-between gap-4">
-          <header>
-            <h2 className="font-headline text-headline-sm font-semibold text-on-surface">
-              Compliance &amp; Documents
-            </h2>
-            <p className="text-body-sm text-on-surface-variant">
-              Registration, insurance, and emission validity
-            </p>
+        <article className="lg:col-span-5 rounded-xl bg-card border border-border p-4 sm:p-5 flex flex-col justify-between gap-3">
+          <header className="flex items-start justify-between gap-2">
+            <div>
+              <h2 className="font-headline text-headline-sm font-semibold text-on-surface">
+                Compliance &amp; Documents
+              </h2>
+              <p className="text-body-sm text-on-surface-variant">
+                Registration, insurance, and emission validity
+              </p>
+            </div>
+            {!editingDocs && (
+              <button
+                type="button"
+                onClick={() => {
+                  setRcValidUntil(activeVehicle.rcValidUntil || '');
+                  setInsuranceProvider(activeVehicle.insuranceProvider || '');
+                  setInsuranceExpiry(activeVehicle.insuranceExpiry || '');
+                  setPucExpiry(activeVehicle.pucExpiry || '');
+                  setEditingDocs(true);
+                }}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-surface-container-high text-on-surface border border-border text-xs font-medium hover:text-primary shrink-0"
+              >
+                <Pencil className="w-3.5 h-3.5" />
+                Edit Docs
+              </button>
+            )}
           </header>
-          <div className="flex flex-col gap-3">
-            <div className="p-3 rounded-xl bg-surface-container-low border border-outline-variant/30 flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <FileBadge className="w-4 h-4 text-secondary shrink-0" />
-                <div>
-                  <p className="text-body-md text-on-surface">Registration (RC)</p>
-                  <p className="font-mono text-mono-sm text-outline">
-                    {activeVehicle.registration} {activeVehicle.rcValidUntil ? `· Valid ${activeVehicle.rcValidUntil}` : ''}
-                  </p>
-                </div>
+
+          {editingDocs ? (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                updateVehicle(activeVehicle.id, {
+                  rcValidUntil: rcValidUntil.trim(),
+                  insuranceProvider: insuranceProvider.trim(),
+                  insuranceExpiry: insuranceExpiry.trim(),
+                  pucExpiry: pucExpiry.trim(),
+                });
+                setEditingDocs(false);
+              }}
+              className="flex flex-col gap-2.5"
+            >
+              <label className="flex flex-col gap-1">
+                <span className="text-[11px] text-muted-foreground">RC Valid Until</span>
+                <input
+                  type="date"
+                  value={rcValidUntil}
+                  onChange={(e) => setRcValidUntil(e.target.value)}
+                  className="rounded-lg bg-surface-container-lowest border border-input px-2.5 py-1.5 font-mono text-xs text-on-surface"
+                />
+              </label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <label className="flex flex-col gap-1">
+                  <span className="text-[11px] text-muted-foreground">Insurance Provider</span>
+                  <input
+                    type="text"
+                    value={insuranceProvider}
+                    onChange={(e) => setInsuranceProvider(e.target.value)}
+                    placeholder="e.g. Acko / HDFC Ergo"
+                    className="rounded-lg bg-surface-container-lowest border border-input px-2.5 py-1.5 text-xs text-on-surface"
+                  />
+                </label>
+                <label className="flex flex-col gap-1">
+                  <span className="text-[11px] text-muted-foreground">Insurance Expiry</span>
+                  <input
+                    type="date"
+                    value={insuranceExpiry}
+                    onChange={(e) => setInsuranceExpiry(e.target.value)}
+                    className="rounded-lg bg-surface-container-lowest border border-input px-2.5 py-1.5 font-mono text-xs text-on-surface"
+                  />
+                </label>
               </div>
-              <span className="px-2.5 py-0.5 rounded-full bg-success/15 text-success font-label text-label-sm">
-                Verified
-              </span>
-            </div>
-            <div className="p-3 rounded-xl bg-surface-container-low border border-outline-variant/30 flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <ShieldCheck className="w-4 h-4 text-primary shrink-0" />
-                <div>
-                  <p className="text-body-md text-on-surface">Insurance</p>
-                  <p className="font-mono text-mono-sm text-outline">
-                    {activeVehicle.insuranceProvider || 'Not set'}{' '}
-                    {activeVehicle.insuranceExpiry ? `· Exp ${activeVehicle.insuranceExpiry}` : ''}
-                  </p>
-                </div>
+              {activeVehicle.fuelType !== 'Electric' && (
+                <label className="flex flex-col gap-1">
+                  <span className="text-[11px] text-muted-foreground">PUC Expiry</span>
+                  <input
+                    type="date"
+                    value={pucExpiry}
+                    onChange={(e) => setPucExpiry(e.target.value)}
+                    className="rounded-lg bg-surface-container-lowest border border-input px-2.5 py-1.5 font-mono text-xs text-on-surface"
+                  />
+                </label>
+              )}
+              <div className="flex justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setEditingDocs(false)}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-surface-container-high text-xs"
+                >
+                  <X className="w-3.5 h-3.5" />
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-primary-container text-white text-xs font-medium"
+                >
+                  <Check className="w-3.5 h-3.5" />
+                  Save Documents
+                </button>
               </div>
-              <span className="px-2.5 py-0.5 rounded-full bg-success/15 text-success font-label text-label-sm">
-                Active
-              </span>
-            </div>
-            {activeVehicle.fuelType !== 'Electric' && (
-              <div className="p-3 rounded-xl bg-surface-container-low border border-warning/40 flex items-center justify-between">
+            </form>
+          ) : (
+            <div className="flex flex-col gap-2.5">
+              <div className="p-3 rounded-xl bg-surface-container-low border border-outline-variant/30 flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <Leaf className="w-4 h-4 text-warning shrink-0" />
+                  <FileBadge className="w-4 h-4 text-secondary shrink-0" />
                   <div>
-                    <p className="text-body-md text-on-surface">PUC Certificate</p>
+                    <p className="text-body-md text-on-surface">Registration (RC)</p>
                     <p className="font-mono text-mono-sm text-outline">
-                      {activeVehicle.pucExpiry ? `Exp ${activeVehicle.pucExpiry}` : 'Set expiry in Settings'}
+                      {activeVehicle.registration || 'Not set'}{' '}
+                      {activeVehicle.rcValidUntil ? `· Valid ${activeVehicle.rcValidUntil}` : ''}
                     </p>
                   </div>
                 </div>
-                <span className="px-2.5 py-0.5 rounded-full bg-warning/15 text-warning font-label text-label-sm">
-                  Tracked
+                <span className="px-2.5 py-0.5 rounded-full bg-success/15 text-success font-label text-label-sm">
+                  Verified
                 </span>
               </div>
-            )}
-          </div>
+              <div className="p-3 rounded-xl bg-surface-container-low border border-outline-variant/30 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <ShieldCheck className="w-4 h-4 text-primary shrink-0" />
+                  <div>
+                    <p className="text-body-md text-on-surface">Insurance</p>
+                    <p className="font-mono text-mono-sm text-outline">
+                      {activeVehicle.insuranceProvider || 'Not set'}{' '}
+                      {activeVehicle.insuranceExpiry ? `· Exp ${activeVehicle.insuranceExpiry}` : ''}
+                    </p>
+                  </div>
+                </div>
+                <span className="px-2.5 py-0.5 rounded-full bg-success/15 text-success font-label text-label-sm">
+                  Active
+                </span>
+              </div>
+              {activeVehicle.fuelType !== 'Electric' && (
+                <div className="p-3 rounded-xl bg-surface-container-low border border-warning/40 flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <Leaf className="w-4 h-4 text-warning shrink-0" />
+                    <div>
+                      <p className="text-body-md text-on-surface">PUC Certificate</p>
+                      <p className="font-mono text-mono-sm text-outline">
+                        {activeVehicle.pucExpiry ? `Exp ${activeVehicle.pucExpiry}` : 'Click Edit Docs to set'}
+                      </p>
+                    </div>
+                  </div>
+                  <span className="px-2.5 py-0.5 rounded-full bg-warning/15 text-warning font-label text-label-sm">
+                    Tracked
+                  </span>
+                </div>
+              )}
+            </div>
+          )}
         </article>
       </section>
     </>
