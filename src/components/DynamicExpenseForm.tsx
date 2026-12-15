@@ -243,13 +243,20 @@ export const DynamicExpenseForm: React.FC<DynamicExpenseFormProps> = ({
         notes: values.notes ? String(values.notes) : undefined,
       });
     } else if (config.id === 'helmet' || config.id === 'accessories') {
+      const wNum = Number(values.warranty);
+      const formattedWarranty =
+        !values.warranty || Number.isNaN(wNum) || wNum <= 0
+          ? 'No warranty'
+          : wNum === 1
+            ? '1 year'
+            : `${wNum} years`;
       addAccessory({
         name: derivedTitle,
         brand: String(values.brand || 'Personal'),
         cost: effectiveAmount,
         date: effectiveDate,
         shop: String(values.shop || 'Store'),
-        warranty: String(values.warranty || values.warrantyExpiry || 'Standard'),
+        warranty: formattedWarranty,
       });
     } else {
       addExpense({

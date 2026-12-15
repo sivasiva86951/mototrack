@@ -122,7 +122,7 @@ export const FIELD_REGISTRY: Record<DynamicFieldKey, FieldDef> = {
 
   size: { key: 'size', label: 'Size', type: 'select', options: ['XS', 'S', 'M', 'L', 'XL', 'XXL'] },
   shop: { key: 'shop', label: 'Shop / Store', type: 'text', placeholder: 'Store name' },
-  warranty: { key: 'warranty', label: 'Warranty', type: 'text', placeholder: 'e.g. 1 Year' },
+  warranty: { key: 'warranty', label: 'Warranty (in yr)', type: 'number', placeholder: 'e.g. 1' },
   warrantyExpiry: { key: 'warrantyExpiry', label: 'Warranty Expiry', type: 'date' },
   itemModel: { key: 'itemModel', label: 'Model', type: 'text', placeholder: 'Model name' },
 

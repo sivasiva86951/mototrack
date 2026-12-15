@@ -38,7 +38,7 @@ export const AccessoriesPage: React.FC = () => {
   const [brand, setBrand] = useState('');
   const [cost, setCost] = useState('');
   const [shop, setShop] = useState('');
-  const [warranty, setWarranty] = useState('1 Year');
+  const [warranty, setWarranty] = useState('1');
   const [notes, setNotes] = useState('');
   const [imageUrl, setImageUrl] = useState('');
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
@@ -81,7 +81,7 @@ export const AccessoriesPage: React.FC = () => {
     setBrand('');
     setCost('');
     setShop('');
-    setWarranty('1 Year');
+    setWarranty('1');
     setNotes('');
     setImageUrl('');
     setDate(new Date().toISOString().slice(0, 10));
@@ -95,7 +95,7 @@ export const AccessoriesPage: React.FC = () => {
     setBrand(item.brand || '');
     setCost(String(item.cost));
     setShop(item.shop || '');
-    setWarranty(item.warranty || '');
+    setWarranty((item.warranty || '').replace(/[^0-9.]/g, ''));
     setNotes(item.notes || '');
     setImageUrl(item.imageUrl || '');
     setDate(item.date || new Date().toISOString().slice(0, 10));
@@ -105,6 +105,13 @@ export const AccessoriesPage: React.FC = () => {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !cost) return;
+    const warrantyNum = Number(warranty);
+    const formattedWarranty =
+      !warranty.trim() || Number.isNaN(warrantyNum) || warrantyNum <= 0
+        ? 'No warranty'
+        : warrantyNum === 1
+          ? '1 year'
+          : `${warrantyNum} years`;
     const payload = {
       name: name.trim(),
       category,
@@ -112,7 +119,7 @@ export const AccessoriesPage: React.FC = () => {
       cost: Number(cost),
       date,
       shop: shop.trim() || 'Store',
-      warranty: warranty.trim() || 'No warranty',
+      warranty: formattedWarranty,
       notes: notes.trim() || undefined,
       imageUrl: imageUrl || undefined,
     };
@@ -413,12 +420,15 @@ export const AccessoriesPage: React.FC = () => {
                   />
                 </label>
                 <label className="flex flex-col gap-1">
-                  <span className="text-xs text-on-surface-variant">Warranty</span>
+                  <span className="text-xs text-on-surface-variant">Warranty (in yr)</span>
                   <input
-                    type="text"
+                    type="number"
+                    min="0"
+                    step="0.5"
+                    placeholder="e.g. 1"
                     value={warranty}
                     onChange={(e) => setWarranty(e.target.value)}
-                    className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3 py-2 text-xs text-on-surface"
+                    className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3 py-2 font-mono text-xs text-on-surface"
                   />
                 </label>
                 <label className="flex flex-col gap-1">
