@@ -379,4 +379,5 @@ export interface UserDatabase {
   customEvents: TimelineEvent[];
   customReminders: ReminderItem[];
   auditLogs?: AuditLogEntry[];
+  deletedIds?: Record<string, string>;
 }

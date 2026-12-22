@@ -428,47 +428,57 @@ export const AppShell: React.FC<AppShellProps> = ({
       {/* Mobile Bottom Navigation (< lg) */}
       <nav
         aria-label="Mobile quick navigation"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-surface-container-low/95 backdrop-blur-md border-t border-outline-variant/50 px-2 pt-2 pb-safe flex items-center justify-around"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-surface-container-low/95 backdrop-blur-md border-t border-outline-variant/50 px-1 pt-1.5 pb-safe flex items-center justify-around"
       >
         <button
           type="button"
           onClick={() => handleNav('dashboard')}
-          className={`flex flex-col items-center gap-0.5 px-3 py-1 ${
+          className={`flex flex-col items-center gap-0.5 px-2 py-1 min-w-0 ${
             activePage === 'dashboard' ? 'text-primary' : 'text-on-surface-variant'
           }`}
         >
-          <LayoutDashboard className="w-5 h-5" />
-          <span className="text-label-sm">Dashboard</span>
+          <LayoutDashboard className="w-4 h-4" />
+          <span className="text-[10px] leading-tight">Home</span>
         </button>
         <button
           type="button"
           onClick={() => handleNav('fuel')}
-          className={`flex flex-col items-center gap-0.5 px-3 py-1 ${
+          className={`flex flex-col items-center gap-0.5 px-2 py-1 min-w-0 ${
             activePage === 'fuel' ? 'text-primary' : 'text-on-surface-variant'
           }`}
         >
-          {isEV ? <Zap className="w-5 h-5" /> : <Fuel className="w-5 h-5" />}
-          <span className="text-label-sm">{isEV ? 'Charge' : 'Fuel'}</span>
+          {isEV ? <Zap className="w-4 h-4" /> : <Fuel className="w-4 h-4" />}
+          <span className="text-[10px] leading-tight">{isEV ? 'Charge' : 'Fuel'}</span>
         </button>
         <button
           type="button"
           onClick={() => handleNav('expenses')}
-          className={`flex flex-col items-center gap-0.5 px-3 py-1 ${
+          className={`flex flex-col items-center gap-0.5 px-2 py-1 min-w-0 ${
             activePage === 'expenses' ? 'text-primary' : 'text-on-surface-variant'
           }`}
         >
-          <Receipt className="w-5 h-5" />
-          <span className="text-label-sm">Expenses</span>
+          <Receipt className="w-4 h-4" />
+          <span className="text-[10px] leading-tight">Expenses</span>
         </button>
         <button
           type="button"
           onClick={() => handleNav('maintenance')}
-          className={`flex flex-col items-center gap-0.5 px-3 py-1 ${
+          className={`flex flex-col items-center gap-0.5 px-2 py-1 min-w-0 ${
             activePage === 'maintenance' ? 'text-primary' : 'text-on-surface-variant'
           }`}
         >
-          <Wrench className="w-5 h-5" />
-          <span className="text-label-sm">Service</span>
+          <Wrench className="w-4 h-4" />
+          <span className="text-[10px] leading-tight">Service</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => handleNav('accessories')}
+          className={`flex flex-col items-center gap-0.5 px-2 py-1 min-w-0 ${
+            activePage === 'accessories' ? 'text-primary' : 'text-on-surface-variant'
+          }`}
+        >
+          <Shield className="w-4 h-4" />
+          <span className="text-[10px] leading-tight">Gear</span>
         </button>
       </nav>
 

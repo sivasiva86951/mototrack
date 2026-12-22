@@ -163,42 +163,66 @@ export const AccessoriesPage: React.FC = () => {
       </div>
 
       {/* Filter, Search & View Mode Bar */}
-      <section className="rounded-lg bg-card border border-border p-3.5 flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="relative flex items-center">
-            <Search className="w-4 h-4 text-outline absolute left-3 pointer-events-none" />
+      <section className="rounded-lg bg-card border border-border p-2.5 sm:p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2 flex-1 min-w-0">
+          <div className="relative flex items-center w-full sm:w-48">
+            <Search className="w-3.5 h-3.5 text-outline absolute left-2.5 pointer-events-none" />
             <input
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search gear..."
-              className="rounded-xl bg-surface-container-lowest border border-input pl-9 pr-3 py-1.5 text-body-sm text-on-surface"
+              className="w-full rounded-lg bg-surface-container-lowest border border-input pl-8 pr-2.5 py-1.5 text-xs text-on-surface"
             />
           </div>
-          <ShadcnSelect
-            value={catFilter}
-            onValueChange={setCatFilter}
-            options={[{ value: 'all', label: 'All Categories' }, ...ACCESSORY_CATEGORIES]}
-            className="w-40"
-          />
-          <ShadcnSelect
-            value={sortBy}
-            onValueChange={(v) => setSortBy(v as 'date-desc' | 'cost-desc' | 'cost-asc')}
-            options={[
-              { value: 'date-desc', label: 'Newest First' },
-              { value: 'cost-desc', label: 'Highest Amount' },
-              { value: 'cost-asc', label: 'Lowest Amount' },
-            ]}
-            className="w-36"
-          />
+          <div className="flex items-center gap-2 w-full sm:w-auto">
+            <ShadcnSelect
+              value={catFilter}
+              onValueChange={setCatFilter}
+              options={[{ value: 'all', label: 'All Categories' }, ...ACCESSORY_CATEGORIES]}
+              className="flex-1 sm:w-36"
+            />
+            <ShadcnSelect
+              value={sortBy}
+              onValueChange={(v) => setSortBy(v as 'date-desc' | 'cost-desc' | 'cost-asc')}
+              options={[
+                { value: 'date-desc', label: 'Newest First' },
+                { value: 'cost-desc', label: 'Highest Amount' },
+                { value: 'cost-asc', label: 'Lowest Amount' },
+              ]}
+              className="flex-1 sm:w-32"
+            />
+            <div className="flex sm:hidden items-center gap-0.5 p-0.5 rounded-lg bg-surface-container-lowest border border-border shrink-0">
+              <button
+                type="button"
+                onClick={() => setViewMode('grid')}
+                aria-label="Grid view"
+                className={`p-1.5 rounded ${
+                  viewMode === 'grid' ? 'bg-primary-container text-on-primary' : 'text-outline'
+                }`}
+              >
+                <LayoutGrid className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('list')}
+                aria-label="List view"
+                className={`p-1.5 rounded ${
+                  viewMode === 'list' ? 'bg-primary-container text-on-primary' : 'text-outline'
+                }`}
+              >
+                <List className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
         </div>
 
-        <div className="flex items-center gap-1 p-1 rounded-xl bg-surface-container-lowest border border-border">
+        <div className="hidden sm:flex items-center gap-0.5 p-0.5 rounded-lg bg-surface-container-lowest border border-border shrink-0">
           <button
             type="button"
             onClick={() => setViewMode('grid')}
             aria-label="Grid view"
-            className={`p-1.5 rounded-lg ${
+            className={`p-1.5 rounded ${
               viewMode === 'grid' ? 'bg-primary-container text-on-primary' : 'text-outline'
             }`}
           >
@@ -208,7 +232,7 @@ export const AccessoriesPage: React.FC = () => {
             type="button"
             onClick={() => setViewMode('list')}
             aria-label="List view"
-            className={`p-1.5 rounded-lg ${
+            className={`p-1.5 rounded ${
               viewMode === 'list' ? 'bg-primary-container text-on-primary' : 'text-outline'
             }`}
           >
@@ -218,12 +242,12 @@ export const AccessoriesPage: React.FC = () => {
       </section>
 
       {filtered.length === 0 ? (
-        <div className="rounded-lg bg-card border border-border p-10 text-center text-outline">
+        <div className="rounded-lg bg-card border border-border p-8 text-center text-xs text-outline">
           No accessories or mods logged yet. Image uploads are optional—MotoTrack automatically
           displays a category illustration when no photo is attached.
         </div>
       ) : viewMode === 'grid' ? (
-        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch">
+        <section className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 items-stretch">
           {filtered.map((i) => (
             <article
               key={i.id}
@@ -240,9 +264,9 @@ export const AccessoriesPage: React.FC = () => {
                     imageUrl={i.imageUrl}
                     categoryOrTitle={`${i.category || ''} ${i.name}`}
                     alt={i.name}
-                    className="w-full h-40"
+                    className="w-full h-28 sm:h-36"
                   />
-                  <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5">
+                  <div className="absolute top-1.5 right-1.5 flex items-center gap-1">
                     <button
                       type="button"
                       onClick={(e) => {
@@ -250,9 +274,9 @@ export const AccessoriesPage: React.FC = () => {
                         openEditModal(i);
                       }}
                       aria-label={`Edit ${i.name}`}
-                      className="p-1.5 rounded-lg bg-surface-container-lowest/85 text-outline hover:text-primary"
+                      className="p-1.5 rounded-lg bg-surface-container-lowest/90 text-outline hover:text-primary shadow-sm"
                     >
-                      <Pencil className="w-4 h-4" />
+                      <Pencil className="w-3.5 h-3.5" />
                     </button>
                     <button
                       type="button"
@@ -264,30 +288,34 @@ export const AccessoriesPage: React.FC = () => {
                         });
                       }}
                       aria-label={`Delete ${i.name}`}
-                      className="p-1.5 rounded-lg bg-surface-container-lowest/85 text-outline hover:text-error"
+                      className="p-1.5 rounded-lg bg-surface-container-lowest/90 text-outline hover:text-error shadow-sm"
                     >
-                      <Trash2 className="w-4 h-4" />
+                      <Trash2 className="w-3.5 h-3.5" />
                     </button>
                   </div>
                 </div>
-                <div className="p-4 flex flex-col gap-1">
-                  <span className="font-label text-label-sm text-primary">
+                <div className="p-2.5 sm:p-3 flex flex-col gap-0.5">
+                  <span className="font-label text-[10px] sm:text-label-sm text-primary truncate">
                     {i.brand} · {i.warranty}
                   </span>
-                  <h2 className="font-headline text-title-md font-semibold text-on-surface">
+                  <h2 className="font-headline text-xs sm:text-title-md font-semibold text-on-surface line-clamp-2 leading-tight">
                     {i.name}
                   </h2>
-                  <p className="text-body-sm text-outline">
+                  <p className="text-[10px] sm:text-body-sm text-outline truncate">
                     {i.shop} · {i.date}
                   </p>
-                  {i.notes && <p className="text-xs text-on-surface-variant mt-1">{i.notes}</p>}
+                  {i.notes && (
+                    <p className="text-[10px] sm:text-xs text-on-surface-variant line-clamp-1 mt-0.5">
+                      {i.notes}
+                    </p>
+                  )}
                 </div>
               </div>
-              <footer className="px-4 py-2 border-t border-outline-variant/30 flex items-center justify-between">
-                <span className="font-mono text-mono-md text-on-surface tabular-nums">
+              <footer className="px-2.5 sm:px-3 py-1.5 border-t border-outline-variant/30 flex items-center justify-between gap-1">
+                <span className="font-mono text-xs sm:text-mono-md font-semibold text-on-surface tabular-nums">
                   {formatCurrency(i.cost, sym)}
                 </span>
-                <span className="px-2.5 py-0.5 rounded-full bg-surface-container-high text-secondary text-label-sm">
+                <span className="px-1.5 sm:px-2 py-0.5 rounded-full bg-surface-container-high text-secondary text-[10px] truncate max-w-[78px] sm:max-w-none">
                   {i.category || 'Gear'}
                 </span>
               </footer>

@@ -698,13 +698,137 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({ onOpenAddMaint
         </div>
       </section>
 
-      {/* Editable Service & Material History Table */}
-      <section className="rounded-xl bg-card border border-border overflow-x-auto">
+      {/* Editable Service & Material History */}
+      <section className="rounded-xl bg-card border border-border overflow-hidden">
         {logError && (
           <div className="px-3 py-2 text-xs text-error bg-error-container/25 border-b border-error/40">
             {logError}
           </div>
         )}
+
+        {/* Mobile Compact Card List */}
+        <div className="sm:hidden divide-y divide-outline-variant/30">
+          {vehicleMaintenanceLogs.length === 0 ? (
+            <p className="py-5 text-center text-xs text-outline">No service logs yet.</p>
+          ) : (
+            vehicleMaintenanceLogs.map((r) => {
+              const isEditing = editingLogId === r.id;
+              const rowMaterialTotal =
+                (r.oilCost || 0) + r.partsCost + (r.otherMaterialCost || 0);
+              if (isEditing) {
+                return (
+                  <div key={r.id} className="p-3 bg-surface-container-lowest/70 flex flex-col gap-2">
+                    <input
+                      type="text"
+                      value={logDraft.serviceType}
+                      onChange={(e) => setLogDraft((p) => ({ ...p, serviceType: e.target.value }))}
+                      placeholder="Service / material"
+                      className="w-full rounded-lg bg-surface-container border border-input px-2.5 py-1.5 text-xs"
+                    />
+                    <div className="grid grid-cols-2 gap-2">
+                      <input
+                        type="date"
+                        value={logDraft.date}
+                        onChange={(e) => setLogDraft((p) => ({ ...p, date: e.target.value }))}
+                        className="rounded-lg bg-surface-container border border-input px-2 py-1.5 font-mono text-xs"
+                      />
+                      <input
+                        type="number"
+                        min="0"
+                        value={logDraft.odometer}
+                        onChange={(e) => setLogDraft((p) => ({ ...p, odometer: e.target.value }))}
+                        placeholder="Odometer"
+                        className="rounded-lg bg-surface-container border border-input px-2 py-1.5 font-mono text-xs"
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <input
+                        type="text"
+                        value={logDraft.serviceCenter}
+                        onChange={(e) => setLogDraft((p) => ({ ...p, serviceCenter: e.target.value }))}
+                        placeholder="Service center"
+                        className="rounded-lg bg-surface-container border border-input px-2 py-1.5 text-xs"
+                      />
+                      <input
+                        type="number"
+                        min="0"
+                        value={logDraft.partsCost}
+                        onChange={(e) => setLogDraft((p) => ({ ...p, partsCost: e.target.value }))}
+                        placeholder="Cost"
+                        className="rounded-lg bg-surface-container border border-input px-2 py-1.5 font-mono text-xs"
+                      />
+                    </div>
+                    <div className="flex justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setEditingLogId(null)}
+                        className="px-3 py-1 rounded-lg bg-surface-container-high text-xs text-on-surface"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => saveLogEdit(r.id)}
+                        className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-primary-container text-on-primary text-xs font-semibold"
+                      >
+                        <Check className="w-3.5 h-3.5" />
+                        Save
+                      </button>
+                    </div>
+                  </div>
+                );
+              }
+              return (
+                <div key={r.id} className="p-2.5 flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-on-surface truncate">{r.serviceType}</p>
+                    <p className="text-[11px] text-on-surface-variant font-mono truncate">
+                      {r.date} · {r.odometer.toLocaleString()} {distUnit} · {r.serviceCenter}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <span className="font-mono text-xs font-semibold text-on-surface tabular-nums mr-1">
+                      {formatCurrency(rowMaterialTotal, sym)}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => startEditLog(r)}
+                      aria-label="Edit service record"
+                      className="p-1.5 rounded-lg text-outline hover:text-primary hover:bg-primary/10"
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setHistoryFilter({
+                          open: true,
+                          recordId: r.id,
+                          title: `History · ${r.serviceType}`,
+                        })
+                      }
+                      aria-label="View record history"
+                      className="p-1.5 rounded-lg text-outline hover:text-secondary hover:bg-secondary/10"
+                    >
+                      <History className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteLog(r)}
+                      aria-label="Delete service record"
+                      className="p-1.5 rounded-lg text-outline hover:text-error hover:bg-error-container/20"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {/* Desktop Table */}
+        <div className="hidden sm:block overflow-x-auto">
         <table className="w-full text-left border-collapse min-w-[580px]">
           <thead>
             <tr className="border-b border-border text-label-sm text-outline">
@@ -846,6 +970,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({ onOpenAddMaint
             )}
           </tbody>
         </table>
+        </div>
       </section>
 
       {/* Compact Import Manuals Section */}

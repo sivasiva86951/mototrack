@@ -7,7 +7,7 @@ import {
   signOut,
   type User as FirebaseAuthUser,
 } from 'firebase/auth';
-import { doc, getDoc, getFirestore, setDoc } from 'firebase/firestore';
+import { doc, getDoc, getFirestore, onSnapshot, setDoc } from 'firebase/firestore';
 import {
   deleteObject,
   getDownloadURL,
@@ -371,6 +371,30 @@ export async function restoreDatabaseWithMetaFromFirebaseStorage(
     if (code === 'storage/object-not-found') return null;
     throw err;
   }
+}
+
+export async function subscribeToCloudDatabase(
+  config: FirebaseConfig,
+  uid: string,
+  onData: (payload: { exportedAt: string; database: UserDatabase }) => void
+): Promise<() => void> {
+  const app = await getOrInitFirebaseApp(config);
+  const firestore = getFirestore(app);
+  const refDoc = doc(firestore, 'users', uid, 'mototrack', 'database');
+  return onSnapshot(
+    refDoc,
+    (snap) => {
+      if (!snap.exists()) return;
+      const data = snap.data() as { exportedAt?: string; database?: UserDatabase };
+      if (data?.database && Array.isArray(data.database.vehicles)) {
+        onData({
+          exportedAt: data.exportedAt || new Date(0).toISOString(),
+          database: data.database,
+        });
+      }
+    },
+    () => undefined
+  );
 }
 
 export async function restoreDatabaseFromFirebaseStorage(
