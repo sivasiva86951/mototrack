@@ -279,15 +279,23 @@ export function computeVehicleMetrics(
       ? fuelFromExpenses + evFromExpenses
       : fuelStats.totalSpent;
 
+  const energySpentRounded = Math.round(energySpent);
+  const maintTotalRounded = Math.round(maintTotal);
+  const accTotalRounded = Math.round(accTotal);
+  const insuranceTotalRounded = Math.round(insuranceTotal);
+  const rtoTotalRounded = Math.round(rtoTotal);
+  const parkingTollTotalRounded = Math.round(parkingTollTotal);
+  const otherOpsCombined = Math.round(
+    insuranceTotal + rtoTotal + parkingTollTotal + otherOpsTotal
+  );
+  const emiInterestRounded = Math.round(emiInterestPaid);
+
   const operatingCost =
-    energySpent +
-    maintTotal +
-    accTotal +
-    insuranceTotal +
-    rtoTotal +
-    parkingTollTotal +
-    otherOpsTotal +
-    emiInterestPaid;
+    energySpentRounded +
+    maintTotalRounded +
+    accTotalRounded +
+    otherOpsCombined +
+    emiInterestRounded;
 
   const totalOwnershipCost = (vehicle.purchasePrice || 0) + operatingCost;
 
@@ -342,13 +350,13 @@ export function computeVehicleMetrics(
 
   return {
     fuelStats,
-    energySpent,
-    maintTotal,
-    accTotal,
-    insuranceTotal,
-    rtoTotal,
-    parkingTollTotal,
-    otherOpsTotal: insuranceTotal + rtoTotal + parkingTollTotal + otherOpsTotal,
+    energySpent: energySpentRounded,
+    maintTotal: maintTotalRounded,
+    accTotal: accTotalRounded,
+    insuranceTotal: insuranceTotalRounded,
+    rtoTotal: rtoTotalRounded,
+    parkingTollTotal: parkingTollTotalRounded,
+    otherOpsTotal: otherOpsCombined,
     operatingCost,
     totalOwnershipCost,
     distanceTravelled,

@@ -108,7 +108,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
   const categoryBreakdown = useMemo(() => {
     const cats = [
       { label: 'Accessories', val: metrics.accTotal, color: 'var(--rl-secondary)' },
-      { label: isEV ? 'Charging' : 'Fuel', val: metrics.fuelStats.totalSpent, color: 'var(--rl-primary-container)' },
+      { label: isEV ? 'Charging' : 'Fuel', val: metrics.energySpent, color: 'var(--rl-primary-container)' },
       { label: 'Maintenance', val: metrics.maintTotal, color: 'var(--rl-primary)' },
       { label: 'Other Expenses', val: metrics.otherOpsTotal, color: 'var(--rl-tertiary)' },
     ].filter((c) => c.val > 0);
@@ -267,7 +267,15 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
               {formatCurrency(metrics.operatingCost, sym)}
             </h3>
             <p className="text-body-sm text-on-surface-variant mt-1">
-              {metrics.totalTransactions} txns · Fuel {formatCurrency(metrics.fuelStats.totalSpent, sym)} · Acc {formatCurrency(metrics.accTotal, sym)}
+              {[
+                `${metrics.totalTransactions} txns`,
+                metrics.energySpent > 0 ? `Fuel ${formatCurrency(metrics.energySpent, sym)}` : null,
+                metrics.accTotal > 0 ? `Acc ${formatCurrency(metrics.accTotal, sym)}` : null,
+                metrics.maintTotal > 0 ? `Maint ${formatCurrency(metrics.maintTotal, sym)}` : null,
+                metrics.otherOpsTotal > 0 ? `Other ${formatCurrency(metrics.otherOpsTotal, sym)}` : null,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
             </p>
           </div>
         </article>
@@ -283,7 +291,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
           </header>
           <div>
             <h3 className="font-headline text-headline-lg font-bold text-on-surface tabular-nums">
-              {formatCurrency(metrics.fuelStats.totalSpent, sym)}
+              {formatCurrency(metrics.energySpent, sym)}
             </h3>
             <p className="text-body-sm text-secondary tabular-nums mt-1">
               {metrics.fuelStats.totalQuantity > 0
