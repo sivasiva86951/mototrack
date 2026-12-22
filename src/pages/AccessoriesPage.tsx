@@ -48,6 +48,11 @@ export const AccessoriesPage: React.FC = () => {
 
   const sym = currentUser.currencySymbol;
   const totalAcc = vehicleAccessories.reduce((s, a) => s + a.cost, 0);
+  const currentMonthStr = new Date().toISOString().slice(0, 7);
+  const monthAccTotal = vehicleAccessories
+    .filter((a) => a.date.startsWith(currentMonthStr))
+    .reduce((s, a) => s + a.cost, 0);
+  const avgAccCost = vehicleAccessories.length > 0 ? totalAcc / vehicleAccessories.length : 0;
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -161,6 +166,33 @@ export const AccessoriesPage: React.FC = () => {
           Add Accessory
         </button>
       </div>
+
+      {/* Compact Spend Summary Row */}
+      <section className="grid grid-cols-3 gap-2 sm:gap-3">
+        <article className="rounded-lg bg-card border border-border p-2.5 sm:p-3">
+          <p className="font-label text-[10px] sm:text-label-sm text-on-surface-variant truncate">Total Spent</p>
+          <h3 className="font-headline text-sm sm:text-headline-md font-bold text-primary tabular-nums mt-0.5">
+            {formatCurrency(totalAcc, sym)}
+          </h3>
+          <p className="text-[10px] sm:text-body-sm text-outline truncate">
+            {vehicleAccessories.length} items logged
+          </p>
+        </article>
+        <article className="rounded-lg bg-card border border-border p-2.5 sm:p-3">
+          <p className="font-label text-[10px] sm:text-label-sm text-on-surface-variant truncate">This Month</p>
+          <h3 className="font-headline text-sm sm:text-headline-md font-bold text-on-surface tabular-nums mt-0.5">
+            {formatCurrency(monthAccTotal, sym)}
+          </h3>
+          <p className="text-[10px] sm:text-body-sm text-outline truncate">{currentMonthStr}</p>
+        </article>
+        <article className="rounded-lg bg-card border border-border p-2.5 sm:p-3">
+          <p className="font-label text-[10px] sm:text-label-sm text-on-surface-variant truncate">Avg per Item</p>
+          <h3 className="font-headline text-sm sm:text-headline-md font-bold text-secondary tabular-nums mt-0.5">
+            {formatCurrency(avgAccCost, sym)}
+          </h3>
+          <p className="text-[10px] sm:text-body-sm text-outline truncate">All gear &amp; mods</p>
+        </article>
+      </section>
 
       {/* Filter, Search & View Mode Bar */}
       <section className="rounded-lg bg-card border border-border p-2.5 sm:p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">

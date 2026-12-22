@@ -267,7 +267,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
               {formatCurrency(metrics.operatingCost, sym)}
             </h3>
             <p className="text-body-sm text-on-surface-variant mt-1">
-              {metrics.totalTransactions} total transactions
+              {metrics.totalTransactions} txns · Fuel {formatCurrency(metrics.fuelStats.totalSpent, sym)} · Acc {formatCurrency(metrics.accTotal, sym)}
             </p>
           </div>
         </article>
@@ -322,7 +322,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
               {formatCurrency(metrics.accTotal + metrics.otherOpsTotal, sym)}
             </h3>
             <p className="text-body-sm text-on-surface-variant mt-1">
-              {vehicleAccessories.length} gear &amp; protection items
+              Acc {formatCurrency(metrics.accTotal, sym)} · Other {formatCurrency(metrics.otherOpsTotal, sym)}
             </p>
           </div>
         </article>
@@ -423,12 +423,19 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                 style={{ width: `${metrics.serviceProgressPct}%` }}
               />
             </div>
-            {metrics.nextPendingService?.remainingDaysToMin !== null &&
-              metrics.nextPendingService?.remainingDaysToMin !== undefined && (
-                <p className="text-body-sm text-outline">
-                  {metrics.nextPendingService.remainingDaysToMin} days to window
-                </p>
+            <div className="flex items-center justify-between gap-2 text-body-sm text-outline">
+              {metrics.nextPendingService?.remainingDaysToMin !== null &&
+              metrics.nextPendingService?.remainingDaysToMin !== undefined ? (
+                <span>{metrics.nextPendingService.remainingDaysToMin} days to window</span>
+              ) : (
+                <span>Labour: {formatCurrency(0, sym)}</span>
               )}
+              {metrics.nextPendingService?.item.cost ? (
+                <span className="font-mono text-on-surface tabular-nums">
+                  Est. {formatCurrency(metrics.nextPendingService.item.cost, sym)}
+                </span>
+              ) : null}
+            </div>
           </div>
         </article>
       </section>
@@ -532,11 +539,15 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                   </div>
                 ) : (
                   monthlyData.map((d, idx) => {
-                    const fH = d.fuel > 0 ? Math.max(10, Math.round((d.fuel / maxBar) * 145)) : 0;
-                    const sH = d.service > 0 ? Math.max(8, Math.round((d.service / maxBar) * 145)) : 0;
+                    const totalMonth = d.fuel + d.service;
+                    const fH = d.fuel > 0 ? Math.max(10, Math.round((d.fuel / maxBar) * 130)) : 0;
+                    const sH = d.service > 0 ? Math.max(8, Math.round((d.service / maxBar) * 130)) : 0;
                     return (
-                      <div key={idx} className="flex-1 flex flex-col items-center gap-2 group">
-                        <div className="w-full max-w-10 flex flex-col justify-end items-center gap-1 h-40">
+                      <div key={idx} className="flex-1 flex flex-col items-center gap-1 group">
+                        <span className="font-mono text-[10px] text-on-surface-variant tabular-nums">
+                          {formatCurrency(totalMonth, sym)}
+                        </span>
+                        <div className="w-full max-w-10 flex flex-col justify-end items-center gap-1 h-36">
                           {sH > 0 && (
                             <motion.div
                               initial={{ height: 0 }}
@@ -593,15 +604,18 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                       </div>
                     </div>
                   </div>
-                  <div className="flex flex-col gap-2.5">
+                  <div className="flex flex-col gap-2">
                     {categoryBreakdown.cats.map((c) => (
                       <div key={c.label} className="flex items-center justify-between gap-2 text-body-sm">
-                        <span className="flex items-center gap-2 text-on-surface-variant">
+                        <span className="flex items-center gap-2 text-on-surface-variant min-w-0 truncate">
                           <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: c.color }} />
                           {c.label}
                         </span>
-                        <span className="font-mono text-mono-sm text-on-surface tabular-nums">
-                          {Math.round((c.val / categoryBreakdown.total) * 100)}%
+                        <span className="font-mono text-mono-sm text-on-surface tabular-nums whitespace-nowrap">
+                          {formatCurrency(c.val, sym)}{' '}
+                          <span className="text-outline">
+                            ({Math.round((c.val / categoryBreakdown.total) * 100)}%)
+                          </span>
                         </span>
                       </div>
                     ))}

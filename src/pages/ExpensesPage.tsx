@@ -98,6 +98,8 @@ export const ExpensesPage: React.FC<ExpensesPageProps> = ({ globalSearch, onOpen
     return list;
   }, [vehicleExpenses, catFilter, sortBy, localSearch, globalSearch, fromDate, toDate]);
 
+  const filteredTotal = useMemo(() => filtered.reduce((s, r) => s + r.amount, 0), [filtered]);
+
   const handleExportCsv = () => {
     downloadCSV(
       `MotoTrack_${activeVehicle.model.replace(/\s+/g, '_')}_Expenses.csv`,
@@ -136,27 +138,34 @@ export const ExpensesPage: React.FC<ExpensesPageProps> = ({ globalSearch, onOpen
       </div>
 
       {/* Summary Row */}
-      <section className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-        <article className="rounded-lg bg-card border border-border p-4">
-          <p className="font-label text-label-sm text-on-surface-variant">Operating &amp; Upgrades</p>
-          <h3 className="font-headline text-headline-md font-bold text-on-surface tabular-nums mt-1">
+      <section className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
+        <article className="rounded-lg bg-card border border-border p-2.5 sm:p-3">
+          <p className="font-label text-[10px] sm:text-label-sm text-on-surface-variant truncate">Total Spent (All)</p>
+          <h3 className="font-headline text-sm sm:text-headline-md font-bold text-on-surface tabular-nums mt-0.5">
             {formatCurrency(metrics.operatingCost, sym)}
           </h3>
-          <p className="text-body-sm text-outline mt-0.5">Excludes purchase &amp; loan principal</p>
+          <p className="text-[10px] sm:text-body-sm text-outline truncate">Excludes purchase &amp; EMI</p>
         </article>
-        <article className="rounded-lg bg-card border border-border p-4">
-          <p className="font-label text-label-sm text-on-surface-variant">This Month ({currentMonthStr})</p>
-          <h3 className="font-headline text-headline-md font-bold text-primary tabular-nums mt-1">
+        <article className="rounded-lg bg-card border border-border p-2.5 sm:p-3">
+          <p className="font-label text-[10px] sm:text-label-sm text-on-surface-variant truncate">Filtered Spend</p>
+          <h3 className="font-headline text-sm sm:text-headline-md font-bold text-primary tabular-nums mt-0.5">
+            {formatCurrency(filteredTotal, sym)}
+          </h3>
+          <p className="text-[10px] sm:text-body-sm text-outline truncate">{filtered.length} matching records</p>
+        </article>
+        <article className="rounded-lg bg-card border border-border p-2.5 sm:p-3">
+          <p className="font-label text-[10px] sm:text-label-sm text-on-surface-variant truncate">This Month</p>
+          <h3 className="font-headline text-sm sm:text-headline-md font-bold text-primary tabular-nums mt-0.5">
             {formatCurrency(currentMonthTotal, sym)}
           </h3>
-          <p className="text-body-sm text-outline mt-0.5">Current month logged expenses</p>
+          <p className="text-[10px] sm:text-body-sm text-outline truncate">{currentMonthStr}</p>
         </article>
-        <article className="rounded-lg bg-card border border-border p-4">
-          <p className="font-label text-label-sm text-on-surface-variant">Loan EMI Paid Separately</p>
-          <h3 className="font-headline text-headline-md font-bold text-secondary tabular-nums mt-1">
+        <article className="rounded-lg bg-card border border-border p-2.5 sm:p-3">
+          <p className="font-label text-[10px] sm:text-label-sm text-on-surface-variant truncate">Loan EMI Paid</p>
+          <h3 className="font-headline text-sm sm:text-headline-md font-bold text-secondary tabular-nums mt-0.5">
             {formatCurrency(metrics.emiPaidTotal, sym)}
           </h3>
-          <p className="text-body-sm text-outline mt-0.5">Tracked without double-counting</p>
+          <p className="text-[10px] sm:text-body-sm text-outline truncate">Tracked separately</p>
         </article>
       </section>
 

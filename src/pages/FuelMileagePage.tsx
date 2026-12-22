@@ -37,6 +37,10 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
   );
 
   const lastRefill = stats.rows[0];
+  const currentMonthStr = new Date().toISOString().slice(0, 7);
+  const monthSpent = stats.rows
+    .filter((r) => r.date.startsWith(currentMonthStr))
+    .reduce((s, r) => s + r.totalCost, 0);
   const costPerKm =
     stats.avgEfficiency !== null && stats.avgEfficiency > 0 && stats.avgPricePerUnit !== null
       ? stats.avgPricePerUnit / stats.avgEfficiency
@@ -63,59 +67,78 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
         </button>
       </div>
 
-      {/* 5 KPI Cards */}
-      <section className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
-        <article className="rounded-lg bg-card border border-border p-4">
-          <span className="font-label text-label-sm text-on-surface-variant">
+      {/* 6 KPI Cards */}
+      <section className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3">
+        <article className="rounded-lg bg-card border border-border p-2.5 sm:p-3">
+          <span className="font-label text-[10px] sm:text-label-sm text-on-surface-variant block truncate">
+            {isEV ? 'Total Charging Spent' : 'Total Fuel Spent'}
+          </span>
+          <h3 className="font-headline text-sm sm:text-headline-md font-bold text-primary tabular-nums mt-0.5">
+            {formatCurrency(stats.totalSpent, sym)}
+          </h3>
+          <p className="text-[10px] sm:text-body-sm text-outline mt-0.5 truncate">
+            {stats.totalQuantity.toFixed(1)} {qtyUnit} · {formatCurrency(monthSpent, sym)} this mo
+          </p>
+        </article>
+        <article className="rounded-lg bg-card border border-border p-2.5 sm:p-3">
+          <span className="font-label text-[10px] sm:text-label-sm text-on-surface-variant block truncate">
             {isEV ? 'Avg Efficiency' : 'Average Mileage'}
           </span>
-          <h3 className="font-headline text-headline-md font-bold text-primary tabular-nums mt-1">
+          <h3 className="font-headline text-sm sm:text-headline-md font-bold text-primary tabular-nums mt-0.5">
             {stats.avgEfficiency !== null ? `${stats.avgEfficiency.toFixed(1)} ${effUnit}` : `0 ${effUnit}`}
           </h3>
-          <p className="text-body-sm text-outline mt-0.5">
+          <p className="text-[10px] sm:text-body-sm text-outline mt-0.5 truncate">
             {stats.avgEfficiency !== null
               ? stats.isEstimated
-                ? 'Estimated (partial refills)'
+                ? 'Estimated (partial)'
                 : 'Full-cycle average'
-              : 'No measured cycles yet'}
+              : 'No measured cycles'}
           </p>
         </article>
-        <article className="rounded-lg bg-card border border-border p-4">
-          <span className="font-label text-label-sm text-on-surface-variant">Best Recorded</span>
-          <h3 className="font-headline text-headline-md font-bold text-success tabular-nums mt-1">
+        <article className="rounded-lg bg-card border border-border p-2.5 sm:p-3">
+          <span className="font-label text-[10px] sm:text-label-sm text-on-surface-variant block truncate">
+            Best Recorded
+          </span>
+          <h3 className="font-headline text-sm sm:text-headline-md font-bold text-success tabular-nums mt-0.5">
             {stats.bestEfficiency !== null ? `${stats.bestEfficiency.toFixed(1)} ${effUnit}` : `0 ${effUnit}`}
           </h3>
-          <p className="text-body-sm text-outline mt-0.5">
-            {stats.bestEfficiency !== null ? 'Peak efficiency' : 'No measured cycles yet'}
+          <p className="text-[10px] sm:text-body-sm text-outline mt-0.5 truncate">
+            {stats.bestEfficiency !== null ? 'Peak efficiency' : 'No measured cycles'}
           </p>
         </article>
-        <article className="rounded-lg bg-card border border-border p-4">
-          <span className="font-label text-label-sm text-on-surface-variant">Lowest Recorded</span>
-          <h3 className="font-headline text-headline-md font-bold text-warning tabular-nums mt-1">
+        <article className="rounded-lg bg-card border border-border p-2.5 sm:p-3">
+          <span className="font-label text-[10px] sm:text-label-sm text-on-surface-variant block truncate">
+            Lowest Recorded
+          </span>
+          <h3 className="font-headline text-sm sm:text-headline-md font-bold text-warning tabular-nums mt-0.5">
             {stats.lowestEfficiency !== null ? `${stats.lowestEfficiency.toFixed(1)} ${effUnit}` : `0 ${effUnit}`}
           </h3>
-          <p className="text-body-sm text-outline mt-0.5">
-            {stats.lowestEfficiency !== null ? 'Heavy traffic / load' : 'No measured cycles yet'}
+          <p className="text-[10px] sm:text-body-sm text-outline mt-0.5 truncate">
+            {stats.lowestEfficiency !== null ? 'Heavy traffic / load' : 'No measured cycles'}
           </p>
         </article>
-        <article className="rounded-lg bg-card border border-border p-4">
-          <span className="font-label text-label-sm text-on-surface-variant">Energy Cost / {distUnit}</span>
-          <h3 className="font-headline text-headline-md font-bold text-on-surface tabular-nums mt-1">
+        <article className="rounded-lg bg-card border border-border p-2.5 sm:p-3">
+          <span className="font-label text-[10px] sm:text-label-sm text-on-surface-variant block truncate">
+            Cost / {distUnit}
+          </span>
+          <h3 className="font-headline text-sm sm:text-headline-md font-bold text-on-surface tabular-nums mt-0.5">
             {costPerKm !== null ? `${sym}${costPerKm.toFixed(2)}/${distUnit}` : `${sym}0/${distUnit}`}
           </h3>
-          <p className="text-body-sm text-outline mt-0.5">
+          <p className="text-[10px] sm:text-body-sm text-outline mt-0.5 truncate">
             {stats.avgPricePerUnit !== null ? `Avg ${sym}${stats.avgPricePerUnit.toFixed(2)}/${qtyUnit}` : `${sym}0/${qtyUnit}`}
           </p>
         </article>
-        <article className="rounded-lg bg-card border border-border p-4 col-span-2 sm:col-span-1">
-          <span className="font-label text-label-sm text-on-surface-variant">Last Session</span>
-          <h3 className="font-headline text-headline-md font-bold text-on-surface tabular-nums mt-1">
+        <article className="rounded-lg bg-card border border-border p-2.5 sm:p-3">
+          <span className="font-label text-[10px] sm:text-label-sm text-on-surface-variant block truncate">
+            Last Session
+          </span>
+          <h3 className="font-headline text-sm sm:text-headline-md font-bold text-on-surface tabular-nums mt-0.5">
             {lastRefill
-              ? `${lastRefill.quantity.toFixed(1)} ${qtyUnit} · ${formatCurrency(lastRefill.totalCost, sym)}`
-              : `0 ${qtyUnit}`}
+              ? formatCurrency(lastRefill.totalCost, sym)
+              : `${sym}0`}
           </h3>
-          <p className="text-body-sm text-outline mt-0.5">
-            {lastRefill ? `${lastRefill.date} · ${lastRefill.station}` : 'Log your first refill'}
+          <p className="text-[10px] sm:text-body-sm text-outline mt-0.5 truncate">
+            {lastRefill ? `${lastRefill.quantity.toFixed(1)} ${qtyUnit} · ${lastRefill.date}` : 'Log first refill'}
           </p>
         </article>
       </section>
