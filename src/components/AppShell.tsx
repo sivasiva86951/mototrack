@@ -154,7 +154,7 @@ export const AppShell: React.FC<AppShellProps> = ({
       {/* Collapsible Desktop Sidebar */}
       <aside
         className={`hidden lg:flex flex-col justify-between h-full overflow-y-auto shrink-0 bg-surface-container-low/95 backdrop-blur-md border-r border-outline-variant/40 transition-all duration-200 z-30 ${
-          collapsed ? 'w-20' : 'w-64'
+          collapsed ? 'w-16' : 'w-56'
         }`}
       >
         <div className={`flex flex-col gap-3 ${collapsed ? 'p-2' : 'p-3'}`}>
@@ -219,32 +219,42 @@ export const AppShell: React.FC<AppShellProps> = ({
         </div>
 
         {/* Active Vehicle Switcher at Bottom of Sidebar */}
-        <div className={`${collapsed ? 'p-3' : 'p-4'} border-t border-outline-variant/40 relative`}>
+        <div className={`${collapsed ? 'p-2' : 'p-2.5'} border-t border-outline-variant/40 relative flex flex-col gap-1.5`}>
           <button
             type="button"
             onClick={() => setVehicleMenuOpen((o) => !o)}
             title={collapsed ? `${activeVehicle.brand} ${activeVehicle.model}` : undefined}
-            className={`w-full rounded-xl bg-surface-container ${
-              collapsed ? 'p-2 justify-center' : 'p-3 justify-between gap-2'
+            className={`w-full rounded-lg bg-surface-container ${
+              collapsed ? 'p-1.5 justify-center' : 'p-2 justify-between gap-2'
             } flex items-center border border-outline-variant/30 hover:border-primary/40 transition-colors text-left`}
           >
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-8 h-8 rounded-lg bg-surface-container-high flex items-center justify-center text-primary shrink-0">
-                <KeyRound className="w-4 h-4" />
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="w-7 h-7 rounded-md bg-surface-container-high flex items-center justify-center text-primary shrink-0">
+                <KeyRound className="w-3.5 h-3.5" />
               </div>
               {!collapsed && (
                 <div className="flex flex-col min-w-0">
-                  <span className="text-label-sm text-on-surface font-medium truncate">
+                  <span className="text-xs text-on-surface font-medium truncate leading-tight">
                     {activeVehicle.model}
                   </span>
-                  <span className="font-mono text-mono-sm text-outline truncate">
+                  <span className="font-mono text-[10px] text-outline truncate">
                     {activeVehicle.year} · {activeVehicle.fuelType}
                   </span>
                 </div>
               )}
             </div>
-            {!collapsed && <ChevronDown className="w-4 h-4 text-outline shrink-0" />}
+            {!collapsed && <ChevronDown className="w-3.5 h-3.5 text-outline shrink-0" />}
           </button>
+          {!collapsed && (
+            <button
+              type="button"
+              onClick={() => logout()}
+              className="w-full px-2 py-1.5 rounded-lg text-[11px] text-outline hover:text-error hover:bg-error-container/20 flex items-center gap-2 transition-colors"
+            >
+              <LogOut className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">Sign out ({currentUser.name})</span>
+            </button>
+          )}
 
           <AnimatePresence>
             {vehicleMenuOpen && (

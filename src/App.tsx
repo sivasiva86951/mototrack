@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
+import { Toaster } from 'sonner';
 import { AppShell } from './components/AppShell';
 import { AuthScreen } from './components/AuthScreen';
 import { InitialExpenseSetup } from './components/InitialExpenseSetup';
@@ -123,7 +124,7 @@ const MotoTrackAppInner: React.FC = () => {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
-            className="flex flex-col gap-6"
+            className="flex flex-col gap-3 sm:gap-3.5"
           >
             {activePage === 'dashboard' && (
               <DashboardPage
@@ -170,6 +171,7 @@ export function App() {
     <MotionConfig reducedMotion="user">
       <MotoTrackProvider>
         <MotoTrackAppInner />
+        <Toaster position="top-right" richColors closeButton />
       </MotoTrackProvider>
     </MotionConfig>
   );

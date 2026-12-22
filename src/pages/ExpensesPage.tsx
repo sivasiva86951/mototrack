@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { toast } from 'sonner';
 import { Download, FileDown, History, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { ConfirmDialog } from '../components/ui/confirm-dialog';
 import { ShadcnSelect } from '../components/ui/select';
@@ -121,6 +122,7 @@ export const ExpensesPage: React.FC<ExpensesPageProps> = ({ globalSearch, onOpen
       ['Title', 'Category', 'Date', `Odometer (${distUnit})`, 'Payment', `Amount (${currentUser.currencyCode})`],
       filtered.map((r) => [r.title, r.category, r.date, r.odometer ?? '', r.paymentMethod, r.amount])
     );
+    toast.success(`Exported ${filtered.length} expenses to CSV`);
   };
 
   const handleExportPdf = () => {
@@ -132,6 +134,7 @@ export const ExpensesPage: React.FC<ExpensesPageProps> = ({ globalSearch, onOpen
       filterLabel: catFilter === 'all' ? 'All Categories' : catFilter,
       dateRangeLabel: fromDate || toDate ? `${fromDate || 'Start'} to ${toDate || 'Now'}` : 'All Dates',
     });
+    toast.success('Expense PDF report downloaded');
   };
 
   return (

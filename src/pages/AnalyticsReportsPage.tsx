@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { toast } from 'sonner';
 import { FileDown, FileSpreadsheet, FileText, Fuel, Shield, Wrench } from 'lucide-react';
 import { useActiveVehicle } from '../store/MotoTrackContext';
 import { computeVehicleMetrics, downloadCSV, formatCurrency } from '../utils/calculations';
@@ -100,6 +101,7 @@ export const AnalyticsReportsPage: React.FC = () => {
       filterLabel: 'All Categories',
       dateRangeLabel: 'All Dates',
     });
+    toast.success('Category & Date-wise PDF downloaded');
   };
 
   const reports = [

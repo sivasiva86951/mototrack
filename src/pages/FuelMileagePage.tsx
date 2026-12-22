@@ -1,4 +1,13 @@
 import React, { useMemo, useState } from 'react';
+import {
+  Area,
+  AreaChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
 import { Check, History, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { AuditHistoryModal } from '../components/AuditHistoryModal';
 import { ConfirmDialog } from '../components/ui/confirm-dialog';
@@ -45,6 +54,20 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
     stats.avgEfficiency !== null && stats.avgEfficiency > 0 && stats.avgPricePerUnit !== null
       ? stats.avgPricePerUnit / stats.avgEfficiency
       : null;
+
+  const trendData = useMemo(
+    () =>
+      [...stats.rows]
+        .reverse()
+        .slice(-12)
+        .map((r) => ({
+          date: r.date.slice(5),
+          spent: Math.round(r.totalCost),
+          qty: Number(r.quantity.toFixed(1)),
+          efficiency: r.computedEfficiency ?? 0,
+        })),
+    [stats.rows]
+  );
 
   return (
     <>
@@ -142,6 +165,56 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
           </p>
         </article>
       </section>
+
+      {/* Fuel Spend Trend Chart (Recharts) */}
+      {trendData.length >= 2 && (
+        <section className="rounded-xl bg-card border border-border p-3 flex flex-col gap-2">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-semibold text-on-surface">
+                {isEV ? 'Charging Spend Trend' : 'Fuel Spend Trend'}
+              </h2>
+              <p className="text-[11px] text-muted-foreground">
+                Recent {trendData.length} sessions ({sym})
+              </p>
+            </div>
+            <span className="font-mono text-xs font-semibold text-primary tabular-nums">
+              {formatCurrency(stats.totalSpent, sym)}
+            </span>
+          </div>
+          <div className="w-full h-40 min-w-0">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={trendData} margin={{ top: 6, right: 8, left: -14, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="fuelSpendGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#ff5a1f" stopOpacity={0.35} />
+                    <stop offset="95%" stopColor="#ff5a1f" stopOpacity={0.0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.15)" vertical={false} />
+                <XAxis dataKey="date" tick={{ fill: '#94a3b8', fontSize: 10 }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fill: '#94a3b8', fontSize: 10 }} axisLine={false} tickLine={false} />
+                <Tooltip
+                  formatter={(val) => [formatCurrency(Number(val ?? 0), sym), isEV ? 'Charging' : 'Fuel']}
+                  contentStyle={{
+                    backgroundColor: '#151922',
+                    borderColor: 'rgba(148,163,184,0.25)',
+                    borderRadius: 8,
+                    fontSize: 12,
+                  }}
+                />
+                <Area
+                  type="monotone"
+                  dataKey="spent"
+                  stroke="#ff5a1f"
+                  strokeWidth={2}
+                  fill="url(#fuelSpendGrad)"
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </section>
+      )}
 
       {/* Mobile Card View (< sm) */}
       <section className="sm:hidden flex flex-col gap-2">

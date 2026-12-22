@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from 'react';
+import { toast } from 'sonner';
 import { Bike, Camera, Car, Check, FileBadge, Leaf, Pencil, Plus, ShieldCheck, Trash2, X, Zap } from 'lucide-react';
 import { ConfirmDialog } from '../components/ui/confirm-dialog';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
 import { useActiveVehicle } from '../store/MotoTrackContext';
 import type { PageId } from '../types';
 import { computeVehicleMetrics, formatCurrency } from '../utils/calculations';
@@ -84,6 +86,7 @@ export const MyBikePage: React.FC<MyBikePageProps> = ({ onNavigate, onOpenAddVeh
     if (!file || !file.type.startsWith('image/')) return;
     const compressed = await compressImageFile(file);
     updateVehicle(activeVehicle.id, { imageUrl: compressed });
+    toast.success('Vehicle photo updated');
   };
 
   return (
@@ -271,9 +274,15 @@ export const MyBikePage: React.FC<MyBikePageProps> = ({ onNavigate, onOpenAddVeh
         </div>
       </section>
 
-      {/* Financing & Compliance */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
-        <article className="lg:col-span-7 rounded-lg bg-card border border-border p-3.5 flex flex-col justify-between gap-2.5">
+      {/* Tabbed Vehicle Details (Financing & Compliance) */}
+      <Tabs defaultValue="financing" className="w-full flex flex-col gap-2.5">
+        <TabsList className="w-full sm:w-auto self-start">
+          <TabsTrigger value="financing">Financing &amp; EMI</TabsTrigger>
+          <TabsTrigger value="documents">Documents &amp; Insurance</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="financing" className="mt-0">
+        <article className="rounded-xl bg-card border border-border p-3.5 flex flex-col justify-between gap-2.5">
           <header className="flex items-center justify-between gap-2">
             <div>
               <h2 className="font-headline text-sm font-semibold text-on-surface">
@@ -327,8 +336,10 @@ export const MyBikePage: React.FC<MyBikePageProps> = ({ onNavigate, onOpenAddVeh
             </div>
           </div>
         </article>
+        </TabsContent>
 
-        <article className="lg:col-span-5 rounded-xl bg-card border border-border p-4 sm:p-3 flex flex-col justify-between gap-3">
+        <TabsContent value="documents" className="mt-0">
+        <article className="rounded-xl bg-card border border-border p-3.5 flex flex-col justify-between gap-3">
           <header className="flex items-start justify-between gap-2">
             <div>
               <h2 className="font-headline text-headline-sm font-semibold text-on-surface">
@@ -386,6 +397,7 @@ export const MyBikePage: React.FC<MyBikePageProps> = ({ onNavigate, onOpenAddVeh
                   pucExpiry: pucExpiry.trim(),
                 });
                 setEditingDocs(false);
+                toast.success('Vehicle documents saved');
               }}
               className="flex flex-col gap-2.5"
             >
@@ -571,7 +583,8 @@ export const MyBikePage: React.FC<MyBikePageProps> = ({ onNavigate, onOpenAddVeh
             </div>
           )}
         </article>
-      </section>
+        </TabsContent>
+      </Tabs>
       <ConfirmDialog
         open={Boolean(confirmDelete)}
         description={confirmDelete?.label || ''}
