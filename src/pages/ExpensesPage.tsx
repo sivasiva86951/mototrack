@@ -10,6 +10,7 @@ import { useActiveVehicle } from '../store/MotoTrackContext';
 import type { ExpenseRecord } from '../types';
 import { computeVehicleMetrics, downloadCSV, formatCurrency } from '../utils/calculations';
 import { downloadExpenseReportPdf } from '../utils/pdfReport';
+import { downloadTamilExpenseReportPdf } from '../utils/tamilPdfReport';
 
 interface ExpensesPageProps {
   globalSearch: string;
@@ -137,6 +138,23 @@ export const ExpensesPage: React.FC<ExpensesPageProps> = ({ globalSearch, onOpen
     toast.success('Expense PDF report downloaded');
   };
 
+  const handleExportTamilPdf = async () => {
+    const id = toast.loading('Generating Tamil PDF...');
+    try {
+      await downloadTamilExpenseReportPdf({
+        vehicle: activeVehicle,
+        expenses: filtered,
+        currencyCode: currentUser.currencyCode,
+        distanceUnit: distUnit,
+        filterLabel: catFilter === 'all' ? 'அனைத்து வகைகளும்' : catFilter,
+        dateRangeLabel: fromDate || toDate ? `${fromDate || 'Start'} to ${toDate || 'Now'}` : 'அனைத்து தேதிகளும்',
+      });
+      toast.success('தமிழ் PDF அறிக்கை பதிவிறக்கம் செய்யப்பட்டது', { id });
+    } catch {
+      toast.error('Failed to generate Tamil PDF', { id });
+    }
+  };
+
   return (
     <>
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -147,6 +165,14 @@ export const ExpensesPage: React.FC<ExpensesPageProps> = ({ globalSearch, onOpen
           <h1 className="font-headline text-headline-lg font-bold text-on-surface">Expenses</h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleExportTamilPdf}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-primary-container/15 text-primary border border-primary-container/40 hover:bg-primary-container/25 font-label text-label-sm font-medium"
+          >
+            <FileDown className="w-4 h-4" />
+            தமிழ் PDF
+          </button>
           <button
             type="button"
             onClick={handleExportPdf}

@@ -4,6 +4,7 @@ import { FileDown, FileSpreadsheet, FileText, Fuel, Shield, Wrench } from 'lucid
 import { useActiveVehicle } from '../store/MotoTrackContext';
 import { computeVehicleMetrics, downloadCSV, formatCurrency } from '../utils/calculations';
 import { downloadExpenseReportPdf } from '../utils/pdfReport';
+import { downloadTamilExpenseReportPdf } from '../utils/tamilPdfReport';
 
 export const AnalyticsReportsPage: React.FC = () => {
   const {
@@ -104,13 +105,37 @@ export const AnalyticsReportsPage: React.FC = () => {
     toast.success('Category & Date-wise PDF downloaded');
   };
 
+  const exportTamilPdf = async () => {
+    const id = toast.loading('Generating Tamil PDF...');
+    try {
+      await downloadTamilExpenseReportPdf({
+        vehicle: activeVehicle,
+        expenses: vehicleExpenses,
+        currencyCode: currentUser.currencyCode,
+        distanceUnit: distUnit,
+        filterLabel: 'அனைத்து வகைகளும்',
+        dateRangeLabel: 'அனைத்து தேதிகளும்',
+      });
+      toast.success('தமிழ் PDF அறிக்கை பதிவிறக்கம் செய்யப்பட்டது', { id });
+    } catch {
+      toast.error('Failed to generate Tamil PDF', { id });
+    }
+  };
+
   const reports = [
     {
+      title: 'தமிழ் செலவு அறிக்கை (Elder-Friendly PDF)',
+      desc: 'பெரிய எழுத்துக்களில் பைக் விலை, வகை & தேதி வாரியான செலவு விவரம் (Tamil).',
+      icon: FileDown,
+      label: 'தமிழ் PDF',
+      primary: true,
+      action: exportTamilPdf,
+    },
+    {
       title: 'Category & Date-wise PDF Report',
-      desc: 'Single PDF with category totals, date-wise breakdown, and full itemized ledger.',
+      desc: 'Single PDF with bike price, category totals, date-wise breakdown, and full ledger.',
       icon: FileDown,
       label: 'Download PDF',
-      primary: true,
       action: exportFullPdf,
     },
     {
