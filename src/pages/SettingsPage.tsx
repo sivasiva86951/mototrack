@@ -6,6 +6,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs'
 import { useActiveVehicle } from '../store/MotoTrackContext';
 import { getDefaultThemeForVehicleType, VEHICLE_THEMES } from '../themes';
 import type { FuelType, ThemeId, VehicleType } from '../types';
+import { compressImageFile } from '../utils/imageUtils';
 import {
   formatIndianRegistrationInput,
   normalizeIndianRegistration,
@@ -370,18 +371,49 @@ export const SettingsPage: React.FC = () => {
                     className="h-[34px] w-full rounded-lg bg-surface-container-lowest border border-input px-2.5 font-mono text-xs text-on-surface"
                   />
                 </label>
-                <label className="flex flex-col gap-1 sm:col-span-3">
+                <div className="flex flex-col gap-1 sm:col-span-3">
                   <span className="font-label text-label-sm text-on-surface-variant">
-                    Vehicle Image URL (Optional)
+                    Vehicle Photo (Upload or Image URL)
                   </span>
-                  <input
-                    type="url"
-                    value={imageUrl}
-                    onChange={(e) => setImageUrl(e.target.value)}
-                    placeholder="https://..."
-                    className="h-[34px] w-full rounded-lg bg-surface-container-lowest border border-input px-2.5 text-xs text-on-surface"
-                  />
-                </label>
+                  <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
+                    <label className="inline-flex items-center gap-1.5 h-[34px] px-3 rounded-lg bg-surface-container-high text-on-surface border border-border text-xs font-medium cursor-pointer shrink-0 hover:text-primary">
+                      <Upload className="w-3.5 h-3.5 text-primary" />
+                      Upload Photo
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          e.target.value = '';
+                          if (!file || !file.type.startsWith('image/')) return;
+                          const compressed = await compressImageFile(file);
+                          setImageUrl(compressed);
+                          updateVehicle(activeVehicle.id, { imageUrl: compressed });
+                        }}
+                      />
+                    </label>
+                    <input
+                      type="text"
+                      value={imageUrl.startsWith('data:') ? '' : imageUrl}
+                      onChange={(e) => setImageUrl(e.target.value)}
+                      placeholder={imageUrl.startsWith('data:') ? 'Uploaded photo saved (paste URL to replace)' : 'Or paste image URL https://...'}
+                      className="h-[34px] flex-1 min-w-[160px] rounded-lg bg-surface-container-lowest border border-input px-2.5 text-xs text-on-surface"
+                    />
+                    {imageUrl && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setImageUrl('');
+                          updateVehicle(activeVehicle.id, { imageUrl: undefined });
+                        }}
+                        className="h-[34px] px-2.5 rounded-lg bg-surface-container-high border border-border text-xs text-outline hover:text-error shrink-0"
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
+                </div>
               </div>
             </section>
 

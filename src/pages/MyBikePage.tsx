@@ -1,9 +1,10 @@
 import React, { useMemo, useState } from 'react';
-import { Bike, Car, Check, FileBadge, Leaf, Pencil, Plus, ShieldCheck, Trash2, X, Zap } from 'lucide-react';
+import { Bike, Camera, Car, Check, FileBadge, Leaf, Pencil, Plus, ShieldCheck, Trash2, X, Zap } from 'lucide-react';
 import { ConfirmDialog } from '../components/ui/confirm-dialog';
 import { useActiveVehicle } from '../store/MotoTrackContext';
 import type { PageId } from '../types';
 import { computeVehicleMetrics, formatCurrency } from '../utils/calculations';
+import { compressImageFile } from '../utils/imageUtils';
 
 interface MyBikePageProps {
   onNavigate: (page: PageId) => void;
@@ -76,6 +77,14 @@ export const MyBikePage: React.FC<MyBikePageProps> = ({ onNavigate, onOpenAddVeh
 
   const VehiclePlaceholderIcon =
     activeVehicle.vehicleType === 'car' ? Car : activeVehicle.vehicleType === 'ev' ? Zap : Bike;
+
+  const handleVehicleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !file.type.startsWith('image/')) return;
+    const compressed = await compressImageFile(file);
+    updateVehicle(activeVehicle.id, { imageUrl: compressed });
+  };
 
   return (
     <>
@@ -154,7 +163,7 @@ export const MyBikePage: React.FC<MyBikePageProps> = ({ onNavigate, onOpenAddVeh
 
       {/* Hero Showcase */}
       <section className="rounded-lg bg-card border border-border overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch">
-        <div className="lg:col-span-5 relative h-44 sm:h-48 lg:h-auto lg:min-h-44 bg-surface-container-lowest flex items-center justify-center">
+        <div className="lg:col-span-5 relative h-44 sm:h-48 lg:h-auto lg:min-h-44 bg-surface-container-lowest flex items-center justify-center group">
           {activeVehicle.imageUrl ? (
             <>
               <img
@@ -165,11 +174,46 @@ export const MyBikePage: React.FC<MyBikePageProps> = ({ onNavigate, onOpenAddVeh
               <div className="absolute inset-0 bg-gradient-to-t from-surface-container-lowest/80 via-transparent to-transparent" />
             </>
           ) : (
-            <div className="flex flex-col items-center gap-1.5 text-outline p-4">
+            <label className="flex flex-col items-center gap-1.5 text-outline p-4 cursor-pointer hover:text-primary transition-colors">
               <VehiclePlaceholderIcon className="w-14 h-14 text-primary/70" />
-              <span className="text-[11px]">Add image URL in Settings</span>
-            </div>
+              <span className="text-[11px] font-medium inline-flex items-center gap-1">
+                <Camera className="w-3.5 h-3.5" />
+                Tap to upload vehicle photo
+              </span>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={handleVehicleImageUpload}
+                className="hidden"
+              />
+            </label>
           )}
+          <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5">
+            <label
+              title={activeVehicle.imageUrl ? 'Change vehicle photo' : 'Upload vehicle photo'}
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-surface-container-lowest/90 text-on-surface border border-border text-[11px] font-medium cursor-pointer hover:text-primary shadow-sm"
+            >
+              <Camera className="w-3.5 h-3.5 text-primary" />
+              <span>{activeVehicle.imageUrl ? 'Change' : 'Upload'}</span>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={handleVehicleImageUpload}
+                className="hidden"
+              />
+            </label>
+            {activeVehicle.imageUrl && (
+              <button
+                type="button"
+                onClick={() => updateVehicle(activeVehicle.id, { imageUrl: undefined })}
+                aria-label="Remove vehicle photo"
+                title="Remove vehicle photo"
+                className="p-1 rounded-md bg-surface-container-lowest/90 text-outline border border-border hover:text-error shadow-sm"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
           <div className="absolute bottom-2.5 left-2.5 flex items-center gap-1.5">
             <span className="px-2 py-0.5 rounded-md bg-surface-container-high/90 text-on-surface font-mono text-[11px] border border-border">
               {activeVehicle.registration}
