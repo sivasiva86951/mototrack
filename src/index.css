@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./assets/typography.css";
 
 :root {
   --rl-primary: #FFB59E;
@@ -61,34 +62,34 @@
   --color-input: color-mix(in srgb, var(--rl-outline-variant) 65%, transparent);
   --color-ring: var(--rl-primary-container);
 
-  --font-display: "Manrope", sans-serif;
-  --font-headline: "Manrope", sans-serif;
-  --font-title: "Geist", sans-serif;
-  --font-body: "Geist", sans-serif;
-  --font-label: "Geist", sans-serif;
-  --font-mono: "Geist Mono", monospace;
+  --font-display: var(--mt-font-heading);
+  --font-headline: var(--mt-font-heading);
+  --font-title: var(--mt-font-body);
+  --font-body: var(--mt-font-body);
+  --font-label: var(--mt-font-body);
+  --font-mono: var(--mt-font-mono);
 
-  --text-display-lg: 1.375rem;
-  --text-headline-lg: 1.125rem;
-  --text-headline-md: 0.9375rem;
-  --text-headline-sm: 0.8125rem;
-  --text-title-md: 0.8125rem;
-  --text-body-md: 0.78125rem;
-  --text-body-sm: 0.75rem;
-  --text-body-xs: 0.6875rem;
-  --text-label-lg: 0.75rem;
-  --text-label-md: 0.75rem;
-  --text-label-sm: 0.6875rem;
-  --text-label-xs: 0.6875rem;
-  --text-mono-md: 0.78125rem;
-  --text-mono-sm: 0.6875rem;
+  --text-display-lg: var(--mt-fs-display);
+  --text-headline-lg: var(--mt-fs-page);
+  --text-headline-md: var(--mt-fs-section);
+  --text-headline-sm: var(--mt-fs-card);
+  --text-title-md: var(--mt-fs-card);
+  --text-body-md: var(--mt-fs-body);
+  --text-body-sm: var(--mt-fs-body-sm);
+  --text-body-xs: var(--mt-fs-caption);
+  --text-label-lg: var(--mt-fs-body-sm);
+  --text-label-md: var(--mt-fs-label);
+  --text-label-sm: var(--mt-fs-caption);
+  --text-label-xs: var(--mt-fs-caption);
+  --text-mono-md: var(--mt-fs-body);
+  --text-mono-sm: var(--mt-fs-caption);
 }
 
 @layer base {
   html, body {
     background-color: var(--rl-surface);
     color: var(--rl-on-surface);
-    font-family: "Geist", sans-serif;
+    font-family: var(--mt-font-body);
     font-size: 14px;
     overscroll-behavior-y: contain;
     -webkit-tap-highlight-color: transparent;

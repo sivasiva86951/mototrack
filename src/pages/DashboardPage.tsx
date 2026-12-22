@@ -478,11 +478,12 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                       <YAxis tick={{ fill: '#94a3b8', fontSize: 10 }} axisLine={false} tickLine={false} />
                       <Tooltip
                         formatter={(val) => [formatCurrency(Number(val ?? 0), sym), '']}
+                        wrapperClassName="mt-chart-tooltip"
                         contentStyle={{
-                          backgroundColor: '#151922',
-                          borderColor: 'rgba(148,163,184,0.25)',
-                          borderRadius: 8,
-                          fontSize: 12,
+                          background: 'transparent',
+                          border: 'none',
+                          padding: 0,
+                          boxShadow: 'none',
                         }}
                       />
                       <Bar dataKey="fuel" name={isEV ? 'Charging' : 'Fuel'} stackId="a" fill={CHART_COLORS.fuel} radius={[0, 0, 3, 3]} />
@@ -528,11 +529,12 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                         </Pie>
                         <Tooltip
                           formatter={(val) => [formatCurrency(Number(val ?? 0), sym), '']}
+                          wrapperClassName="mt-chart-tooltip"
                           contentStyle={{
-                            backgroundColor: '#151922',
-                            borderColor: 'rgba(148,163,184,0.25)',
-                            borderRadius: 8,
-                            fontSize: 12,
+                            background: 'transparent',
+                            border: 'none',
+                            padding: 0,
+                            boxShadow: 'none',
                           }}
                         />
                       </PieChart>

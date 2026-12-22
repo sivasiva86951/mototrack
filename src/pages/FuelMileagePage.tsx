@@ -196,11 +196,12 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
                 <YAxis tick={{ fill: '#94a3b8', fontSize: 10 }} axisLine={false} tickLine={false} />
                 <Tooltip
                   formatter={(val) => [formatCurrency(Number(val ?? 0), sym), isEV ? 'Charging' : 'Fuel']}
+                  wrapperClassName="mt-chart-tooltip"
                   contentStyle={{
-                    backgroundColor: '#151922',
-                    borderColor: 'rgba(148,163,184,0.25)',
-                    borderRadius: 8,
-                    fontSize: 12,
+                    background: 'transparent',
+                    border: 'none',
+                    padding: 0,
+                    boxShadow: 'none',
                   }}
                 />
                 <Area

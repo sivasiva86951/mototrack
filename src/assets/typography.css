@@ -1,0 +1,153 @@
+/* MotoTrack Common Typography System — Manrope (headings/stats/brand) + Inter (UI/body) */
+
+:root {
+  /* Font Families */
+  --mt-font-heading: "Manrope", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --mt-font-body: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --mt-font-mono: "Inter", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Consistent Font Weights */
+  --mt-fw-body: 400;
+  --mt-fw-label: 500;
+  --mt-fw-button: 500;
+  --mt-fw-button-primary: 600;
+  --mt-fw-section: 600;
+  --mt-fw-card: 600;
+  --mt-fw-page: 700;
+  --mt-fw-stat: 700;
+
+  /* Consistent Type Scale (compact & readable across mobile/tablet/desktop) */
+  --mt-fs-display: 1.375rem;      /* 22px */
+  --mt-fs-page: 1.1875rem;        /* 19px */
+  --mt-fs-section: 0.9375rem;     /* 15px */
+  --mt-fs-card: 0.8125rem;        /* 13px */
+  --mt-fs-body: 0.8125rem;        /* 13px */
+  --mt-fs-body-sm: 0.75rem;       /* 12px */
+  --mt-fs-label: 0.71875rem;      /* 11.5px */
+  --mt-fs-caption: 0.6875rem;     /* 11px */
+  --mt-fs-stat: 1.125rem;         /* 18px */
+
+  /* Line Heights */
+  --mt-lh-tight: 1.25;
+  --mt-lh-snug: 1.35;
+  --mt-lh-normal: 1.45;
+}
+
+/* Global Typography Inheritance */
+@layer base {
+  html,
+  body {
+    font-family: var(--mt-font-body);
+    font-weight: var(--mt-fw-body);
+    line-height: var(--mt-lh-normal);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1 {
+    font-family: var(--mt-font-heading);
+    font-weight: var(--mt-fw-page);
+    line-height: var(--mt-lh-tight);
+    letter-spacing: -0.02em;
+  }
+
+  h2 {
+    font-family: var(--mt-font-heading);
+    font-weight: var(--mt-fw-section);
+    line-height: var(--mt-lh-snug);
+    letter-spacing: -0.015em;
+  }
+
+  h3,
+  h4 {
+    font-family: var(--mt-font-heading);
+    font-weight: var(--mt-fw-card);
+    line-height: var(--mt-lh-snug);
+    letter-spacing: -0.01em;
+  }
+
+  p,
+  li,
+  td,
+  th {
+    font-family: var(--mt-font-body);
+  }
+
+  label {
+    font-family: var(--mt-font-body);
+    font-weight: var(--mt-fw-label);
+  }
+
+  button,
+  [role="button"] {
+    font-family: var(--mt-font-body);
+    font-weight: var(--mt-fw-button);
+  }
+
+  input,
+  select,
+  textarea {
+    font-family: var(--mt-font-body);
+    font-weight: var(--mt-fw-body);
+  }
+}
+
+/* Shared Typography & Numeric Utilities */
+.font-headline,
+.font-display {
+  font-family: var(--mt-font-heading);
+}
+
+.font-body,
+.font-title,
+.font-label {
+  font-family: var(--mt-font-body);
+}
+
+.tabular-nums,
+.font-mono {
+  font-variant-numeric: tabular-nums;
+}
+
+.mt-page-title {
+  font-family: var(--mt-font-heading);
+  font-size: var(--mt-fs-page);
+  font-weight: var(--mt-fw-page);
+  line-height: var(--mt-lh-tight);
+  letter-spacing: -0.02em;
+}
+
+.mt-section-title {
+  font-family: var(--mt-font-heading);
+  font-size: var(--mt-fs-section);
+  font-weight: var(--mt-fw-section);
+  line-height: var(--mt-lh-snug);
+}
+
+.mt-card-title {
+  font-family: var(--mt-font-heading);
+  font-size: var(--mt-fs-card);
+  font-weight: var(--mt-fw-card);
+  line-height: var(--mt-lh-snug);
+}
+
+.mt-stat-value {
+  font-family: var(--mt-font-heading);
+  font-size: var(--mt-fs-stat);
+  font-weight: var(--mt-fw-stat);
+  line-height: var(--mt-lh-tight);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Shared Chart Tooltip Styling */
+.mt-chart-tooltip {
+  background-color: var(--rl-surface-container);
+  border: 1px solid var(--rl-outline-variant);
+  border-radius: 8px;
+  color: var(--rl-on-surface);
+  font-family: var(--mt-font-body);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  padding: 6px 10px;
+}
