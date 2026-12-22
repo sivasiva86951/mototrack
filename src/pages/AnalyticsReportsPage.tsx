@@ -1,7 +1,8 @@
 import React, { useMemo } from 'react';
-import { FileSpreadsheet, FileText, Fuel, Printer, Shield, Wrench } from 'lucide-react';
+import { FileDown, FileSpreadsheet, FileText, Fuel, Shield, Wrench } from 'lucide-react';
 import { useActiveVehicle } from '../store/MotoTrackContext';
 import { computeVehicleMetrics, downloadCSV, formatCurrency } from '../utils/calculations';
+import { downloadExpenseReportPdf } from '../utils/pdfReport';
 
 export const AnalyticsReportsPage: React.FC = () => {
   const {
@@ -90,42 +91,59 @@ export const AnalyticsReportsPage: React.FC = () => {
     );
   };
 
+  const exportFullPdf = () => {
+    downloadExpenseReportPdf({
+      vehicle: activeVehicle,
+      expenses: vehicleExpenses,
+      currencyCode: currentUser.currencyCode,
+      distanceUnit: distUnit,
+      filterLabel: 'All Categories',
+      dateRangeLabel: 'All Dates',
+    });
+  };
+
   const reports = [
+    {
+      title: 'Category & Date-wise PDF Report',
+      desc: 'Single PDF with category totals, date-wise breakdown, and full itemized ledger.',
+      icon: FileDown,
+      label: 'Download PDF',
+      primary: true,
+      action: exportFullPdf,
+    },
     {
       title: 'Complete Ownership Report',
       desc: 'Full ledger from purchase, loan, fuel, service, and gear.',
       icon: FileSpreadsheet,
-      primary: true,
+      label: 'Download CSV',
       action: exportAllExpenses,
     },
     {
       title: 'Monthly Expense Report',
       desc: 'Month-by-month spend comparison across all categories.',
       icon: FileText,
+      label: 'Download CSV',
       action: exportAllExpenses,
-    },
-    {
-      title: 'Printable Summary (PDF)',
-      desc: 'Print or save a clean PDF summary of your ownership ledger.',
-      icon: Printer,
-      action: () => window.print(),
     },
     {
       title: isEV ? 'Charging & Range Report' : 'Fuel & Mileage Report',
       desc: 'Full-cycle efficiency, energy quantity, and cost per distance trends.',
       icon: Fuel,
+      label: 'Download CSV',
       action: exportFuel,
     },
     {
       title: 'Maintenance History Report',
       desc: 'Complete service center log, parts, and labour history.',
       icon: Wrench,
+      label: 'Download CSV',
       action: exportMaintenance,
     },
     {
       title: 'Accessories Purchase Report',
       desc: 'Itemized gear, mods, and warranty records.',
       icon: Shield,
+      label: 'Download CSV',
       action: exportAccessories,
     },
   ];
@@ -222,7 +240,7 @@ export const AnalyticsReportsPage: React.FC = () => {
                   }`}
                 >
                   <Icon className={`w-4 h-4 ${rpt.primary ? '' : 'text-primary'}`} />
-                  {rpt.icon === Printer ? 'Print / Save PDF' : 'Download CSV'}
+                  {rpt.label}
                 </button>
               </article>
             );

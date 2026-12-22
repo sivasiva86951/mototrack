@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Download, History, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { Download, FileDown, History, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { ConfirmDialog } from '../components/ui/confirm-dialog';
 import { ShadcnSelect } from '../components/ui/select';
 import { AuditHistoryModal } from '../components/AuditHistoryModal';
@@ -8,6 +8,7 @@ import { CATEGORY_CONFIGS } from '../config/expenseCategories';
 import { useActiveVehicle } from '../store/MotoTrackContext';
 import type { ExpenseRecord } from '../types';
 import { computeVehicleMetrics, downloadCSV, formatCurrency } from '../utils/calculations';
+import { downloadExpenseReportPdf } from '../utils/pdfReport';
 
 interface ExpensesPageProps {
   globalSearch: string;
@@ -122,6 +123,17 @@ export const ExpensesPage: React.FC<ExpensesPageProps> = ({ globalSearch, onOpen
     );
   };
 
+  const handleExportPdf = () => {
+    downloadExpenseReportPdf({
+      vehicle: activeVehicle,
+      expenses: filtered,
+      currencyCode: currentUser.currencyCode,
+      distanceUnit: distUnit,
+      filterLabel: catFilter === 'all' ? 'All Categories' : catFilter,
+      dateRangeLabel: fromDate || toDate ? `${fromDate || 'Start'} to ${toDate || 'Now'}` : 'All Dates',
+    });
+  };
+
   return (
     <>
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -131,11 +143,19 @@ export const ExpensesPage: React.FC<ExpensesPageProps> = ({ globalSearch, onOpen
           </span>
           <h1 className="font-headline text-headline-lg font-bold text-on-surface">Expenses</h1>
         </div>
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleExportPdf}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-surface-container-high text-on-surface border border-input hover:bg-surface-container-highest font-label text-label-sm font-medium"
+          >
+            <FileDown className="w-4 h-4 text-primary" />
+            Download PDF
+          </button>
           <button
             type="button"
             onClick={handleExportCsv}
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-surface-container-high text-on-surface border border-input hover:bg-surface-container-highest font-label text-label-sm font-medium"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-surface-container-high text-on-surface border border-input hover:bg-surface-container-highest font-label text-label-sm font-medium"
           >
             <Download className="w-4 h-4 text-secondary" />
             Export CSV
@@ -143,7 +163,7 @@ export const ExpensesPage: React.FC<ExpensesPageProps> = ({ globalSearch, onOpen
           <button
             type="button"
             onClick={onOpenAddExpense}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-primary-container text-on-primary font-label text-label-sm font-semibold"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary-container text-on-primary font-label text-label-sm font-semibold"
           >
             <Plus className="w-4 h-4" />
             Add Expense
