@@ -99,6 +99,20 @@ export const ExpensesPage: React.FC<ExpensesPageProps> = ({ globalSearch, onOpen
   }, [vehicleExpenses, catFilter, sortBy, localSearch, globalSearch, fromDate, toDate]);
 
   const filteredTotal = useMemo(() => filtered.reduce((s, r) => s + r.amount, 0), [filtered]);
+  const filteredAvg = filtered.length > 0 ? filteredTotal / filtered.length : 0;
+  const hasCustomFilter =
+    catFilter !== 'all' ||
+    Boolean(localSearch.trim()) ||
+    fromDate !== defaultRange.from ||
+    toDate !== defaultRange.to;
+
+  const resetFilters = () => {
+    setCatFilter('all');
+    setLocalSearch('');
+    setFromDate(defaultRange.from);
+    setToDate(defaultRange.to);
+    setSortBy('date-desc');
+  };
 
   const handleExportCsv = () => {
     downloadCSV(
@@ -138,20 +152,13 @@ export const ExpensesPage: React.FC<ExpensesPageProps> = ({ globalSearch, onOpen
       </div>
 
       {/* Summary Row */}
-      <section className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
+      <section className="grid grid-cols-3 gap-2 sm:gap-3">
         <article className="rounded-lg bg-card border border-border p-2.5 sm:p-3">
           <p className="font-label text-[10px] sm:text-label-sm text-on-surface-variant truncate">Total Spent (All)</p>
           <h3 className="font-headline text-sm sm:text-headline-md font-bold text-on-surface tabular-nums mt-0.5">
             {formatCurrency(metrics.operatingCost, sym)}
           </h3>
           <p className="text-[10px] sm:text-body-sm text-outline truncate">Excludes purchase &amp; EMI</p>
-        </article>
-        <article className="rounded-lg bg-card border border-border p-2.5 sm:p-3">
-          <p className="font-label text-[10px] sm:text-label-sm text-on-surface-variant truncate">Filtered Spend</p>
-          <h3 className="font-headline text-sm sm:text-headline-md font-bold text-primary tabular-nums mt-0.5">
-            {formatCurrency(filteredTotal, sym)}
-          </h3>
-          <p className="text-[10px] sm:text-body-sm text-outline truncate">{filtered.length} matching records</p>
         </article>
         <article className="rounded-lg bg-card border border-border p-2.5 sm:p-3">
           <p className="font-label text-[10px] sm:text-label-sm text-on-surface-variant truncate">This Month</p>
@@ -220,6 +227,39 @@ export const ExpensesPage: React.FC<ExpensesPageProps> = ({ globalSearch, onOpen
         <span className="font-mono text-[11px] text-outline whitespace-nowrap ml-auto">
           {filtered.length} Records
         </span>
+      </section>
+
+      {/* Dedicated Filtered Spend Card */}
+      <section className="rounded-lg bg-primary-container/10 border border-primary-container/40 px-3 py-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-col min-w-0">
+          <span className="font-label text-[10px] sm:text-label-sm uppercase tracking-wider text-primary font-semibold">
+            Filtered Total Amount
+          </span>
+          <span className="text-[11px] text-on-surface-variant truncate">
+            {catFilter === 'all' ? 'All Categories' : catFilter}
+            {fromDate || toDate ? ` · ${fromDate || 'Start'} to ${toDate || 'Now'}` : ''}
+            {localSearch.trim() ? ` · "${localSearch.trim()}"` : ''}
+          </span>
+        </div>
+        <div className="flex items-center gap-3 shrink-0">
+          <div className="text-right">
+            <div className="font-headline text-lg sm:text-headline-md font-bold text-primary tabular-nums leading-tight">
+              {formatCurrency(filteredTotal, sym)}
+            </div>
+            <div className="text-[10px] sm:text-[11px] text-outline font-mono tabular-nums">
+              {filtered.length} {filtered.length === 1 ? 'record' : 'records'} · Avg {formatCurrency(filteredAvg, sym)}
+            </div>
+          </div>
+          {hasCustomFilter && (
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="px-2.5 py-1 rounded-lg bg-surface-container-high border border-border text-[11px] text-on-surface hover:text-primary"
+            >
+              Reset
+            </button>
+          )}
+        </div>
       </section>
 
       {/* Mobile Card View (< sm) */}
