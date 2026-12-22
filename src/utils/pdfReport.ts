@@ -325,7 +325,11 @@ export function downloadExpenseReportPdf({
   // ── Section 3: Complete Itemized Expense Ledger (186mm exact) ────────────
   const afterDateY = (doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? cursorY + 30;
   cursorY = afterDateY + 9;
-  if (cursorY > pageH - 42) {
+  // Keep Section 3 together cleanly on a new page if remaining space is tight
+  if (cursorY > pageH - 75 && sorted.length > 3) {
+    doc.addPage();
+    cursorY = 16;
+  } else if (cursorY > pageH - 42) {
     doc.addPage();
     cursorY = 16;
   }
@@ -335,6 +339,7 @@ export function downloadExpenseReportPdf({
     startY: cursorY + 2.5,
     margin: { left: margin, right: margin },
     tableWidth: contentW,
+    showFoot: 'lastPage',
     head: [
       [
         { content: 'Date', styles: { halign: 'left' } },
