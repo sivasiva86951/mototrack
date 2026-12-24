@@ -21,18 +21,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(405).json({ ok: false, error: 'Method not allowed' });
   }
 
-  const token = process.env.WHATSAPP_TOKEN;
-  const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID;
-
-  if (!token || !phoneNumberId) {
-    return res.status(200).json({
-      ok: false,
-      configured: false,
-      error:
-        'WhatsApp Cloud API credentials missing. Set WHATSAPP_TOKEN and WHATSAPP_PHONE_NUMBER_ID in Vercel Environment Variables.',
-    });
-  }
-
   let payload: { to?: string; message?: string } = {};
   try {
     payload = typeof req.body === 'string' ? JSON.parse(req.body) : req.body || {};
@@ -45,6 +33,48 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   if (!to || !message) {
     return res.status(400).json({ ok: false, error: 'Both "to" and "message" are required' });
+  }
+
+  // 1. Primary: CallMeBot (free, zero Meta Business setup)
+  const callMeBotKey = process.env.CALLMEBOT_API_KEY;
+  if (callMeBotKey) {
+    try {
+      const encodedMsg = encodeURIComponent(message);
+      const url = `https://api.callmebot.com/whatsapp.php?phone=${encodeURIComponent(
+        to
+      )}&text=${encodedMsg}&apikey=${encodeURIComponent(callMeBotKey)}`;
+      const cmbRes = await fetch(url);
+      const bodyText = await cmbRes.text();
+      if (!cmbRes.ok || /error|invalid|not allowed/i.test(bodyText)) {
+        return res.status(502).json({
+          ok: false,
+          configured: true,
+          provider: 'callmebot',
+          error: bodyText.replace(/<[^>]+>/g, '').trim().slice(0, 200) || 'CallMeBot API error',
+        });
+      }
+      return res.status(200).json({ ok: true, configured: true, provider: 'callmebot' });
+    } catch (err) {
+      return res.status(500).json({
+        ok: false,
+        configured: true,
+        provider: 'callmebot',
+        error: err instanceof Error ? err.message : 'CallMeBot network error',
+      });
+    }
+  }
+
+  // 2. Fallback: Meta WhatsApp Business Cloud API
+  const token = process.env.WHATSAPP_TOKEN;
+  const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID;
+
+  if (!token || !phoneNumberId) {
+    return res.status(200).json({
+      ok: false,
+      configured: false,
+      error:
+        'WhatsApp API key missing. Set CALLMEBOT_API_KEY in Vercel Environment Variables (free via CallMeBot).',
+    });
   }
 
   try {
@@ -67,15 +97,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(metaRes.status).json({
         ok: false,
         configured: true,
+        provider: 'meta',
         error: data?.error?.message || 'WhatsApp API request failed',
       });
     }
 
-    return res.status(200).json({ ok: true, configured: true, data });
+    return res.status(200).json({ ok: true, configured: true, provider: 'meta', data });
   } catch (err) {
     return res.status(500).json({
       ok: false,
       configured: true,
+      provider: 'meta',
       error: err instanceof Error ? err.message : 'Unexpected server error',
     });
   }
