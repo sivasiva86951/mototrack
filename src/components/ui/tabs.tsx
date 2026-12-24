@@ -7,15 +7,19 @@ export const Tabs = TabsPrimitive.Root;
 export const TabsList: React.FC<React.ComponentPropsWithoutRef<typeof TabsPrimitive.List>> = ({
   className,
   ...props
-}) => (
-  <TabsPrimitive.List
-    className={cn(
-      'inline-flex h-8 items-center justify-center rounded-lg bg-surface-container-lowest p-0.5 text-muted-foreground border border-border',
-      className
-    )}
-    {...props}
-  />
-);
+}) => {
+  const isGrid = Boolean(className?.includes('grid'));
+  return (
+    <TabsPrimitive.List
+      className={cn(
+        !isGrid && 'inline-flex h-8 items-center justify-center',
+        'rounded-lg bg-surface-container-lowest p-1 text-muted-foreground border border-border',
+        className
+      )}
+      {...props}
+    />
+  );
+};
 
 export const TabsTrigger: React.FC<
   React.ComponentPropsWithoutRef<typeof TabsPrimitive.Trigger>

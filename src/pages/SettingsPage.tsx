@@ -163,20 +163,20 @@ export const SettingsPage: React.FC = () => {
       </div>
 
       <Tabs defaultValue="profile" className="w-full">
-        <TabsList className="w-full sm:w-auto grid grid-cols-4 sm:inline-flex h-auto p-1 gap-1">
-          <TabsTrigger value="profile" className="flex-col sm:flex-row gap-0.5 sm:gap-1.5 py-1.5 text-[10px] sm:text-xs">
+        <TabsList className="w-full sm:w-auto grid grid-cols-4 sm:flex h-auto p-1 gap-1">
+          <TabsTrigger value="profile" className="w-full sm:w-auto flex-col sm:flex-row gap-0.5 sm:gap-1.5 py-1.5 text-[10px] sm:text-xs">
             <User className="w-3.5 h-3.5 shrink-0" />
             <span className="truncate">Profile</span>
           </TabsTrigger>
-          <TabsTrigger value="vehicle" className="flex-col sm:flex-row gap-0.5 sm:gap-1.5 py-1.5 text-[10px] sm:text-xs">
+          <TabsTrigger value="vehicle" className="w-full sm:w-auto flex-col sm:flex-row gap-0.5 sm:gap-1.5 py-1.5 text-[10px] sm:text-xs">
             <Palette className="w-3.5 h-3.5 shrink-0" />
             <span className="truncate">Vehicle</span>
           </TabsTrigger>
-          <TabsTrigger value="service" className="flex-col sm:flex-row gap-0.5 sm:gap-1.5 py-1.5 text-[10px] sm:text-xs">
+          <TabsTrigger value="service" className="w-full sm:w-auto flex-col sm:flex-row gap-0.5 sm:gap-1.5 py-1.5 text-[10px] sm:text-xs">
             <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
             <span className="truncate">Intervals</span>
           </TabsTrigger>
-          <TabsTrigger value="cloud" className="flex-col sm:flex-row gap-0.5 sm:gap-1.5 py-1.5 text-[10px] sm:text-xs">
+          <TabsTrigger value="cloud" className="w-full sm:w-auto flex-col sm:flex-row gap-0.5 sm:gap-1.5 py-1.5 text-[10px] sm:text-xs">
             <Cloud className="w-3.5 h-3.5 shrink-0" />
             <span className="truncate">Firebase</span>
           </TabsTrigger>
@@ -224,40 +224,40 @@ export const SettingsPage: React.FC = () => {
                   />
                 </div>
               </div>
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-border">
-                <div className="flex flex-wrap items-center gap-1.5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-3 border-t border-border">
+                <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
                   <button
                     type="button"
                     onClick={handleExportBackup}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-container-high text-on-surface border border-border text-xs font-medium"
+                    className="inline-flex items-center justify-center gap-1.5 h-[36px] px-3 rounded-lg bg-surface-container-high text-on-surface border border-border text-xs font-medium hover:border-primary/40 transition-colors"
                   >
-                    <Download className="w-3.5 h-3.5 text-secondary" />
+                    <Download className="w-3.5 h-3.5 text-secondary shrink-0" />
                     Backup JSON
                   </button>
-                  <label className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-container-high text-on-surface border border-border text-xs font-medium cursor-pointer">
-                    <Upload className="w-3.5 h-3.5 text-primary" />
+                  <label className="inline-flex items-center justify-center gap-1.5 h-[36px] px-3 rounded-lg bg-surface-container-high text-on-surface border border-border text-xs font-medium cursor-pointer hover:border-primary/40 transition-colors">
+                    <Upload className="w-3.5 h-3.5 text-primary shrink-0" />
                     Restore JSON
                     <input type="file" accept="application/json" onChange={handleImportBackup} className="hidden" />
                   </label>
                   <button
                     type="button"
                     onClick={replayTour}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-container-high text-on-surface border border-border text-xs font-medium"
+                    className="inline-flex items-center justify-center gap-1.5 h-[36px] px-3 rounded-lg bg-surface-container-high text-on-surface border border-border text-xs font-medium hover:border-primary/40 transition-colors"
                   >
                     Replay Tour
                   </button>
                   <button
                     type="button"
                     onClick={logout}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-error-container/30 text-error border border-error/30 text-xs font-medium"
+                    className="inline-flex items-center justify-center gap-1.5 h-[36px] px-3 rounded-lg bg-error-container/30 text-error border border-error/30 text-xs font-medium hover:bg-error-container/45 transition-colors"
                   >
-                    <RotateCcw className="w-3.5 h-3.5" />
+                    <RotateCcw className="w-3.5 h-3.5 shrink-0" />
                     Sign Out
                   </button>
                 </div>
                 <button
                   type="submit"
-                  className="px-4 py-1.5 rounded-lg bg-primary-container text-white text-xs font-medium hover:brightness-110"
+                  className="w-full sm:w-auto h-[38px] px-5 rounded-lg bg-primary-container text-white text-xs font-semibold hover:brightness-110 transition-all"
                 >
                   Save Profile
                 </button>

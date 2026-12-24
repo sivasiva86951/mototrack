@@ -366,7 +366,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                   type="button"
                   onClick={handleInstallClick}
                   title="Install as Mobile App"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary-container/15 text-primary border border-primary-container/40 hover:bg-primary-container/25 transition-colors text-label-sm font-medium shrink-0"
+                  className="w-8 h-8 sm:w-auto sm:h-9 sm:px-3 inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary-container/15 text-primary border border-primary-container/40 hover:bg-primary-container/25 transition-colors text-label-sm font-medium shrink-0"
                 >
                   <Smartphone className="w-4 h-4" />
                   <span className="hidden sm:inline">Install App</span>
@@ -379,7 +379,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                   type="button"
                   onClick={() => setNotifOpen((o) => !o)}
                   aria-label="Notifications"
-                  className="relative w-9 h-9 rounded-xl bg-surface-container-high text-on-surface-variant border border-outline-variant/50 hover:text-on-surface flex items-center justify-center transition-colors"
+                  className="relative w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-surface-container-high text-on-surface-variant border border-outline-variant/50 hover:text-on-surface flex items-center justify-center transition-colors"
                 >
                   <Bell className="w-4 h-4" />
                   {dueSoonCount > 0 && (
