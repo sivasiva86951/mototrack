@@ -276,9 +276,13 @@ export const MyBikePage: React.FC<MyBikePageProps> = ({ onNavigate, onOpenAddVeh
 
       {/* Tabbed Vehicle Details (Financing & Compliance) */}
       <Tabs defaultValue="financing" className="w-full flex flex-col gap-2.5">
-        <TabsList className="w-full sm:w-auto self-start">
-          <TabsTrigger value="financing">Financing &amp; EMI</TabsTrigger>
-          <TabsTrigger value="documents">Documents &amp; Insurance</TabsTrigger>
+        <TabsList className="w-full sm:w-auto grid grid-cols-2 sm:flex h-auto p-1 gap-1">
+          <TabsTrigger value="financing" className="w-full sm:w-auto py-1.5 text-xs">
+            Financing &amp; EMI
+          </TabsTrigger>
+          <TabsTrigger value="documents" className="w-full sm:w-auto py-1.5 text-xs">
+            Documents &amp; Insurance
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="financing" className="mt-0">
@@ -296,45 +300,58 @@ export const MyBikePage: React.FC<MyBikePageProps> = ({ onNavigate, onOpenAddVeh
               {activeVehicle.emiTotalMonths > 0 ? `${activeVehicle.emiTotalMonths}-Mo EMI` : 'Owned Outright'}
             </span>
           </header>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            <div className="p-2.5 rounded-lg bg-surface-container-low border border-border">
-              <span className="font-label text-[11px] text-outline block">Down Payment</span>
-              <span className="font-mono text-xs font-semibold text-on-surface tabular-nums">
-                {formatCurrency(activeVehicle.downPayment, sym)}
+          {activeVehicle.emiTotalMonths > 0 ||
+          activeVehicle.loanPrincipal > 0 ||
+          activeVehicle.downPayment > 0 ? (
+            <>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <div className="p-2.5 rounded-lg bg-surface-container-low border border-border">
+                  <span className="font-label text-[11px] text-outline block">Down Payment</span>
+                  <span className="font-mono text-xs font-semibold text-on-surface tabular-nums">
+                    {formatCurrency(activeVehicle.downPayment, sym)}
+                  </span>
+                </div>
+                <div className="p-2.5 rounded-lg bg-surface-container-low border border-border">
+                  <span className="font-label text-[11px] text-outline block">Loan Principal</span>
+                  <span className="font-mono text-xs font-semibold text-on-surface tabular-nums">
+                    {formatCurrency(activeVehicle.loanPrincipal, sym)}
+                  </span>
+                </div>
+                <div className="p-2.5 rounded-lg bg-surface-container-low border border-border">
+                  <span className="font-label text-[11px] text-outline block">
+                    EMI Paid ({activeVehicle.emiPaidMonths}/{activeVehicle.emiTotalMonths})
+                  </span>
+                  <span className="font-mono text-xs font-semibold text-primary tabular-nums">
+                    {formatCurrency(metrics.emiPaidTotal, sym)}
+                  </span>
+                </div>
+                <div className="p-2.5 rounded-lg bg-surface-container-low border border-border">
+                  <span className="font-label text-[11px] text-outline block">Loan Outstanding</span>
+                  <span className="font-mono text-xs font-semibold text-on-surface tabular-nums">
+                    {formatCurrency(metrics.loanOutstanding, sym)}
+                  </span>
+                </div>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-on-surface-variant">Loan Repayment Progress</span>
+                  <span className="font-mono text-[11px] text-on-surface">
+                    {emiProgressPct}% Paid · {formatCurrency(activeVehicle.emiMonthly, sym)}/mo
+                  </span>
+                </div>
+                <div className="w-full h-2 rounded-full bg-surface-container-lowest overflow-hidden">
+                  <div className="h-full rounded-full bg-primary-container" style={{ width: `${emiProgressPct}%` }} />
+                </div>
+              </div>
+            </>
+          ) : (
+            <div className="rounded-lg bg-surface-container-low border border-border p-3 flex items-center justify-between gap-2 text-xs">
+              <span className="text-on-surface-variant">
+                This vehicle is owned outright with no active loan or EMI.
               </span>
+              <span className="font-mono font-semibold text-success shrink-0">Paid</span>
             </div>
-            <div className="p-2.5 rounded-lg bg-surface-container-low border border-border">
-              <span className="font-label text-[11px] text-outline block">Loan Principal</span>
-              <span className="font-mono text-xs font-semibold text-on-surface tabular-nums">
-                {formatCurrency(activeVehicle.loanPrincipal, sym)}
-              </span>
-            </div>
-            <div className="p-2.5 rounded-lg bg-surface-container-low border border-border">
-              <span className="font-label text-[11px] text-outline block">
-                EMI Paid ({activeVehicle.emiPaidMonths}/{activeVehicle.emiTotalMonths})
-              </span>
-              <span className="font-mono text-xs font-semibold text-primary tabular-nums">
-                {formatCurrency(metrics.emiPaidTotal, sym)}
-              </span>
-            </div>
-            <div className="p-2.5 rounded-lg bg-surface-container-low border border-border">
-              <span className="font-label text-[11px] text-outline block">Loan Outstanding</span>
-              <span className="font-mono text-mono-md text-on-surface tabular-nums">
-                {formatCurrency(metrics.loanOutstanding, sym)}
-              </span>
-            </div>
-          </div>
-          <div className="flex flex-col gap-2">
-            <div className="flex items-center justify-between text-body-sm">
-              <span className="text-on-surface-variant">Loan Repayment Progress</span>
-              <span className="font-mono text-mono-sm text-on-surface">
-                {emiProgressPct}% Paid · {formatCurrency(activeVehicle.emiMonthly, sym)}/mo
-              </span>
-            </div>
-            <div className="w-full h-2 rounded-full bg-surface-container-lowest overflow-hidden">
-              <div className="h-full rounded-full bg-primary-container" style={{ width: `${emiProgressPct}%` }} />
-            </div>
-          </div>
+          )}
         </article>
         </TabsContent>
 
