@@ -296,7 +296,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                     setVehicleMenuOpen(false);
                     onOpenQuickAdd('vehicle');
                   }}
-                  className="mt-1 px-2.5 py-2 rounded-lg bg-primary-container text-surface-container-lowest text-label-sm font-medium flex items-center justify-center gap-1.5"
+                  className="mt-1 px-2.5 py-2 rounded-lg bg-primary-container text-white text-label-sm font-medium flex items-center justify-center gap-1.5"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   Add Vehicle
@@ -383,7 +383,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                 >
                   <Bell className="w-4 h-4" />
                   {dueSoonCount > 0 && (
-                    <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-primary-container text-surface-container-lowest font-mono text-[10px] font-semibold flex items-center justify-center">
+                    <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-primary-container text-white font-mono text-[10px] font-semibold flex items-center justify-center">
                       {dueSoonCount}
                     </span>
                   )}

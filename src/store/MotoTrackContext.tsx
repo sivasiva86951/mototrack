@@ -1241,6 +1241,44 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setDb((prev) => {
       const existing = prev.expenses.find((e) => e.id === id);
       if (!existing) return prev;
+      const nowIso = new Date().toISOString();
+      const extraDeleted: Record<string, string> = { [id]: nowIso };
+
+      let nextFuelLogs = prev.fuelLogs;
+      let nextMaintLogs = prev.maintenanceLogs;
+      let nextAccessories = prev.accessories;
+      let nextOdoLogs = prev.odometerLogs;
+
+      if (id.startsWith('exp_fuel_')) {
+        const fuelId = id.replace(/^exp_fuel_/, 'fuel_');
+        const odoId = id.replace(/^exp_fuel_/, 'odo_f_');
+        if (prev.fuelLogs.some((f) => f.id === fuelId)) {
+          nextFuelLogs = prev.fuelLogs.filter((f) => f.id !== fuelId);
+          extraDeleted[fuelId] = nowIso;
+        }
+        if (prev.odometerLogs.some((o) => o.id === odoId)) {
+          nextOdoLogs = prev.odometerLogs.filter((o) => o.id !== odoId);
+          extraDeleted[odoId] = nowIso;
+        }
+      } else if (id.startsWith('exp_maint_')) {
+        const maintId = id.replace(/^exp_maint_/, 'maint_');
+        const odoId = id.replace(/^exp_maint_/, 'odo_m_');
+        if (prev.maintenanceLogs.some((m) => m.id === maintId)) {
+          nextMaintLogs = prev.maintenanceLogs.filter((m) => m.id !== maintId);
+          extraDeleted[maintId] = nowIso;
+        }
+        if (prev.odometerLogs.some((o) => o.id === odoId)) {
+          nextOdoLogs = prev.odometerLogs.filter((o) => o.id !== odoId);
+          extraDeleted[odoId] = nowIso;
+        }
+      } else if (id.startsWith('exp_acc_')) {
+        const accId = id.replace(/^exp_acc_/, 'acc_');
+        if (prev.accessories.some((a) => a.id === accId)) {
+          nextAccessories = prev.accessories.filter((a) => a.id !== accId);
+          extraDeleted[accId] = nowIso;
+        }
+      }
+
       const audit = makeAuditEntry(
         existing.vehicleId,
         'expense',
@@ -1254,8 +1292,12 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       return {
         ...prev,
         expenses: prev.expenses.filter((e) => e.id !== id),
+        fuelLogs: nextFuelLogs,
+        maintenanceLogs: nextMaintLogs,
+        accessories: nextAccessories,
+        odometerLogs: nextOdoLogs,
         auditLogs: [audit, ...(prev.auditLogs || [])],
-        deletedIds: { ...(prev.deletedIds || {}), [id]: new Date().toISOString() },
+        deletedIds: { ...(prev.deletedIds || {}), ...extraDeleted },
       };
     });
   };
@@ -1386,6 +1428,32 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setDb((prev) => {
       const existing = prev.fuelLogs.find((f) => f.id === id);
       if (!existing) return prev;
+      const nowIso = new Date().toISOString();
+      const linkedExpId = id.replace(/^fuel_/, 'exp_fuel_');
+      const linkedOdoId = id.replace(/^fuel_/, 'odo_f_');
+      const fuelAmount = existing.totalAmount ?? Math.round(existing.quantity * existing.pricePerUnit);
+      const deletedMap: Record<string, string> = {
+        [id]: nowIso,
+        [linkedExpId]: nowIso,
+        [linkedOdoId]: nowIso,
+      };
+      // Match linked expense by ID, or fallback to matching legacy fuel expense
+      const matchedExpIds = new Set(
+        prev.expenses
+          .filter(
+            (e) =>
+              e.id === linkedExpId ||
+              (e.vehicleId === existing.vehicleId &&
+                (e.categoryId === 'fuel' || e.categoryId === 'ev_charging') &&
+                e.date === existing.date &&
+                Math.round(e.amount) === Math.round(fuelAmount) &&
+                e.odometer === existing.odometer)
+          )
+          .map((e) => e.id)
+      );
+      matchedExpIds.forEach((eid) => {
+        deletedMap[eid] = nowIso;
+      });
       const audit = makeAuditEntry(
         existing.vehicleId,
         'fuel',
@@ -1405,8 +1473,10 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       return {
         ...prev,
         fuelLogs: prev.fuelLogs.filter((f) => f.id !== id),
+        expenses: prev.expenses.filter((e) => !matchedExpIds.has(e.id)),
+        odometerLogs: prev.odometerLogs.filter((o) => o.id !== linkedOdoId),
         auditLogs: [audit, ...(prev.auditLogs || [])],
-        deletedIds: { ...(prev.deletedIds || {}), [id]: new Date().toISOString() },
+        deletedIds: { ...(prev.deletedIds || {}), ...deletedMap },
       };
     });
   };
@@ -1569,6 +1639,32 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setDb((prev) => {
       const existing = prev.maintenanceLogs.find((m) => m.id === id);
       if (!existing) return prev;
+      const nowIso = new Date().toISOString();
+      const linkedExpId = id.replace(/^maint_/, 'exp_maint_');
+      const linkedOdoId = id.replace(/^maint_/, 'odo_m_');
+      const total =
+        (existing.oilCost || 0) + existing.partsCost + (existing.otherMaterialCost || 0);
+      const deletedMap: Record<string, string> = {
+        [id]: nowIso,
+        [linkedExpId]: nowIso,
+        [linkedOdoId]: nowIso,
+      };
+      const matchedExpIds = new Set(
+        prev.expenses
+          .filter(
+            (e) =>
+              e.id === linkedExpId ||
+              (e.vehicleId === existing.vehicleId &&
+                e.categoryId === 'maintenance' &&
+                e.date === existing.date &&
+                e.title === existing.serviceType &&
+                Math.round(e.amount) === Math.round(total))
+          )
+          .map((e) => e.id)
+      );
+      matchedExpIds.forEach((eid) => {
+        deletedMap[eid] = nowIso;
+      });
       const audit = makeAuditEntry(
         existing.vehicleId,
         'maintenance',
@@ -1588,8 +1684,10 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       return {
         ...prev,
         maintenanceLogs: prev.maintenanceLogs.filter((m) => m.id !== id),
+        expenses: prev.expenses.filter((e) => !matchedExpIds.has(e.id)),
+        odometerLogs: prev.odometerLogs.filter((o) => o.id !== linkedOdoId),
         auditLogs: [audit, ...(prev.auditLogs || [])],
-        deletedIds: { ...(prev.deletedIds || {}), [id]: new Date().toISOString() },
+        deletedIds: { ...(prev.deletedIds || {}), ...deletedMap },
       };
     });
   };
@@ -1597,15 +1695,16 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const addAccessory = (acc: Omit<AccessoryRecord, 'id' | 'userId' | 'vehicleId' | 'createdAt'>) => {
     if (!currentUser || !activeVehicle) return;
     const nowIso = new Date().toISOString();
+    const stamp = Date.now();
     const newAcc: AccessoryRecord = {
       ...acc,
-      id: 'acc_' + Date.now(),
+      id: 'acc_' + stamp,
       userId: currentUser.id,
       vehicleId: activeVehicle.id,
       createdAt: nowIso,
     };
     const linkedExp: ExpenseRecord = {
-      id: 'exp_acc_' + Date.now(),
+      id: 'exp_acc_' + stamp,
       userId: currentUser.id,
       vehicleId: activeVehicle.id,
       title: `${acc.name} (${acc.brand})`,
@@ -1651,6 +1750,27 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       const existing = prev.accessories.find((a) => a.id === id);
       const nowIso = new Date().toISOString();
       const linkedExpId = id.replace(/^acc_/, 'exp_acc_');
+      const deletedMap: Record<string, string> = {
+        [id]: nowIso,
+        [linkedExpId]: nowIso,
+      };
+      const matchedExpIds = new Set(
+        prev.expenses
+          .filter(
+            (e) =>
+              e.id === linkedExpId ||
+              (existing &&
+                e.vehicleId === existing.vehicleId &&
+                e.categoryId === 'accessories' &&
+                e.date === existing.date &&
+                Math.round(e.amount) === Math.round(existing.cost) &&
+                e.title.toLowerCase().includes(existing.name.toLowerCase()))
+          )
+          .map((e) => e.id)
+      );
+      matchedExpIds.forEach((eid) => {
+        deletedMap[eid] = nowIso;
+      });
       const audit = existing
         ? makeAuditEntry(
             existing.vehicleId,
@@ -1666,12 +1786,11 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       return {
         ...prev,
         accessories: prev.accessories.filter((a) => a.id !== id),
-        expenses: prev.expenses.filter((e) => e.id !== linkedExpId),
+        expenses: prev.expenses.filter((e) => !matchedExpIds.has(e.id)),
         auditLogs: audit ? [audit, ...(prev.auditLogs || [])] : prev.auditLogs || [],
         deletedIds: {
           ...(prev.deletedIds || {}),
-          [id]: nowIso,
-          [linkedExpId]: nowIso,
+          ...deletedMap,
         },
       };
     });

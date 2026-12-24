@@ -112,7 +112,7 @@ export const MyBikePage: React.FC<MyBikePageProps> = ({ onNavigate, onOpenAddVeh
           <button
             type="button"
             onClick={onOpenAddVehicle}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary-container text-surface-container-lowest font-label text-label-lg font-medium"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary-container text-white font-label text-label-lg font-medium hover:opacity-90 transition-opacity"
           >
             <Plus className="w-4 h-4" />
             Add Vehicle

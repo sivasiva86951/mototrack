@@ -262,7 +262,7 @@ export const AnalyticsReportsPage: React.FC = () => {
                   onClick={rpt.action}
                   className={`inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl font-label text-label-sm font-medium ${
                     rpt.primary
-                      ? 'bg-primary-container text-surface-container-lowest'
+                      ? 'bg-primary-container text-white hover:opacity-90 transition-opacity'
                       : 'bg-surface-container-high text-on-surface border border-input'
                   }`}
                 >
