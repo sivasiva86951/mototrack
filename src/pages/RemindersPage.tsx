@@ -74,21 +74,21 @@ export const RemindersPage: React.FC<RemindersPageProps> = ({ onNavigate }) => {
             Service &amp; Compliance Reminders
           </h1>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => onNavigate('settings')}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-surface-container-high text-on-surface border border-input font-label text-label-lg"
+            className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-surface-container-high text-on-surface border border-input font-label text-xs font-medium"
           >
-            <SlidersHorizontal className="w-4 h-4 text-primary" />
-            Configure Intervals
+            <SlidersHorizontal className="w-3.5 h-3.5 text-primary shrink-0" />
+            Intervals
           </button>
           <button
             type="button"
             onClick={() => setModalOpen(true)}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary-container text-white font-label text-label-lg font-medium hover:opacity-90 transition-opacity"
+            className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-primary-container text-white font-label text-xs font-semibold hover:opacity-90 transition-opacity"
           >
-            <Plus className="w-4 h-4" />
+            <Plus className="w-3.5 h-3.5 shrink-0" />
             Add Reminder
           </button>
         </div>

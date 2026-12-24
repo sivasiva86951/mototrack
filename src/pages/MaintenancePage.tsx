@@ -279,37 +279,37 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({ onOpenAddMaint
             Service &amp; Free Labour Management
           </h1>
         </div>
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2">
           <button
             type="button"
             onClick={openBulkConfig}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-surface-container-high text-on-surface border border-input font-label text-label-sm font-medium"
+            className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg bg-surface-container-high text-on-surface border border-input font-label text-xs font-medium"
           >
-            <SlidersHorizontal className="w-3.5 h-3.5 text-primary" />
+            <SlidersHorizontal className="w-3.5 h-3.5 text-primary shrink-0" />
             Service Config
           </button>
           <button
             type="button"
             onClick={() => setHistoryFilter({ open: true, title: 'All Activity & Edit History' })}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-surface-container-high text-on-surface border border-input font-label text-label-sm font-medium"
+            className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg bg-surface-container-high text-on-surface border border-input font-label text-xs font-medium"
           >
-            <History className="w-3.5 h-3.5 text-secondary" />
+            <History className="w-3.5 h-3.5 text-secondary shrink-0" />
             Activity Logs
           </button>
           <button
             type="button"
             onClick={() => setScheduleOpen(true)}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-surface-container-high text-on-surface border border-input font-label text-label-sm font-medium"
+            className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg bg-surface-container-high text-on-surface border border-input font-label text-xs font-medium"
           >
-            <BookOpen className="w-3.5 h-3.5 text-primary" />
+            <BookOpen className="w-3.5 h-3.5 text-primary shrink-0" />
             Import
           </button>
           <button
             type="button"
             onClick={onOpenAddMaintenance}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary-container text-on-primary font-label text-label-sm font-semibold"
+            className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-primary-container text-white font-label text-xs font-semibold hover:opacity-90 transition-opacity"
           >
-            <Plus className="w-3.5 h-3.5" />
+            <Plus className="w-3.5 h-3.5 shrink-0" />
             Log Service
           </button>
         </div>

@@ -189,7 +189,7 @@ export function applyVehicleTheme(themeId: ThemeId, colorMode: 'dark' | 'light' 
   } else {
     root.classList.add('dark');
     root.style.setProperty('--rl-primary', theme.primary);
-    root.style.setProperty('--rl-on-primary', theme.onPrimary);
+    root.style.setProperty('--rl-on-primary', '#FFFFFF');
     root.style.setProperty('--rl-primary-container', theme.primaryContainer);
     root.style.setProperty('--rl-secondary', theme.secondary);
     root.style.setProperty('--rl-tertiary', theme.tertiary);
