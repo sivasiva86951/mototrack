@@ -164,20 +164,20 @@ export const SettingsPage: React.FC = () => {
 
       <Tabs defaultValue="profile" className="w-full">
         <TabsList className="w-full sm:w-auto grid grid-cols-4 sm:inline-flex h-auto p-1 gap-1">
-          <TabsTrigger value="profile" className="gap-1 py-1.5">
-            <User className="w-3.5 h-3.5" />
+          <TabsTrigger value="profile" className="flex-col sm:flex-row gap-0.5 sm:gap-1.5 py-1.5 text-[10px] sm:text-xs">
+            <User className="w-3.5 h-3.5 shrink-0" />
             <span className="truncate">Profile</span>
           </TabsTrigger>
-          <TabsTrigger value="vehicle" className="gap-1 py-1.5">
-            <Palette className="w-3.5 h-3.5" />
+          <TabsTrigger value="vehicle" className="flex-col sm:flex-row gap-0.5 sm:gap-1.5 py-1.5 text-[10px] sm:text-xs">
+            <Palette className="w-3.5 h-3.5 shrink-0" />
             <span className="truncate">Vehicle</span>
           </TabsTrigger>
-          <TabsTrigger value="service" className="gap-1 py-1.5">
-            <SlidersHorizontal className="w-3.5 h-3.5" />
+          <TabsTrigger value="service" className="flex-col sm:flex-row gap-0.5 sm:gap-1.5 py-1.5 text-[10px] sm:text-xs">
+            <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
             <span className="truncate">Intervals</span>
           </TabsTrigger>
-          <TabsTrigger value="cloud" className="gap-1 py-1.5">
-            <Cloud className="w-3.5 h-3.5" />
+          <TabsTrigger value="cloud" className="flex-col sm:flex-row gap-0.5 sm:gap-1.5 py-1.5 text-[10px] sm:text-xs">
+            <Cloud className="w-3.5 h-3.5 shrink-0" />
             <span className="truncate">Firebase</span>
           </TabsTrigger>
         </TabsList>

@@ -164,37 +164,37 @@ export const ExpensesPage: React.FC<ExpensesPageProps> = ({ globalSearch, onOpen
           </span>
           <h1 className="font-headline text-headline-lg font-bold text-on-surface">Expenses</h1>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2">
           <button
             type="button"
             onClick={handleExportTamilPdf}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-primary-container/15 text-primary border border-primary-container/40 hover:bg-primary-container/25 font-label text-label-sm font-medium"
+            className="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-lg bg-primary-container/15 text-primary border border-primary-container/40 hover:bg-primary-container/25 font-label text-xs font-medium"
           >
-            <FileDown className="w-4 h-4" />
+            <FileDown className="w-3.5 h-3.5 shrink-0" />
             தமிழ் PDF
           </button>
           <button
             type="button"
             onClick={handleExportPdf}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-surface-container-high text-on-surface border border-input hover:bg-surface-container-highest font-label text-label-sm font-medium"
+            className="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-lg bg-surface-container-high text-on-surface border border-input hover:bg-surface-container-highest font-label text-xs font-medium"
           >
-            <FileDown className="w-4 h-4 text-primary" />
-            Download PDF
+            <FileDown className="w-3.5 h-3.5 text-primary shrink-0" />
+            PDF
           </button>
           <button
             type="button"
             onClick={handleExportCsv}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-surface-container-high text-on-surface border border-input hover:bg-surface-container-highest font-label text-label-sm font-medium"
+            className="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-lg bg-surface-container-high text-on-surface border border-input hover:bg-surface-container-highest font-label text-xs font-medium"
           >
-            <Download className="w-4 h-4 text-secondary" />
-            Export CSV
+            <Download className="w-3.5 h-3.5 text-secondary shrink-0" />
+            CSV
           </button>
           <button
             type="button"
             onClick={onOpenAddExpense}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary-container text-on-primary font-label text-label-sm font-semibold"
+            className="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3.5 py-2 rounded-lg bg-primary-container text-white hover:opacity-90 font-label text-xs font-semibold"
           >
-            <Plus className="w-4 h-4" />
+            <Plus className="w-3.5 h-3.5 shrink-0" />
             Add Expense
           </button>
         </div>
@@ -246,21 +246,21 @@ export const ExpensesPage: React.FC<ExpensesPageProps> = ({ globalSearch, onOpen
           ]}
           className="w-full sm:w-44 shrink-0"
         />
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-1.5 w-full sm:w-auto shrink-0">
           <input
             type="date"
             value={fromDate}
             onChange={(e) => setFromDate(e.target.value)}
             aria-label="From date"
-            className="h-[34px] w-[126px] rounded-lg bg-surface-container-lowest border border-input px-2 font-mono text-xs text-on-surface"
+            className="h-[34px] flex-1 min-w-0 sm:w-[128px] sm:flex-none rounded-lg bg-surface-container-lowest border border-input px-2 font-mono text-xs text-on-surface"
           />
-          <span className="text-xs text-outline">–</span>
+          <span className="text-xs text-outline shrink-0">–</span>
           <input
             type="date"
             value={toDate}
             onChange={(e) => setToDate(e.target.value)}
             aria-label="To date"
-            className="h-[34px] w-[126px] rounded-lg bg-surface-container-lowest border border-input px-2 font-mono text-xs text-on-surface"
+            className="h-[34px] flex-1 min-w-0 sm:w-[128px] sm:flex-none rounded-lg bg-surface-container-lowest border border-input px-2 font-mono text-xs text-on-surface"
           />
         </div>
         <ShadcnSelect

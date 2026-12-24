@@ -82,7 +82,7 @@ export const OdometerPage: React.FC = () => {
 
   return (
     <>
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <div>
           <span className="font-label text-label-sm text-primary uppercase tracking-wider font-medium">
             Verified Meter Log · {activeVehicle.brand} {activeVehicle.model}
@@ -98,7 +98,7 @@ export const OdometerPage: React.FC = () => {
             setError('');
             setModalOpen(true);
           }}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary-container text-on-primary font-label text-label-lg font-medium"
+          className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-primary-container text-white hover:opacity-90 font-label text-xs font-semibold self-start sm:self-auto"
         >
           <Plus className="w-4 h-4" />
           Update Odometer
@@ -106,36 +106,159 @@ export const OdometerPage: React.FC = () => {
       </div>
 
       {/* Summary Cards */}
-      <section className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <article className="rounded-lg bg-card border border-border p-3">
-          <span className="text-label-sm text-on-surface-variant">Current Odometer</span>
-          <h3 className="font-headline text-headline-lg font-bold text-on-surface tabular-nums mt-1">
+      <section className="grid grid-cols-3 gap-2 sm:gap-3">
+        <article className="rounded-lg bg-card border border-border p-2.5 sm:p-3">
+          <span className="text-[10px] sm:text-label-sm text-on-surface-variant block truncate">Current Odo</span>
+          <h3 className="font-headline text-sm sm:text-headline-lg font-bold text-on-surface tabular-nums mt-0.5">
             {activeVehicle.odometer.toLocaleString()} {distUnit}
           </h3>
-          <p className="text-body-sm text-outline mt-1">
-            Initial: {activeVehicle.initialOdometer.toLocaleString()} {distUnit}
+          <p className="text-[10px] sm:text-body-sm text-outline mt-0.5 truncate">
+            Init: {activeVehicle.initialOdometer.toLocaleString()} {distUnit}
           </p>
         </article>
-        <article className="rounded-lg bg-card border border-border p-3">
-          <span className="text-label-sm text-on-surface-variant">Distance Travelled</span>
-          <h3 className="font-headline text-headline-lg font-bold text-primary tabular-nums mt-1">
+        <article className="rounded-lg bg-card border border-border p-2.5 sm:p-3">
+          <span className="text-[10px] sm:text-label-sm text-on-surface-variant block truncate">Travelled</span>
+          <h3 className="font-headline text-sm sm:text-headline-lg font-bold text-primary tabular-nums mt-0.5">
             {distanceTravelled !== null
               ? `${distanceTravelled.toLocaleString()} ${distUnit}`
               : `0 ${distUnit}`}
           </h3>
-          <p className="text-body-sm text-outline mt-1">Calculated from chronological readings</p>
+          <p className="text-[10px] sm:text-body-sm text-outline mt-0.5 truncate">Verified distance</p>
         </article>
-        <article className="rounded-lg bg-card border border-border p-3">
-          <span className="text-label-sm text-on-surface-variant">Verified Readings</span>
-          <h3 className="font-headline text-headline-lg font-bold text-secondary tabular-nums mt-1">
+        <article className="rounded-lg bg-card border border-border p-2.5 sm:p-3">
+          <span className="text-[10px] sm:text-label-sm text-on-surface-variant block truncate">Readings</span>
+          <h3 className="font-headline text-sm sm:text-headline-lg font-bold text-secondary tabular-nums mt-0.5">
             {sortedLogs.length}
           </h3>
-          <p className="text-body-sm text-outline mt-1">Includes fuel &amp; service readings</p>
+          <p className="text-[10px] sm:text-body-sm text-outline mt-0.5 truncate">Total entries</p>
         </article>
       </section>
 
-      {/* Odometer Table */}
-      <section className="rounded-lg bg-card backdrop-blur-md border border-border overflow-x-auto">
+      {/* Mobile Card List (< sm) */}
+      <section className="sm:hidden flex flex-col gap-2">
+        {sortedLogs.length === 0 ? (
+          <div className="rounded-xl border border-border bg-card p-4 text-center text-xs text-outline">
+            No odometer readings recorded yet.
+          </div>
+        ) : (
+          sortedLogs.map((o) =>
+            editingId === o.id ? (
+              <article key={o.id} className="rounded-xl border border-primary/50 bg-card p-3 flex flex-col gap-2">
+                <div className="grid grid-cols-2 gap-2">
+                  <input
+                    type="date"
+                    value={editDraft.date}
+                    onChange={(e) => setEditDraft((p) => ({ ...p, date: e.target.value }))}
+                    className="rounded-lg bg-surface-container-lowest border border-input px-2 py-1.5 font-mono text-xs"
+                  />
+                  <input
+                    type="number"
+                    min="0"
+                    value={editDraft.value}
+                    onChange={(e) => setEditDraft((p) => ({ ...p, value: e.target.value }))}
+                    className="rounded-lg bg-surface-container-lowest border border-input px-2 py-1.5 font-mono text-xs"
+                  />
+                </div>
+                <input
+                  type="text"
+                  value={editDraft.notes}
+                  onChange={(e) => setEditDraft((p) => ({ ...p, notes: e.target.value }))}
+                  placeholder="Notes"
+                  className="rounded-lg bg-surface-container-lowest border border-input px-2.5 py-1.5 text-xs"
+                />
+                <div className="flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setEditingId(null)}
+                    className="px-2.5 py-1 rounded-lg bg-surface-container-high text-xs"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const res = updateOdometerReading(o.id, {
+                        date: editDraft.date,
+                        value: Number(editDraft.value),
+                        notes: editDraft.notes.trim() || undefined,
+                      });
+                      if (res.ok) setEditingId(null);
+                    }}
+                    className="px-3 py-1 rounded-lg bg-primary-container text-white text-xs font-medium"
+                  >
+                    Save
+                  </button>
+                </div>
+              </article>
+            ) : (
+              <article key={o.id} className="rounded-xl border border-border bg-card p-2.5 flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-mono text-xs font-bold text-on-surface tabular-nums">
+                      {o.value.toLocaleString()} {distUnit}
+                    </span>
+                    <span
+                      className={`px-1.5 py-0.5 rounded text-[10px] capitalize ${
+                        o.source === 'correction'
+                          ? 'bg-warning/15 text-warning'
+                          : 'bg-surface-container-high text-on-surface-variant'
+                      }`}
+                    >
+                      {o.source}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-outline font-mono truncate">
+                    {o.date}{o.notes ? ` · ${o.notes}` : ''}
+                  </p>
+                </div>
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingId(o.id);
+                      setEditDraft({ date: o.date, value: String(o.value), notes: o.notes || '' });
+                    }}
+                    aria-label="Edit odometer reading"
+                    className="p-1.5 rounded-lg text-outline hover:text-primary hover:bg-primary/10"
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setHistoryFilter({
+                        open: true,
+                        recordId: o.id,
+                        title: `History · ${o.value.toLocaleString()} ${distUnit}`,
+                      })
+                    }
+                    aria-label="View odometer history"
+                    className="p-1.5 rounded-lg text-outline hover:text-secondary hover:bg-secondary/10"
+                  >
+                    <History className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setConfirmDelete({
+                        label: `Delete odometer reading ${o.value.toLocaleString()} ${distUnit} (${o.date})?`,
+                        onConfirm: () => deleteOdometerReading(o.id),
+                      })
+                    }
+                    aria-label="Delete odometer reading"
+                    className="p-1.5 rounded-lg text-outline hover:text-error hover:bg-error-container/20"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </article>
+            )
+          )
+        )}
+      </section>
+
+      {/* Odometer Table (Desktop/Tablet >= sm) */}
+      <section className="hidden sm:block rounded-lg bg-card backdrop-blur-md border border-border overflow-x-auto">
         <table className="w-full text-left border-collapse min-w-[600px]">
           <thead>
             <tr className="border-b border-border text-label-sm text-outline">
