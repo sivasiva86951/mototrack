@@ -9,6 +9,12 @@ import {
   syncDatabaseToFirebaseStorage,
 } from '../services/firebaseStorageService';
 import { mergeDatabases } from '../utils/dbMerge';
+import {
+  buildFuelWhatsAppMessage,
+  buildMaintenanceWhatsAppMessage,
+  buildReminderWhatsAppMessage,
+  sendAutomatedWhatsApp,
+} from '../utils/whatsapp';
 import { applyVehicleTheme, getDefaultThemeForVehicleType } from '../themes';
 import type {
   AccessoryRecord,
@@ -1373,6 +1379,13 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         auditLogs: [audit, ...(prev.auditLogs || [])],
       };
     });
+
+    if (currentUser.autoWhatsappNotify && currentUser.whatsappNumber) {
+      void sendAutomatedWhatsApp(
+        buildFuelWhatsAppMessage(activeVehicle, newLog, currentUser.currencySymbol, currentUser.distanceUnit),
+        currentUser.whatsappNumber
+      );
+    }
   };
 
   const updateFuelLog = (id: string, patch: Partial<FuelRecord>) => {
@@ -1578,6 +1591,13 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         auditLogs: [audit, ...(prev.auditLogs || [])],
       };
     });
+
+    if (currentUser.autoWhatsappNotify && currentUser.whatsappNumber) {
+      void sendAutomatedWhatsApp(
+        buildMaintenanceWhatsAppMessage(activeVehicle, freeLabourLog, currentUser.currencySymbol, currentUser.distanceUnit),
+        currentUser.whatsappNumber
+      );
+    }
   };
 
   const updateMaintenanceLog = (id: string, patch: Partial<MaintenanceRecord>) => {
@@ -1821,6 +1841,13 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         auditLogs: [audit, ...(prev.auditLogs || [])],
       };
     });
+
+    if (currentUser.autoWhatsappNotify && currentUser.whatsappNumber) {
+      void sendAutomatedWhatsApp(
+        buildReminderWhatsAppMessage(activeVehicle, newRem, currentUser.distanceUnit),
+        currentUser.whatsappNumber
+      );
+    }
   };
 
   const updateReminder = (id: string, patch: Partial<ReminderItem>) => {

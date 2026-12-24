@@ -23,6 +23,40 @@ export function openWhatsAppNotification(message: string, phone?: string): void 
   window.open(url, '_blank', 'noopener,noreferrer');
 }
 
+export interface AutoWhatsAppResult {
+  ok: boolean;
+  configured?: boolean;
+  error?: string;
+}
+
+export async function sendAutomatedWhatsApp(
+  message: string,
+  phone?: string
+): Promise<AutoWhatsAppResult> {
+  const normalized = normalizeWhatsAppNumber(phone);
+  if (!normalized) {
+    return { ok: false, configured: false, error: 'Add a WhatsApp number in Settings → Profile.' };
+  }
+  try {
+    const res = await fetch('/api/whatsapp-notify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ to: normalized, message }),
+    });
+    const data = (await res.json().catch(() => ({}))) as AutoWhatsAppResult;
+    return {
+      ok: Boolean(data.ok),
+      configured: data.configured,
+      error: data.error,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : 'Network error sending WhatsApp alert',
+    };
+  }
+}
+
 export function buildReminderWhatsAppMessage(
   vehicle: VehicleProfile,
   reminder: ReminderItem,

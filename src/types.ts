@@ -74,6 +74,7 @@ export interface AuthUser {
   tourCompleted: boolean;
   activeVehicleId: string;
   whatsappNumber?: string;
+  autoWhatsappNotify?: boolean;
   createdAt: string;
 }
 

@@ -1,5 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { Check, Cloud, Download, Palette, RotateCcw, SlidersHorizontal, Upload, User } from 'lucide-react';
+import { toast } from 'sonner';
+import { Check, Cloud, Download, MessageCircle, Palette, RotateCcw, SlidersHorizontal, Upload, User } from 'lucide-react';
+import { Switch } from '../components/ui/switch';
+import { sendAutomatedWhatsApp } from '../utils/whatsapp';
 import { FirebaseStoragePanel } from '../components/FirebaseStoragePanel';
 import { ShadcnSelect } from '../components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
@@ -29,6 +32,10 @@ export const SettingsPage: React.FC = () => {
   const [currencyCode, setCurrencyCode] = useState(currentUser.currencyCode);
   const [distanceUnit, setDistanceUnit] = useState<'km' | 'mi'>(currentUser.distanceUnit);
   const [whatsappNumber, setWhatsappNumber] = useState(currentUser.whatsappNumber || '');
+  const [autoWhatsappNotify, setAutoWhatsappNotify] = useState(
+    Boolean(currentUser.autoWhatsappNotify)
+  );
+  const [testingWa, setTestingWa] = useState(false);
 
   const [brand, setBrand] = useState(activeVehicle.brand);
   const [model, setModel] = useState(activeVehicle.model);
@@ -98,6 +105,7 @@ export const SettingsPage: React.FC = () => {
       currencySymbol: currencyMap[currencyCode] || '₹',
       distanceUnit,
       whatsappNumber: whatsappNumber.trim() || undefined,
+      autoWhatsappNotify,
     });
     updateVehicle(activeVehicle.id, {
       brand: brand.trim() || 'Vehicle',
@@ -225,18 +233,54 @@ export const SettingsPage: React.FC = () => {
                     ]}
                   />
                 </div>
-                <label className="flex flex-col gap-1 sm:col-span-3">
-                  <span className="font-label text-label-sm text-on-surface-variant">
-                    WhatsApp Number (for Reminder, Fuel &amp; Service Alerts)
-                  </span>
-                  <input
-                    type="tel"
-                    value={whatsappNumber}
-                    onChange={(e) => setWhatsappNumber(e.target.value)}
-                    placeholder="e.g. 9876543210 or +919876543210"
-                    className="h-[34px] w-full rounded-lg bg-surface-container-lowest border border-input px-2.5 font-mono text-xs text-on-surface"
-                  />
-                </label>
+                <div className="flex flex-col gap-2 sm:col-span-3 rounded-lg bg-surface-container-low border border-border p-3">
+                  <label className="flex flex-col gap-1">
+                    <span className="font-label text-label-sm text-on-surface-variant">
+                      WhatsApp Number (for Automated Alerts)
+                    </span>
+                    <div className="flex flex-col sm:flex-row gap-2">
+                      <input
+                        type="tel"
+                        value={whatsappNumber}
+                        onChange={(e) => setWhatsappNumber(e.target.value)}
+                        placeholder="e.g. 9876543210 or +919876543210"
+                        className="h-[34px] flex-1 rounded-lg bg-surface-container-lowest border border-input px-2.5 font-mono text-xs text-on-surface"
+                      />
+                      <button
+                        type="button"
+                        disabled={testingWa || !whatsappNumber.trim()}
+                        onClick={async () => {
+                          setTestingWa(true);
+                          const res = await sendAutomatedWhatsApp(
+                            `MotoTrack test alert for ${activeVehicle.year} ${activeVehicle.brand} ${activeVehicle.model}. Automated WhatsApp alerts are working!`,
+                            whatsappNumber.trim()
+                          );
+                          setTestingWa(false);
+                          if (res.ok) toast.success('Test WhatsApp message sent!');
+                          else toast.error(res.error || 'Could not send test message');
+                        }}
+                        className="h-[34px] px-3 rounded-lg bg-[#25D366]/15 text-[#25D366] border border-[#25D366]/40 text-xs font-medium inline-flex items-center justify-center gap-1.5 disabled:opacity-50 shrink-0"
+                      >
+                        <MessageCircle className="w-3.5 h-3.5" />
+                        {testingWa ? 'Sending...' : 'Send Test Alert'}
+                      </button>
+                    </div>
+                  </label>
+                  <div className="flex items-center justify-between gap-3 pt-1">
+                    <div>
+                      <p className="text-xs font-medium text-on-surface">
+                        Auto-Send WhatsApp Alerts
+                      </p>
+                      <p className="text-[11px] text-muted-foreground">
+                        Automatically notify when you add Fuel, Service/Parts, or Reminders (requires Vercel WhatsApp API env vars).
+                      </p>
+                    </div>
+                    <Switch
+                      checked={autoWhatsappNotify}
+                      onCheckedChange={setAutoWhatsappNotify}
+                    />
+                  </div>
+                </div>
               </div>
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-3 border-t border-border">
                 <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
