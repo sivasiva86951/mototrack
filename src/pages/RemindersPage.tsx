@@ -1,11 +1,16 @@
 import React, { useState } from 'react';
-import { CheckCircle2, History, Pencil, Plus, SlidersHorizontal, Trash2 } from 'lucide-react';
+import { CheckCircle2, History, MessageCircle, Pencil, Plus, SlidersHorizontal, Trash2 } from 'lucide-react';
 import { AuditHistoryModal } from '../components/AuditHistoryModal';
 import { ConfirmDialog } from '../components/ui/confirm-dialog';
 import { ModalWrapper } from '../components/QuickModals';
 import { useActiveVehicle } from '../store/MotoTrackContext';
 import type { PageId } from '../types';
 import { buildVehicleReminders } from '../utils/calculations';
+import {
+  buildAllRemindersWhatsAppMessage,
+  buildReminderWhatsAppMessage,
+  openWhatsAppNotification,
+} from '../utils/whatsapp';
 
 interface RemindersPageProps {
   onNavigate: (page: PageId) => void;
@@ -13,6 +18,7 @@ interface RemindersPageProps {
 
 export const RemindersPage: React.FC<RemindersPageProps> = ({ onNavigate }) => {
   const {
+    currentUser,
     activeVehicle,
     vehicleMaintenanceLogs,
     vehicleCustomReminders,
@@ -77,6 +83,19 @@ export const RemindersPage: React.FC<RemindersPageProps> = ({ onNavigate }) => {
         <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
           <button
             type="button"
+            onClick={() =>
+              openWhatsAppNotification(
+                buildAllRemindersWhatsAppMessage(activeVehicle, reminders, currentUser.distanceUnit),
+                currentUser.whatsappNumber
+              )
+            }
+            className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-[#25D366]/15 text-[#25D366] border border-[#25D366]/40 font-label text-xs font-medium hover:bg-[#25D366]/25 transition-colors col-span-2 sm:col-span-1"
+          >
+            <MessageCircle className="w-3.5 h-3.5 shrink-0" />
+            WhatsApp Summary
+          </button>
+          <button
+            type="button"
             onClick={() => onNavigate('settings')}
             className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-surface-container-high text-on-surface border border-input font-label text-xs font-medium"
           >
@@ -139,8 +158,23 @@ export const RemindersPage: React.FC<RemindersPageProps> = ({ onNavigate }) => {
               </div>
               <div className="flex items-center justify-between gap-2">
                 <p className="text-body-sm text-on-surface-variant">{r.detail}</p>
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openWhatsAppNotification(
+                        buildReminderWhatsAppMessage(activeVehicle, r, currentUser.distanceUnit),
+                        currentUser.whatsappNumber
+                      )
+                    }
+                    title="Send reminder on WhatsApp"
+                    aria-label={`Send ${r.title} on WhatsApp`}
+                    className="p-1.5 rounded-lg bg-[#25D366]/15 text-[#25D366] hover:bg-[#25D366]/25 transition-colors"
+                  >
+                    <MessageCircle className="w-3.5 h-3.5" />
+                  </button>
                 {isCustom && (
-                  <div className="flex items-center gap-1 shrink-0">
+                  <>
                     <button
                       type="button"
                       onClick={() => {
@@ -190,8 +224,9 @@ export const RemindersPage: React.FC<RemindersPageProps> = ({ onNavigate }) => {
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
-                  </div>
+                  </>
                 )}
+                </div>
               </div>
             </article>
           );

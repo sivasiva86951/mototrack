@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   FileText,
   History,
+  MessageCircle,
   Pencil,
   Plus,
   Power,
@@ -26,6 +27,7 @@ import {
   getDefaultScheduleForVehicle,
   validateServiceScheduleItem,
 } from '../utils/maintenanceEngine';
+import { buildMaintenanceWhatsAppMessage, openWhatsAppNotification } from '../utils/whatsapp';
 
 interface MaintenancePageProps {
   onOpenAddMaintenance: () => void;
@@ -792,6 +794,20 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({ onOpenAddMaint
                     </span>
                     <button
                       type="button"
+                      onClick={() =>
+                        openWhatsAppNotification(
+                          buildMaintenanceWhatsAppMessage(activeVehicle, r, sym, distUnit),
+                          currentUser.whatsappNumber
+                        )
+                      }
+                      title="Send service update on WhatsApp"
+                      aria-label="Send service update on WhatsApp"
+                      className="p-1.5 rounded-lg text-[#25D366] hover:bg-[#25D366]/15"
+                    >
+                      <MessageCircle className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => startEditLog(r)}
                       aria-label="Edit service record"
                       className="p-1.5 rounded-lg text-outline hover:text-primary hover:bg-primary/10"
@@ -933,6 +949,20 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({ onOpenAddMaint
                       {formatCurrency(rowMaterialTotal, sym)}
                     </td>
                     <td className="py-2 px-3 text-right whitespace-nowrap">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          openWhatsAppNotification(
+                            buildMaintenanceWhatsAppMessage(activeVehicle, r, sym, distUnit),
+                            currentUser.whatsappNumber
+                          )
+                        }
+                        title="Send service update on WhatsApp"
+                        aria-label="Send service update on WhatsApp"
+                        className="p-1 rounded-lg text-[#25D366] hover:bg-[#25D366]/15"
+                      >
+                        <MessageCircle className="w-3.5 h-3.5" />
+                      </button>
                       <button
                         type="button"
                         onClick={() => startEditLog(r)}

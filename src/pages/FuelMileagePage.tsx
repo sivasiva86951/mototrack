@@ -8,11 +8,12 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { Check, History, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { Check, History, MessageCircle, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { AuditHistoryModal } from '../components/AuditHistoryModal';
 import { ConfirmDialog } from '../components/ui/confirm-dialog';
 import { useActiveVehicle } from '../store/MotoTrackContext';
 import { computeFuelStats, formatCurrency } from '../utils/calculations';
+import { buildFuelWhatsAppMessage, openWhatsAppNotification } from '../utils/whatsapp';
 
 interface FuelMileagePageProps {
   onOpenAddFuel: () => void;
@@ -344,6 +345,20 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
                 <div className="flex items-center gap-1">
                   <button
                     type="button"
+                    onClick={() =>
+                      openWhatsAppNotification(
+                        buildFuelWhatsAppMessage(activeVehicle, l, sym, distUnit),
+                        currentUser.whatsappNumber
+                      )
+                    }
+                    title="Send fuel update on WhatsApp"
+                    aria-label="Send fuel update on WhatsApp"
+                    className="p-1 rounded text-[#25D366] hover:bg-[#25D366]/15"
+                  >
+                    <MessageCircle className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => {
                       setEditingId(l.id);
                       setDraft({
@@ -555,6 +570,20 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
                       {formatCurrency(l.totalCost, sym)}
                     </td>
                     <td className="py-2.5 px-3 text-right whitespace-nowrap">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          openWhatsAppNotification(
+                            buildFuelWhatsAppMessage(activeVehicle, l, sym, distUnit),
+                            currentUser.whatsappNumber
+                          )
+                        }
+                        title="Send fuel update on WhatsApp"
+                        aria-label="Send fuel update on WhatsApp"
+                        className="p-1 rounded-lg text-[#25D366] hover:bg-[#25D366]/15"
+                      >
+                        <MessageCircle className="w-3.5 h-3.5" />
+                      </button>
                       <button
                         type="button"
                         onClick={() => {

@@ -73,6 +73,7 @@ export interface AuthUser {
   onboardingState: OnboardingState;
   tourCompleted: boolean;
   activeVehicleId: string;
+  whatsappNumber?: string;
   createdAt: string;
 }
 
