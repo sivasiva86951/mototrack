@@ -1,6 +1,12 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowRight, Fuel, Zap } from 'lucide-react';
+import { ShadcnSelect } from './ui/select';
+import {
+  composeStationName,
+  getDefaultStationBrand,
+  getStationBrands,
+} from '../config/fuelStations';
 import { useActiveVehicle } from '../store/MotoTrackContext';
 
 export const InitialFuelSetup: React.FC = () => {
@@ -8,7 +14,9 @@ export const InitialFuelSetup: React.FC = () => {
   const isEV = activeVehicle.fuelType === 'Electric';
   const sym = currentUser.currencySymbol;
 
-  const [station, setStation] = useState('');
+  const [stationBrand, setStationBrand] = useState(() => getDefaultStationBrand(isEV));
+  const [stationLocation, setStationLocation] = useState('');
+  const [stationError, setStationError] = useState('');
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   const [odometer, setOdometer] = useState(String(activeVehicle.odometer));
   const [quantity, setQuantity] = useState('');
@@ -22,9 +30,14 @@ export const InitialFuelSetup: React.FC = () => {
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     if (quantity && Number(quantity) > 0) {
+      if (!stationLocation.trim()) {
+        setStationError('Location is required.');
+        return;
+      }
+      setStationError('');
       addFuelLog({
         date,
-        station: station.trim() || (isEV ? 'Charging Station' : 'Fuel Station'),
+        station: composeStationName(stationBrand, stationLocation),
         odometer: Number(odometer) || activeVehicle.odometer,
         quantity: Number(quantity),
         pricePerUnit: Number(pricePerUnit) || 0,
@@ -72,17 +85,34 @@ export const InitialFuelSetup: React.FC = () => {
 
         <form onSubmit={handleSave} className="p-6 flex flex-col gap-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="flex flex-col gap-1">
+              <span className="text-xs text-on-surface-variant">
+                {isEV ? 'Charging Network' : 'Petroleum Station'}
+              </span>
+              <ShadcnSelect
+                value={stationBrand}
+                onValueChange={setStationBrand}
+                options={getStationBrands(isEV)}
+              />
+            </div>
             <label className="flex flex-col gap-1">
               <span className="text-xs text-on-surface-variant">
-                {isEV ? 'Charging Station' : 'Fuel Station'}
+                Location <span className="text-primary">*</span>
               </span>
               <input
                 type="text"
-                value={station}
-                onChange={(e) => setStation(e.target.value)}
-                placeholder={isEV ? 'e.g. Ather Grid / Tata Power' : 'e.g. Shell / IndianOil'}
-                className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3 py-2 text-sm text-on-surface"
+                required={Boolean(quantity && Number(quantity) > 0)}
+                value={stationLocation}
+                onChange={(e) => {
+                  setStationLocation(e.target.value);
+                  if (stationError) setStationError('');
+                }}
+                placeholder={isEV ? 'e.g. T Nagar, Chennai' : 'e.g. Vadalur / Nesapakkam'}
+                className={`w-full h-[34px] rounded-lg bg-surface-container-lowest border px-3 text-xs text-on-surface ${
+                  stationError ? 'border-error' : 'border-input'
+                }`}
               />
+              {stationError && <span className="text-[11px] text-error">{stationError}</span>}
             </label>
             <label className="flex flex-col gap-1">
               <span className="text-xs text-on-surface-variant">Date</span>

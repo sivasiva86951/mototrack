@@ -9,10 +9,18 @@ import {
   YAxis,
 } from 'recharts';
 import { Check, History, MessageCircle, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { toast } from 'sonner';
 import { AuditHistoryModal } from '../components/AuditHistoryModal';
 import { ModalWrapper } from '../components/QuickModals';
 import { ConfirmDialog } from '../components/ui/confirm-dialog';
 import { Pagination, usePagination } from '../components/ui/pagination';
+import { ShadcnSelect } from '../components/ui/select';
+import {
+  composeStationName,
+  getDefaultStationBrand,
+  getStationBrands,
+  parseStationName,
+} from '../config/fuelStations';
 import { useActiveVehicle } from '../store/MotoTrackContext';
 import { computeFuelStats, formatCurrency } from '../utils/calculations';
 import { buildFuelWhatsAppMessage, openWhatsAppNotification } from '../utils/whatsapp';
@@ -26,9 +34,12 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
     useActiveVehicle();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<{ label: string; onConfirm: () => void } | null>(null);
+  const isEV = activeVehicle.fuelType === 'Electric';
+  const stationBrands = getStationBrands(isEV);
   const [draft, setDraft] = useState({
     date: '',
-    station: '',
+    stationBrand: getDefaultStationBrand(isEV),
+    stationLocation: '',
     odometer: '',
     quantity: '',
     pricePerUnit: '',
@@ -43,7 +54,6 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
   const [mobileEditError, setMobileEditError] = useState('');
   const sym = currentUser.currencySymbol;
   const distUnit = currentUser.distanceUnit;
-  const isEV = activeVehicle.fuelType === 'Electric';
   const qtyUnit = isEV ? 'kWh' : 'L';
   const effUnit = isEV ? `${distUnit}/kWh` : `${distUnit}/l`;
 
@@ -410,11 +420,13 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
                   <button
                     type="button"
                     onClick={() => {
+                      const parsed = parseStationName(l.station, isEV);
                       setMobileEditError('');
                       setMobileEditId(l.id);
                       setDraft({
                         date: l.date,
-                        station: l.station,
+                        stationBrand: parsed.brand,
+                        stationLocation: parsed.location,
                         odometer: String(l.odometer),
                         quantity: String(l.quantity),
                         pricePerUnit: String(l.pricePerUnit),
@@ -498,12 +510,24 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
                         />
                       </td>
                       <td className="py-2 px-2">
-                        <input
-                          type="text"
-                          value={draft.station}
-                          onChange={(e) => setDraft((p) => ({ ...p, station: e.target.value }))}
-                          className="w-28 rounded bg-surface-container border border-input px-2 py-1 text-xs"
-                        />
+                        <div className="flex flex-col gap-1 min-w-[150px]">
+                          <ShadcnSelect
+                            value={draft.stationBrand}
+                            onValueChange={(v) => setDraft((p) => ({ ...p, stationBrand: v }))}
+                            options={stationBrands}
+                            className="h-[28px] text-[11px]"
+                          />
+                          <input
+                            type="text"
+                            required
+                            value={draft.stationLocation}
+                            onChange={(e) =>
+                              setDraft((p) => ({ ...p, stationLocation: e.target.value }))
+                            }
+                            placeholder="Location *"
+                            className="w-full rounded bg-surface-container border border-input px-2 py-0.5 text-[11px]"
+                          />
+                        </div>
                       </td>
                       <td className="py-2 px-2">
                         <input
@@ -558,10 +582,14 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
                             const q = Number(draft.quantity);
                             const r = Number(draft.pricePerUnit);
                             const o = Number(draft.odometer);
-                            if (!draft.date || !draft.station.trim() || q <= 0 || r <= 0 || o < 0) return;
+                            if (!draft.stationLocation.trim()) {
+                              toast.error('Location is required.');
+                              return;
+                            }
+                            if (!draft.date || q <= 0 || r <= 0 || o < 0) return;
                             updateFuelLog(l.id, {
                               date: draft.date,
-                              station: draft.station.trim(),
+                              station: composeStationName(draft.stationBrand, draft.stationLocation),
                               odometer: o,
                               quantity: q,
                               pricePerUnit: r,
@@ -638,10 +666,12 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
                       <button
                         type="button"
                         onClick={() => {
+                          const parsed = parseStationName(l.station, isEV);
                           setEditingId(l.id);
                           setDraft({
                             date: l.date,
-                            station: l.station,
+                            stationBrand: parsed.brand,
+                            stationLocation: parsed.location,
                             odometer: String(l.odometer),
                             quantity: String(l.quantity),
                             pricePerUnit: String(l.pricePerUnit),
@@ -722,8 +752,8 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
               const q = Number(draft.quantity);
               const r = Number(draft.pricePerUnit);
               const o = Number(draft.odometer);
-              if (!draft.date || !draft.station.trim()) {
-                setMobileEditError('Date and station name are required.');
+              if (!draft.date || !draft.stationLocation.trim()) {
+                setMobileEditError('Date and station location are required.');
                 return;
               }
               if (Number.isNaN(q) || q <= 0 || Number.isNaN(r) || r <= 0 || Number.isNaN(o) || o < 0) {
@@ -732,7 +762,7 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
               }
               updateFuelLog(mobileEditId, {
                 date: draft.date,
-                station: draft.station.trim(),
+                station: composeStationName(draft.stationBrand, draft.stationLocation),
                 odometer: o,
                 quantity: q,
                 pricePerUnit: r,
@@ -750,16 +780,29 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
                   {mobileEditError}
                 </p>
               )}
-              <label className="flex flex-col gap-1">
-                <span className="text-xs font-medium text-on-surface-variant">Station / Bunk *</span>
-                <input
-                  type="text"
-                  required
-                  value={draft.station}
-                  onChange={(e) => setDraft((p) => ({ ...p, station: e.target.value }))}
-                  className="h-[38px] rounded-lg bg-surface-container-lowest border border-input px-3 text-xs text-on-surface"
-                />
-              </label>
+              <div className="grid grid-cols-1 gap-2.5">
+                <div className="flex flex-col gap-1">
+                  <span className="text-xs font-medium text-on-surface-variant">
+                    {isEV ? 'Charging Network' : 'Petroleum Station'} *
+                  </span>
+                  <ShadcnSelect
+                    value={draft.stationBrand}
+                    onValueChange={(v) => setDraft((p) => ({ ...p, stationBrand: v }))}
+                    options={stationBrands}
+                  />
+                </div>
+                <label className="flex flex-col gap-1">
+                  <span className="text-xs font-medium text-on-surface-variant">Location *</span>
+                  <input
+                    type="text"
+                    required
+                    value={draft.stationLocation}
+                    onChange={(e) => setDraft((p) => ({ ...p, stationLocation: e.target.value }))}
+                    placeholder={isEV ? 'e.g. T Nagar, Chennai' : 'e.g. Vadalur / Nesapakkam'}
+                    className="h-[38px] rounded-lg bg-surface-container-lowest border border-input px-3 text-xs text-on-surface"
+                  />
+                </label>
+              </div>
               <div className="grid grid-cols-2 gap-2.5">
                 <label className="flex flex-col gap-1">
                   <span className="text-xs font-medium text-on-surface-variant">Date *</span>

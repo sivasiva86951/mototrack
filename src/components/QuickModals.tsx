@@ -3,6 +3,11 @@ import { createPortal } from 'react-dom';
 import { motion } from 'framer-motion';
 import { Smartphone, X } from 'lucide-react';
 import { ShadcnSelect } from './ui/select';
+import {
+  composeStationName,
+  getDefaultStationBrand,
+  getStationBrands,
+} from '../config/fuelStations';
 import { useActiveVehicle } from '../store/MotoTrackContext';
 import { MAINTENANCE_TYPES } from '../themes';
 import type { ExpenseRecord } from '../types';
@@ -75,16 +80,24 @@ export const AddFuelModal: React.FC<{ onClose: () => void }> = ({ onClose }) => 
   const [odometer, setOdometer] = useState(String(activeVehicle.odometer));
   const [quantity, setQuantity] = useState('');
   const [pricePerUnit, setPricePerUnit] = useState('');
-  const [station, setStation] = useState('');
+  const [stationBrand, setStationBrand] = useState(() => getDefaultStationBrand(isEV));
+  const [stationLocation, setStationLocation] = useState('');
+  const [stationError, setStationError] = useState('');
   const [date, setDate] = useState(today);
   const [fullTank, setFullTank] = useState(true);
+  const stationBrands = getStationBrands(isEV);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!quantity || !odometer) return;
+    if (!stationLocation.trim()) {
+      setStationError('Location is required.');
+      return;
+    }
+    setStationError('');
     addFuelLog({
       date,
-      station: station.trim() || (isEV ? 'Charging Station' : 'Fuel Station'),
+      station: composeStationName(stationBrand, stationLocation),
       odometer: Number(odometer),
       quantity: Number(quantity),
       pricePerUnit: Number(pricePerUnit) || 0,
@@ -159,26 +172,55 @@ export const AddFuelModal: React.FC<{ onClose: () => void }> = ({ onClose }) => 
               />
             </label>
           </div>
-          <label className="flex flex-col gap-1.5">
-            <span className="text-label-sm text-on-surface-variant">Station / Charger</span>
-            <input
-              type="text"
-              value={station}
-              onChange={(e) => setStation(e.target.value)}
-              placeholder={isEV ? 'e.g. Tata Power / Ather Grid' : 'e.g. Shell / IndianOil'}
-              className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3.5 py-2 text-body-md text-on-surface"
-            />
-          </label>
-          <label className="flex items-center gap-2.5 pt-1">
-            <input
-              type="checkbox"
-              checked={fullTank}
-              onChange={(e) => setFullTank(e.target.checked)}
-              className="rounded-sm bg-surface-container-lowest border-outline-variant text-primary-container"
-            />
-            <span className="text-body-sm text-on-surface">
-              {isEV ? 'Full charge (100%)' : 'Full tank refill (used for accurate km/l calculation)'}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="flex flex-col gap-1.5">
+              <span className="text-label-sm text-on-surface-variant">
+                {isEV ? 'Charging Network' : 'Petroleum Station'} <span className="text-primary">*</span>
+              </span>
+              <ShadcnSelect
+                value={stationBrand}
+                onValueChange={setStationBrand}
+                options={stationBrands}
+              />
+            </div>
+            <label className="flex flex-col gap-1.5">
+              <span className="text-label-sm text-on-surface-variant">
+                Location <span className="text-primary">*</span>
+              </span>
+              <input
+                type="text"
+                required
+                value={stationLocation}
+                onChange={(e) => {
+                  setStationLocation(e.target.value);
+                  if (stationError) setStationError('');
+                }}
+                placeholder={isEV ? 'e.g. T Nagar, Chennai' : 'e.g. Vadalur / Nesapakkam'}
+                className={`w-full h-[34px] rounded-lg bg-surface-container-lowest border px-3 text-xs text-on-surface ${
+                  stationError ? 'border-error' : 'border-input'
+                }`}
+              />
+              {stationError && <span className="text-[11px] text-error">{stationError}</span>}
+            </label>
+          </div>
+          <label className="flex items-center justify-between gap-2.5 pt-1">
+            <span className="inline-flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={fullTank}
+                onChange={(e) => setFullTank(e.target.checked)}
+                className="rounded-sm bg-surface-container-lowest border-outline-variant text-primary-container"
+              />
+              <span className="text-body-sm text-on-surface">
+                {isEV ? 'Full charge (100%)' : 'Full tank refill (accurate km/l)'}
+              </span>
             </span>
+            {quantity && pricePerUnit && (
+              <span className="font-mono text-xs font-bold text-primary tabular-nums shrink-0">
+                {currentUser.currencySymbol}
+                {Math.round(Number(quantity) * Number(pricePerUnit)).toLocaleString()}
+              </span>
+            )}
           </label>
         </div>
         <footer className="flex items-center justify-end gap-3 px-6 py-4 bg-surface-container border-t border-outline-variant/40">

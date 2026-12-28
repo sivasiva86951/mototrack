@@ -7,6 +7,12 @@ import {
   getCategoryConfigByIdOrName,
   type DynamicFieldKey,
 } from '../config/expenseCategories';
+import {
+  composeStationName,
+  getDefaultStationBrand,
+  getStationBrands,
+  parseStationName,
+} from '../config/fuelStations';
 import { useActiveVehicle } from '../store/MotoTrackContext';
 import type { ExpenseRecord } from '../types';
 import { formatIndianRegistrationInput } from '../utils/indianRegistration';
@@ -57,6 +63,48 @@ export const DynamicExpenseForm: React.FC<DynamicExpenseFormProps> = ({
       );
 
   const [categoryId, setCategoryId] = useState(initialCat.id);
+  const [stationBrand, setStationBrand] = useState<string>(() => {
+    const isEvCat = initialCat.id === 'ev_charging';
+    if (initialExpense && (initialCat.id === 'fuel' || isEvCat)) {
+      const directFuelId = initialExpense.id.replace(/^exp_fuel_/, 'fuel_');
+      const linkedFuel =
+        vehicleFuelLogs.find((f) => f.id === directFuelId) ||
+        vehicleFuelLogs.find(
+          (f) =>
+            f.date === initialExpense.date &&
+            f.odometer === initialExpense.odometer &&
+            Math.round(f.totalAmount ?? Math.round(f.quantity * f.pricePerUnit)) ===
+              Math.round(initialExpense.amount)
+        );
+      const rawStation =
+        linkedFuel?.station ||
+        String(initialExpense.metadata?.station || '') ||
+        initialExpense.title.replace(/\s*\([\d.]+\s*(?:L|kWh)\)$/i, '').trim();
+      return parseStationName(rawStation, isEvCat).brand;
+    }
+    return getDefaultStationBrand(isEvCat);
+  });
+  const [stationLocation, setStationLocation] = useState<string>(() => {
+    const isEvCat = initialCat.id === 'ev_charging';
+    if (initialExpense && (initialCat.id === 'fuel' || isEvCat)) {
+      const directFuelId = initialExpense.id.replace(/^exp_fuel_/, 'fuel_');
+      const linkedFuel =
+        vehicleFuelLogs.find((f) => f.id === directFuelId) ||
+        vehicleFuelLogs.find(
+          (f) =>
+            f.date === initialExpense.date &&
+            f.odometer === initialExpense.odometer &&
+            Math.round(f.totalAmount ?? Math.round(f.quantity * f.pricePerUnit)) ===
+              Math.round(initialExpense.amount)
+        );
+      const rawStation =
+        linkedFuel?.station ||
+        String(initialExpense.metadata?.station || '') ||
+        initialExpense.title.replace(/\s*\([\d.]+\s*(?:L|kWh)\)$/i, '').trim();
+      return parseStationName(rawStation, isEvCat).location;
+    }
+    return '';
+  });
   const [values, setValues] = useState<Record<string, string | number | boolean>>(() => {
     const today = new Date().toISOString().slice(0, 10);
     if (initialExpense) {
@@ -119,6 +167,9 @@ export const DynamicExpenseForm: React.FC<DynamicExpenseFormProps> = ({
   const handleCategoryChange = (nextId: string) => {
     const nextCfg = getCategoryConfigByIdOrName(nextId);
     setCategoryId(nextId);
+    if (nextId === 'fuel' || nextId === 'ev_charging') {
+      setStationBrand(getDefaultStationBrand(nextId === 'ev_charging'));
+    }
     setErrors({});
     setValues((prev) => ({
       ...prev,
@@ -162,7 +213,13 @@ export const DynamicExpenseForm: React.FC<DynamicExpenseFormProps> = ({
     e.preventDefault();
     const newErrors: Record<string, string> = {};
 
+    const isFuelCategory = config.id === 'fuel' || config.id === 'ev_charging';
+    const composedStation = isFuelCategory
+      ? composeStationName(stationBrand, stationLocation)
+      : '';
+
     for (const reqKey of config.requiredFields) {
+      if (isFuelCategory && reqKey === 'station') continue;
       const val = values[reqKey];
       if (val === undefined || val === null || String(val).trim() === '') {
         const label = config.fieldOverrides?.[reqKey]?.label || FIELD_REGISTRY[reqKey].label;
@@ -172,6 +229,10 @@ export const DynamicExpenseForm: React.FC<DynamicExpenseFormProps> = ({
       } else if (reqKey === 'quantity' && Number(val) <= 0) {
         newErrors[reqKey] = 'Quantity must be greater than 0.';
       }
+    }
+
+    if (isFuelCategory && !stationLocation.trim()) {
+      newErrors.station = 'Location is required.';
     }
 
     if (Object.keys(newErrors).length > 0) {
@@ -195,15 +256,17 @@ export const DynamicExpenseForm: React.FC<DynamicExpenseFormProps> = ({
         metadata[k] = values[k];
       }
     }
+    if (isFuelCategory) {
+      metadata.station = composedStation;
+    }
 
     const effectiveDate = String(values.date || values.policyStartDate || new Date().toISOString().slice(0, 10));
     const effectiveAmount = Number(values.amount) || 0;
     const effectiveOdo = visibleFields.includes('odometer') && values.odometer !== '' ? Number(values.odometer) : undefined;
 
     let derivedTitle = String(values.title || '').trim();
-    if (config.id === 'fuel' || config.id === 'ev_charging') {
-      const cleanStation = String(values.station || config.name).trim();
-      derivedTitle = `${cleanStation} (${Number(values.quantity).toFixed(1)} ${config.id === 'ev_charging' ? 'kWh' : 'L'})`;
+    if (isFuelCategory) {
+      derivedTitle = `${composedStation} (${Number(values.quantity).toFixed(1)} ${config.id === 'ev_charging' ? 'kWh' : 'L'})`;
     } else if (!derivedTitle) {
       if (config.id === 'insurance') {
         derivedTitle = `${values.insuranceCompany} · ${values.policyType}`;
@@ -252,7 +315,7 @@ export const DynamicExpenseForm: React.FC<DynamicExpenseFormProps> = ({
         if (matchedFuel && qty > 0) {
           updateFuelLog(matchedFuel.id, {
             date: effectiveDate,
-            station: String(values.station || 'Fuel Station').trim(),
+            station: composedStation,
             odometer: effectiveOdo ?? activeVehicle.odometer,
             quantity: qty,
             pricePerUnit: Number((effectiveAmount / qty).toFixed(2)),
@@ -270,7 +333,7 @@ export const DynamicExpenseForm: React.FC<DynamicExpenseFormProps> = ({
       const qty = Number(values.quantity) || 0;
       addFuelLog({
         date: effectiveDate,
-        station: String(values.station || (config.id === 'ev_charging' ? 'Charging Station' : 'Fuel Station')),
+        station: composedStation,
         odometer: effectiveOdo ?? activeVehicle.odometer,
         quantity: qty,
         pricePerUnit: qty > 0 ? Number((effectiveAmount / qty).toFixed(2)) : 0,
@@ -373,6 +436,49 @@ export const DynamicExpenseForm: React.FC<DynamicExpenseFormProps> = ({
                 />
                 <span className="text-xs text-on-surface">{displayLabel}</span>
               </label>
+            );
+          }
+
+          if (key === 'station' && (config.id === 'fuel' || config.id === 'ev_charging')) {
+            const isEvCat = config.id === 'ev_charging';
+            return (
+              <div key={key} className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="flex flex-col gap-1">
+                  <span className="text-xs text-on-surface-variant">
+                    {isEvCat ? 'Charging Network' : 'Petroleum Station'}{' '}
+                    <span className="text-primary">*</span>
+                  </span>
+                  <ShadcnSelect
+                    value={stationBrand}
+                    onValueChange={setStationBrand}
+                    options={getStationBrands(isEvCat)}
+                  />
+                </div>
+                <label className="flex flex-col gap-1">
+                  <span className="text-xs text-on-surface-variant">
+                    Location <span className="text-primary">*</span>
+                  </span>
+                  <input
+                    type="text"
+                    required
+                    value={stationLocation}
+                    onChange={(e) => {
+                      setStationLocation(e.target.value);
+                      setErrors((prev) => {
+                        if (!prev.station) return prev;
+                        const copy = { ...prev };
+                        delete copy.station;
+                        return copy;
+                      });
+                    }}
+                    placeholder={isEvCat ? 'e.g. T Nagar, Chennai' : 'e.g. Vadalur / Nesapakkam'}
+                    className={`w-full h-[34px] rounded-lg bg-surface-container-lowest border px-3 text-xs text-on-surface focus:outline-none ${
+                      err ? 'border-error' : 'border-input focus:border-primary'
+                    }`}
+                  />
+                  {err && <span className="text-[11px] text-error">{err}</span>}
+                </label>
+              </div>
             );
           }
 
