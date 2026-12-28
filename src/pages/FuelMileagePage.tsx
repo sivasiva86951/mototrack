@@ -10,6 +10,7 @@ import {
 } from 'recharts';
 import { Check, History, MessageCircle, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { AuditHistoryModal } from '../components/AuditHistoryModal';
+import { ModalWrapper } from '../components/QuickModals';
 import { ConfirmDialog } from '../components/ui/confirm-dialog';
 import { Pagination, usePagination } from '../components/ui/pagination';
 import { useActiveVehicle } from '../store/MotoTrackContext';
@@ -37,6 +38,9 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
     open: false,
   });
   const [chartMetric, setChartMetric] = useState<'spent' | 'efficiency'>('spent');
+  const [mobileView, setMobileView] = useState<'logs' | 'analytics'>('logs');
+  const [mobileEditId, setMobileEditId] = useState<string | null>(null);
+  const [mobileEditError, setMobileEditError] = useState('');
   const sym = currentUser.currencySymbol;
   const distUnit = currentUser.distanceUnit;
   const isEV = activeVehicle.fuelType === 'Electric';
@@ -75,27 +79,89 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
 
   return (
     <>
-      <div className="shrink-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <span className="font-label text-label-sm text-primary uppercase tracking-wider font-medium">
+      <div className="shrink-0 flex items-center justify-between gap-2">
+        <div className="min-w-0">
+          <span className="hidden sm:block font-label text-label-sm text-primary uppercase tracking-wider font-medium">
             {isEV ? 'Full-Charge-to-Full-Charge Telemetry' : 'Full-Tank-to-Full-Tank Telemetry'}
           </span>
-          <h1 className="font-headline text-headline-lg font-bold text-on-surface">
+          <h1 className="font-headline text-headline-lg font-bold text-on-surface leading-tight truncate">
             {isEV ? 'Charging & Range' : 'Fuel & Mileage'}
           </h1>
         </div>
         <button
           type="button"
           onClick={onOpenAddFuel}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary-container text-white font-label text-label-lg font-medium hover:opacity-90 transition-opacity"
+          className="inline-flex items-center gap-1.5 px-3 sm:px-4 h-[34px] sm:h-[38px] rounded-lg sm:rounded-xl bg-primary-container text-white font-label text-xs sm:text-label-lg font-semibold hover:opacity-90 transition-opacity shrink-0"
         >
-          <Plus className="w-4 h-4" />
-          {isEV ? 'Log Charging Session' : 'Log Fuel Refill'}
+          <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+          <span className="sm:hidden">{isEV ? 'Add Charge' : 'Add Fuel'}</span>
+          <span className="hidden sm:inline">{isEV ? 'Log Charging Session' : 'Log Fuel Refill'}</span>
         </button>
       </div>
 
-      {/* 6 KPI Cards */}
-      <section className="shrink-0 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3">
+      {/* Mobile Compact Summary + View Switcher (< sm) — leaves full screen height for fuel logs */}
+      <div className="sm:hidden shrink-0 flex flex-col gap-2">
+        <div className="grid grid-cols-2 gap-2">
+          <div className="rounded-lg bg-card border border-border px-2.5 py-2 flex items-center justify-between gap-1.5 min-w-0">
+            <div className="min-w-0">
+              <span className="text-[10px] text-on-surface-variant block truncate">
+                {isEV ? 'Total Charging' : 'Total Fuel'}
+              </span>
+              <span className="font-headline text-sm font-bold text-primary tabular-nums block leading-tight">
+                {formatCurrency(stats.totalSpent, sym)}
+              </span>
+            </div>
+            <span className="font-mono text-[10px] text-outline tabular-nums shrink-0">
+              {stats.totalQuantity.toFixed(1)}{qtyUnit}
+            </span>
+          </div>
+          <div className="rounded-lg bg-card border border-border px-2.5 py-2 flex items-center justify-between gap-1.5 min-w-0">
+            <div className="min-w-0">
+              <span className="text-[10px] text-on-surface-variant block truncate">
+                {isEV ? 'Avg Efficiency' : 'Avg Mileage'}
+              </span>
+              <span className="font-headline text-sm font-bold text-on-surface tabular-nums block leading-tight">
+                {stats.avgEfficiency !== null ? `${stats.avgEfficiency.toFixed(1)} ${effUnit}` : '—'}
+              </span>
+            </div>
+            <span className="font-mono text-[10px] text-outline tabular-nums shrink-0">
+              {stats.rows.length} {stats.rows.length === 1 ? 'log' : 'logs'}
+            </span>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-surface-container-low border border-border">
+          <button
+            type="button"
+            onClick={() => setMobileView('logs')}
+            className={`h-[30px] rounded-md text-xs font-semibold transition-colors ${
+              mobileView === 'logs'
+                ? 'bg-primary-container text-white shadow-xs'
+                : 'text-on-surface-variant hover:text-on-surface'
+            }`}
+          >
+            {isEV ? `Sessions (${stats.rows.length})` : `Fuel Logs (${stats.rows.length})`}
+          </button>
+          <button
+            type="button"
+            onClick={() => setMobileView('analytics')}
+            className={`h-[30px] rounded-md text-xs font-semibold transition-colors ${
+              mobileView === 'analytics'
+                ? 'bg-primary-container text-white shadow-xs'
+                : 'text-on-surface-variant hover:text-on-surface'
+            }`}
+          >
+            Stats &amp; Chart
+          </button>
+        </div>
+      </div>
+
+      {/* 6 KPI Cards (always visible on desktop/tablet; shown under Stats & Chart on mobile) */}
+      <section
+        className={`${
+          mobileView === 'analytics' ? 'grid' : 'hidden sm:grid'
+        } shrink-0 grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3`}
+      >
         <article className="rounded-lg bg-card border border-border p-2.5 sm:p-3">
           <span className="font-label text-[10px] sm:text-label-sm text-on-surface-variant block truncate">
             {isEV ? 'Total Charging Spent' : 'Total Fuel Spent'}
@@ -172,7 +238,11 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
 
       {/* Fuel Spend & Mileage Trend Chart (Recharts) */}
       {trendData.length >= 2 && (
-        <section className="shrink-0 rounded-xl bg-card border border-border p-2.5 sm:p-3 flex flex-col gap-1.5">
+        <section
+          className={`${
+            mobileView === 'analytics' ? 'flex' : 'hidden sm:flex'
+          } shrink-0 rounded-xl bg-card border border-border p-2.5 sm:p-3 flex-col gap-1.5`}
+        >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-sm font-semibold text-on-surface">
@@ -255,131 +325,74 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
         </section>
       )}
 
-      {/* Mobile Card View (< sm) */}
-      <section className="sm:hidden flex-1 min-h-0 overflow-y-auto overscroll-contain flex flex-col gap-2 pr-0.5">
+      {/* Mobile Empty Hint under Analytics tab */}
+      {mobileView === 'analytics' && trendData.length < 2 && (
+        <div className="sm:hidden rounded-xl border border-border bg-card p-4 text-center text-xs text-muted-foreground">
+          Add at least 2 {isEV ? 'charging sessions' : 'fuel refills'} to unlock spend and mileage trend charts.
+        </div>
+      )}
+
+      {/* Mobile Card View (< sm, shown on Logs tab with full viewport height!) */}
+      <section
+        className={`${
+          mobileView === 'logs' ? 'flex sm:hidden' : 'hidden'
+        } flex-1 min-h-0 overflow-y-auto overscroll-contain flex-col gap-2 pr-0.5`}
+      >
         {stats.rows.length === 0 ? (
-          <div className="rounded-xl border border-border bg-card p-3 text-center text-xs text-muted-foreground">
-            No {isEV ? 'charging' : 'fuel'} records yet.
+          <div className="rounded-xl border border-border bg-card p-5 text-center flex flex-col items-center gap-2">
+            <p className="text-xs font-medium text-on-surface">
+              No {isEV ? 'charging' : 'fuel'} records yet.
+            </p>
+            <button
+              type="button"
+              onClick={onOpenAddFuel}
+              className="px-3.5 h-[34px] rounded-lg bg-primary-container text-white text-xs font-semibold"
+            >
+              {isEV ? 'Log First Charge' : 'Log First Refill'}
+            </button>
           </div>
         ) : (
-          pagination.pageItems.map((l) =>
-            editingId === l.id ? (
-              <article
-                key={l.id}
-                className="rounded-xl border border-primary/50 bg-card p-3 flex flex-col gap-2"
-              >
-                <div className="grid grid-cols-2 gap-2">
-                  <input
-                    type="date"
-                    value={draft.date}
-                    onChange={(e) => setDraft((p) => ({ ...p, date: e.target.value }))}
-                    className="rounded-lg bg-surface-container-lowest border border-input px-2 py-1 font-mono text-xs"
-                  />
-                  <input
-                    type="text"
-                    value={draft.station}
-                    onChange={(e) => setDraft((p) => ({ ...p, station: e.target.value }))}
-                    placeholder="Station"
-                    className="rounded-lg bg-surface-container-lowest border border-input px-2 py-1 text-xs"
-                  />
-                  <input
-                    type="number"
-                    min="0"
-                    value={draft.odometer}
-                    onChange={(e) => setDraft((p) => ({ ...p, odometer: e.target.value }))}
-                    placeholder="Odometer"
-                    className="rounded-lg bg-surface-container-lowest border border-input px-2 py-1 font-mono text-xs"
-                  />
-                  <input
-                    type="number"
-                    min="0.01"
-                    step="0.01"
-                    value={draft.quantity}
-                    onChange={(e) => setDraft((p) => ({ ...p, quantity: e.target.value }))}
-                    placeholder={qtyUnit}
-                    className="rounded-lg bg-surface-container-lowest border border-input px-2 py-1 font-mono text-xs"
-                  />
-                  <input
-                    type="number"
-                    min="0.01"
-                    step="0.01"
-                    value={draft.pricePerUnit}
-                    onChange={(e) => setDraft((p) => ({ ...p, pricePerUnit: e.target.value }))}
-                    placeholder={`Rate/${qtyUnit}`}
-                    className="rounded-lg bg-surface-container-lowest border border-input px-2 py-1 font-mono text-xs"
-                  />
-                  <label className="inline-flex items-center gap-1.5 text-xs px-2">
-                    <input
-                      type="checkbox"
-                      checked={draft.fullTank}
-                      onChange={(e) => setDraft((p) => ({ ...p, fullTank: e.target.checked }))}
-                    />
-                    Full Tank
-                  </label>
-                </div>
-                <div className="flex justify-end gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setEditingId(null)}
-                    className="px-2.5 py-1 rounded-lg bg-surface-container-high text-xs"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const q = Number(draft.quantity);
-                      const r = Number(draft.pricePerUnit);
-                      const o = Number(draft.odometer);
-                      if (!draft.date || !draft.station.trim() || q <= 0 || r <= 0 || o < 0) return;
-                      updateFuelLog(l.id, {
-                        date: draft.date,
-                        station: draft.station.trim(),
-                        odometer: o,
-                        quantity: q,
-                        pricePerUnit: r,
-                        totalAmount: Math.round(q * r),
-                        fullTank: draft.fullTank,
-                      });
-                      setEditingId(null);
-                    }}
-                    className="px-3 py-1 rounded-lg bg-primary-container text-white text-xs font-medium"
-                  >
-                    Save
-                  </button>
-                </div>
-              </article>
-            ) : (
-              <article
-                key={l.id}
-                className="rounded-xl border border-border bg-card p-3 flex flex-col gap-2"
-              >
+          pagination.pageItems.map((l) => (
+            <article
+              key={l.id}
+              className="rounded-xl border border-border bg-card p-2.5 flex flex-col gap-1.5"
+            >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <div className="flex items-center gap-1.5">
-                    <span className="font-semibold text-xs text-on-surface truncate">{l.station}</span>
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span className="font-headline font-semibold text-xs text-on-surface truncate">
+                      {l.station}
+                    </span>
                     <span
-                      className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${
+                      className={`px-1.5 py-0.5 rounded text-[9.5px] font-semibold shrink-0 ${
                         l.fullTank ? 'bg-success/15 text-success' : 'bg-warning/15 text-warning'
                       }`}
                     >
                       {l.fullTank ? 'Full' : 'Partial'}
                     </span>
                   </div>
-                  <span className="font-mono text-[11px] text-muted-foreground">
-                    {l.date} · {l.odometer.toLocaleString()} {distUnit}
-                  </span>
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[10.5px] text-muted-foreground tabular-nums mt-0.5">
+                    <span>{l.date}</span>
+                    <span>·</span>
+                    <span>{l.odometer.toLocaleString()} {distUnit}</span>
+                    <span>·</span>
+                    <span>{l.quantity.toFixed(1)} {qtyUnit} @ {sym}{l.pricePerUnit.toFixed(1)}</span>
+                  </div>
                 </div>
-                <span className="font-mono text-sm font-bold text-primary shrink-0">
+                <span className="font-headline text-sm font-bold text-primary tabular-nums shrink-0">
                   {formatCurrency(l.totalCost, sym)}
                 </span>
               </div>
-              <div className="flex items-center justify-between text-[11px] border-t border-border/60 pt-1.5">
-                <span className="font-mono text-muted-foreground">
-                  {l.quantity.toFixed(1)} {qtyUnit} @ {sym}{l.pricePerUnit.toFixed(2)} ·{' '}
-                  <span className={l.computedEfficiency ? 'text-primary' : ''}>{l.efficiencyLabel}</span>
+
+              <div className="flex items-center justify-between gap-2 border-t border-border/60 pt-1.5">
+                <span
+                  className={`text-[10.5px] font-mono tabular-nums truncate ${
+                    l.computedEfficiency ? 'text-success font-semibold' : 'text-outline'
+                  }`}
+                >
+                  {l.efficiencyLabel}
                 </span>
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-1 shrink-0">
                   <button
                     type="button"
                     onClick={() =>
@@ -390,14 +403,15 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
                     }
                     title="Send fuel update on WhatsApp"
                     aria-label="Send fuel update on WhatsApp"
-                    className="p-1 rounded text-[#25D366] hover:bg-[#25D366]/15"
+                    className="w-8 h-8 inline-flex items-center justify-center rounded-lg bg-[#25D366]/10 text-[#15803d] dark:text-[#25D366]"
                   >
                     <MessageCircle className="w-3.5 h-3.5" />
                   </button>
                   <button
                     type="button"
                     onClick={() => {
-                      setEditingId(l.id);
+                      setMobileEditError('');
+                      setMobileEditId(l.id);
                       setDraft({
                         date: l.date,
                         station: l.station,
@@ -408,7 +422,7 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
                       });
                     }}
                     aria-label="Edit fuel log"
-                    className="p-1 rounded text-muted-foreground hover:text-primary"
+                    className="w-8 h-8 inline-flex items-center justify-center rounded-lg bg-surface-container-high text-on-surface-variant hover:text-primary"
                   >
                     <Pencil className="w-3.5 h-3.5" />
                   </button>
@@ -422,7 +436,7 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
                       })
                     }
                     aria-label="View fuel log history"
-                    className="p-1 rounded text-muted-foreground hover:text-secondary"
+                    className="w-8 h-8 inline-flex items-center justify-center rounded-lg bg-surface-container-high text-on-surface-variant hover:text-secondary"
                   >
                     <History className="w-3.5 h-3.5" />
                   </button>
@@ -435,15 +449,14 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
                       });
                     }}
                     aria-label="Delete fuel log"
-                    className="p-1 rounded text-muted-foreground hover:text-error"
+                    className="w-8 h-8 inline-flex items-center justify-center rounded-lg bg-red-50 dark:bg-error-container/25 text-red-600 dark:text-error"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 </div>
               </div>
-              </article>
-            )
-          )
+            </article>
+          ))
         )}
       </section>
 
@@ -688,8 +701,159 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
         onPageChange={pagination.setPage}
         onPageSizeChange={pagination.setPageSize}
         itemLabel={isEV ? 'sessions' : 'refills'}
-        className="rounded-lg border border-border"
+        className={`rounded-lg border border-border ${
+          mobileView === 'analytics' ? 'hidden sm:flex' : ''
+        }`}
       />
+
+      {/* Mobile-Friendly Fuel Edit Modal (avoids soft-keyboard squishing inline cards) */}
+      {mobileEditId && (
+        <ModalWrapper
+          title={isEV ? 'Edit Charging Session' : 'Edit Fuel Refill'}
+          subtitle="Updates both Fuel & Mileage and Expenses automatically."
+          onClose={() => {
+            setMobileEditId(null);
+            setMobileEditError('');
+          }}
+        >
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const q = Number(draft.quantity);
+              const r = Number(draft.pricePerUnit);
+              const o = Number(draft.odometer);
+              if (!draft.date || !draft.station.trim()) {
+                setMobileEditError('Date and station name are required.');
+                return;
+              }
+              if (Number.isNaN(q) || q <= 0 || Number.isNaN(r) || r <= 0 || Number.isNaN(o) || o < 0) {
+                setMobileEditError('Enter valid positive numbers for quantity, rate, and odometer.');
+                return;
+              }
+              updateFuelLog(mobileEditId, {
+                date: draft.date,
+                station: draft.station.trim(),
+                odometer: o,
+                quantity: q,
+                pricePerUnit: r,
+                totalAmount: Math.round(q * r),
+                fullTank: draft.fullTank,
+              });
+              setMobileEditId(null);
+              setMobileEditError('');
+            }}
+            className="flex flex-col"
+          >
+            <div className="p-3.5 flex flex-col gap-3">
+              {mobileEditError && (
+                <p className="rounded-lg bg-red-50 dark:bg-error-container/30 border border-red-200 dark:border-error/40 px-2.5 py-1.5 text-xs text-red-600 dark:text-error">
+                  {mobileEditError}
+                </p>
+              )}
+              <label className="flex flex-col gap-1">
+                <span className="text-xs font-medium text-on-surface-variant">Station / Bunk *</span>
+                <input
+                  type="text"
+                  required
+                  value={draft.station}
+                  onChange={(e) => setDraft((p) => ({ ...p, station: e.target.value }))}
+                  className="h-[38px] rounded-lg bg-surface-container-lowest border border-input px-3 text-xs text-on-surface"
+                />
+              </label>
+              <div className="grid grid-cols-2 gap-2.5">
+                <label className="flex flex-col gap-1">
+                  <span className="text-xs font-medium text-on-surface-variant">Date *</span>
+                  <input
+                    type="date"
+                    required
+                    value={draft.date}
+                    onChange={(e) => setDraft((p) => ({ ...p, date: e.target.value }))}
+                    className="h-[38px] rounded-lg bg-surface-container-lowest border border-input px-2.5 font-mono text-xs text-on-surface"
+                  />
+                </label>
+                <label className="flex flex-col gap-1">
+                  <span className="text-xs font-medium text-on-surface-variant">
+                    Odometer ({distUnit}) *
+                  </span>
+                  <input
+                    type="number"
+                    required
+                    min="0"
+                    value={draft.odometer}
+                    onChange={(e) => setDraft((p) => ({ ...p, odometer: e.target.value }))}
+                    className="h-[38px] rounded-lg bg-surface-container-lowest border border-input px-2.5 font-mono text-xs text-on-surface"
+                  />
+                </label>
+              </div>
+              <div className="grid grid-cols-2 gap-2.5">
+                <label className="flex flex-col gap-1">
+                  <span className="text-xs font-medium text-on-surface-variant">
+                    Quantity ({qtyUnit}) *
+                  </span>
+                  <input
+                    type="number"
+                    required
+                    min="0.01"
+                    step="0.01"
+                    value={draft.quantity}
+                    onChange={(e) => setDraft((p) => ({ ...p, quantity: e.target.value }))}
+                    className="h-[38px] rounded-lg bg-surface-container-lowest border border-input px-2.5 font-mono text-xs text-on-surface"
+                  />
+                </label>
+                <label className="flex flex-col gap-1">
+                  <span className="text-xs font-medium text-on-surface-variant">
+                    Rate ({sym}/{qtyUnit}) *
+                  </span>
+                  <input
+                    type="number"
+                    required
+                    min="0.01"
+                    step="0.01"
+                    value={draft.pricePerUnit}
+                    onChange={(e) => setDraft((p) => ({ ...p, pricePerUnit: e.target.value }))}
+                    className="h-[38px] rounded-lg bg-surface-container-lowest border border-input px-2.5 font-mono text-xs text-on-surface"
+                  />
+                </label>
+              </div>
+              <div className="flex items-center justify-between gap-2 rounded-lg bg-surface-container-low border border-border px-3 py-2">
+                <label className="inline-flex items-center gap-2 text-xs font-medium text-on-surface cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={draft.fullTank}
+                    onChange={(e) => setDraft((p) => ({ ...p, fullTank: e.target.checked }))}
+                  />
+                  {isEV ? 'Full Charge' : 'Full Tank Refill'}
+                </label>
+                <span className="font-mono text-xs font-bold text-primary tabular-nums">
+                  Total:{' '}
+                  {formatCurrency(
+                    Math.round((Number(draft.quantity) || 0) * (Number(draft.pricePerUnit) || 0)),
+                    sym
+                  )}
+                </span>
+              </div>
+            </div>
+            <footer className="flex items-center justify-end gap-2 px-3.5 py-2.5 border-t border-border bg-surface-container">
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileEditId(null);
+                  setMobileEditError('');
+                }}
+                className="h-[36px] px-4 rounded-lg bg-surface-container-high border border-border text-xs font-medium text-on-surface"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="h-[36px] px-4 rounded-lg bg-primary-container text-white text-xs font-semibold"
+              >
+                Save Changes
+              </button>
+            </footer>
+          </form>
+        </ModalWrapper>
+      )}
       <AuditHistoryModal
         open={historyFilter.open}
         onClose={() => setHistoryFilter({ open: false })}
