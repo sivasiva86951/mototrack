@@ -345,6 +345,17 @@ export const VehicleHealthCard: React.FC<VehicleHealthCardProps> = ({
           const st = STATUS_STYLE[item.status];
           const remainingPct = Math.max(0, Math.min(100, 100 - item.progressPct));
           const remainingLabel = `${Math.abs(item.remainingKm).toLocaleString()} ${distanceUnit}`;
+          const isTimeOverdue = item.remainingDays !== null && item.remainingDays < 0;
+          const isTimeSoon =
+            item.remainingDays !== null && item.remainingDays >= 0 && item.remainingDays <= 7;
+          const detailText =
+            item.remainingKm < 0
+              ? `Over ${remainingLabel}`
+              : isTimeOverdue
+                ? `${Math.abs(item.remainingDays!)}d over · ${remainingLabel} left`
+                : isTimeSoon
+                  ? `${item.remainingDays}d · ${remainingLabel} left`
+                  : `${remainingLabel} left`;
 
           return (
             <button
@@ -382,8 +393,13 @@ export const VehicleHealthCard: React.FC<VehicleHealthCardProps> = ({
                   <span className="font-mono text-[10px] sm:text-[11px] font-semibold text-on-surface tabular-nums block leading-tight truncate">
                     {remainingPct}%
                   </span>
-                  <span className="font-mono text-[9.5px] text-outline tabular-nums block leading-tight truncate">
-                    {item.remainingKm < 0 ? `Over ${remainingLabel}` : `${remainingLabel} left`}
+                  <span
+                    className={`font-mono text-[9.5px] tabular-nums block leading-tight truncate ${
+                      item.remainingKm < 0 || isTimeOverdue ? 'text-error font-medium' : 'text-outline'
+                    }`}
+                    title={detailText}
+                  >
+                    {detailText}
                   </span>
                 </div>
               </div>
