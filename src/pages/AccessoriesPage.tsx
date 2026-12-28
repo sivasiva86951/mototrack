@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { LayoutGrid, List, Pencil, Plus, Search, Trash2, Upload } from 'lucide-react';
 import { ConfirmDialog } from '../components/ui/confirm-dialog';
+import { Pagination, usePagination } from '../components/ui/pagination';
 import { ShadcnSelect } from '../components/ui/select';
 import { ModalWrapper } from '../components/QuickModals';
 import { useActiveVehicle } from '../store/MotoTrackContext';
@@ -71,6 +72,7 @@ export const AccessoriesPage: React.FC = () => {
     else list.sort((a, b) => b.date.localeCompare(a.date));
     return list;
   }, [vehicleAccessories, catFilter, search, sortBy]);
+  const pagination = usePagination(filtered, 8, `${catFilter}_${search}_${sortBy}`);
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -281,7 +283,7 @@ export const AccessoriesPage: React.FC = () => {
         </div>
       ) : viewMode === 'grid' ? (
         <section className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 items-stretch">
-          {filtered.map((i) => (
+          {pagination.pageItems.map((i) => (
             <article
               key={i.id}
               className="h-full rounded-lg bg-card border border-border overflow-hidden flex flex-col justify-between"
@@ -357,7 +359,7 @@ export const AccessoriesPage: React.FC = () => {
         </section>
       ) : (
         <section className="rounded-lg bg-card border border-border divide-y divide-outline-variant/30">
-          {filtered.map((i) => (
+          {pagination.pageItems.map((i) => (
             <div key={i.id} className="p-3.5 flex items-center justify-between gap-4">
               <div className="flex items-center gap-3 min-w-0">
                 <SmartCategoryThumbnail
@@ -405,6 +407,20 @@ export const AccessoriesPage: React.FC = () => {
         </section>
       )}
       </div>
+
+      <Pagination
+        page={pagination.page}
+        pageSize={pagination.pageSize}
+        totalItems={pagination.totalItems}
+        totalPages={pagination.totalPages}
+        startIndex={pagination.startIndex}
+        endIndex={pagination.endIndex}
+        pageSizeOptions={[8, 12, 24]}
+        onPageChange={pagination.setPage}
+        onPageSizeChange={pagination.setPageSize}
+        itemLabel="items"
+        className="rounded-lg border border-border"
+      />
 
       {modalOpen && (
         <ModalWrapper

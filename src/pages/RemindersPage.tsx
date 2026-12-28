@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { CheckCircle2, History, MessageCircle, Pencil, Plus, SlidersHorizontal, Trash2 } from 'lucide-react';
 import { AuditHistoryModal } from '../components/AuditHistoryModal';
 import { ConfirmDialog } from '../components/ui/confirm-dialog';
+import { Pagination, usePagination } from '../components/ui/pagination';
 import { ModalWrapper } from '../components/QuickModals';
 import { useActiveVehicle } from '../store/MotoTrackContext';
 import type { PageId } from '../types';
@@ -42,6 +43,7 @@ export const RemindersPage: React.FC<RemindersPageProps> = ({ onNavigate }) => {
     vehicleCustomReminders,
     vehicleMaintenanceLogs
   );
+  const pagination = usePagination(reminders, 9, activeVehicle.id);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -114,7 +116,7 @@ export const RemindersPage: React.FC<RemindersPageProps> = ({ onNavigate }) => {
       </div>
 
       <section className="flex-1 min-h-0 overflow-y-auto overscroll-contain grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 items-start content-start pr-0.5">
-        {reminders.map((r) => {
+        {pagination.pageItems.map((r) => {
           const isCustom = r.id.startsWith('rem_') && !r.id.startsWith('rem_svc_') && !r.id.startsWith('rem_oil_') && !r.id.startsWith('rem_puc_') && !r.id.startsWith('rem_ins_');
           return (
             <article
@@ -144,18 +146,18 @@ export const RemindersPage: React.FC<RemindersPageProps> = ({ onNavigate }) => {
                   {r.completed ? 'Completed' : r.status}
                 </span>
               </header>
-              <div className="w-full h-2 rounded-full bg-surface-container-lowest overflow-hidden">
-                <div
-                  className={`h-full rounded-full ${
-                    r.completed
-                      ? 'bg-success'
-                      : r.status === 'Due Soon'
-                        ? 'bg-warning'
-                        : 'bg-primary-container'
-                  }`}
-                  style={{ width: `${r.completed ? 100 : r.progressPct}%` }}
-                />
-              </div>
+              <progress
+                max={100}
+                value={r.completed ? 100 : r.progressPct}
+                aria-label={`${r.title} progress`}
+                className={`mt-progress mt-progress-md ${
+                  r.completed
+                    ? 'mt-progress-success'
+                    : r.status === 'Due Soon'
+                      ? 'mt-progress-warning'
+                      : ''
+                }`}
+              />
               <div className="flex items-center justify-between gap-2">
                 <p className="text-body-sm text-on-surface-variant">{r.detail}</p>
                 <div className="flex items-center gap-1 shrink-0">
@@ -232,6 +234,20 @@ export const RemindersPage: React.FC<RemindersPageProps> = ({ onNavigate }) => {
           );
         })}
       </section>
+
+      <Pagination
+        page={pagination.page}
+        pageSize={pagination.pageSize}
+        totalItems={pagination.totalItems}
+        totalPages={pagination.totalPages}
+        startIndex={pagination.startIndex}
+        endIndex={pagination.endIndex}
+        pageSizeOptions={[6, 9, 18]}
+        onPageChange={pagination.setPage}
+        onPageSizeChange={pagination.setPageSize}
+        itemLabel="reminders"
+        className="rounded-lg border border-border"
+      />
 
       {modalOpen && (
         <ModalWrapper

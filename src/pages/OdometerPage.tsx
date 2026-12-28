@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { AlertTriangle, Camera, Check, Gauge, History, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { AuditHistoryModal } from '../components/AuditHistoryModal';
 import { ConfirmDialog } from '../components/ui/confirm-dialog';
+import { Pagination, usePagination } from '../components/ui/pagination';
 import { ModalWrapper } from '../components/QuickModals';
 import { useActiveVehicle } from '../store/MotoTrackContext';
 import { computeDistanceTravelled } from '../utils/calculations';
@@ -43,6 +44,7 @@ export const OdometerPage: React.FC = () => {
       ),
     [vehicleOdometerLogs]
   );
+  const pagination = usePagination(sortedLogs, 10, activeVehicle.id);
 
   const handleImage = (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
@@ -141,7 +143,7 @@ export const OdometerPage: React.FC = () => {
             No odometer readings recorded yet.
           </div>
         ) : (
-          sortedLogs.map((o) =>
+          pagination.pageItems.map((o) =>
             editingId === o.id ? (
               <article key={o.id} className="rounded-xl border border-primary/50 bg-card p-3 flex flex-col gap-2">
                 <div className="grid grid-cols-2 gap-2">
@@ -279,7 +281,7 @@ export const OdometerPage: React.FC = () => {
                 </td>
               </tr>
             ) : (
-              sortedLogs.map((o) => {
+              pagination.pageItems.map((o) => {
                 if (editingId === o.id) {
                   return (
                     <tr key={o.id} className="bg-surface-container-lowest/70">
@@ -421,6 +423,20 @@ export const OdometerPage: React.FC = () => {
         </table>
         </div>
       </section>
+
+      <Pagination
+        page={pagination.page}
+        pageSize={pagination.pageSize}
+        totalItems={pagination.totalItems}
+        totalPages={pagination.totalPages}
+        startIndex={pagination.startIndex}
+        endIndex={pagination.endIndex}
+        pageSizeOptions={[10, 20, 50]}
+        onPageChange={pagination.setPage}
+        onPageSizeChange={pagination.setPageSize}
+        itemLabel="readings"
+        className="rounded-lg border border-border"
+      />
 
       {modalOpen && (
         <ModalWrapper

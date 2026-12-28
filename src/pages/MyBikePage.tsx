@@ -339,9 +339,12 @@ export const MyBikePage: React.FC<MyBikePageProps> = ({ onNavigate, onOpenAddVeh
                     {emiProgressPct}% Paid · {formatCurrency(activeVehicle.emiMonthly, sym)}/mo
                   </span>
                 </div>
-                <div className="w-full h-2 rounded-full bg-surface-container-lowest overflow-hidden">
-                  <div className="h-full rounded-full bg-primary-container" style={{ width: `${emiProgressPct}%` }} />
-                </div>
+                <progress
+                  max={100}
+                  value={emiProgressPct}
+                  aria-label="Loan repayment progress"
+                  className="mt-progress mt-progress-md"
+                />
               </div>
             </>
           ) : (

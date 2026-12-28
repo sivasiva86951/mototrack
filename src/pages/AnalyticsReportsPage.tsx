@@ -306,12 +306,6 @@ export const AnalyticsReportsPage: React.FC = () => {
                   <Tooltip
                     formatter={(val) => [formatCurrency(Number(val ?? 0), sym), 'Spent']}
                     wrapperClassName="mt-chart-tooltip"
-                    contentStyle={{
-                      background: 'transparent',
-                      border: 'none',
-                      padding: 0,
-                      boxShadow: 'none',
-                    }}
                   />
                   <Bar dataKey="amount" fill="#ff5a1f" radius={[0, 4, 4, 0]} />
                 </BarChart>

@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { Download, FileDown, History, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { ConfirmDialog } from '../components/ui/confirm-dialog';
+import { Pagination, usePagination } from '../components/ui/pagination';
 import { ShadcnSelect } from '../components/ui/select';
 import { AuditHistoryModal } from '../components/AuditHistoryModal';
 import { AddExpenseModal } from '../components/QuickModals';
@@ -133,6 +134,11 @@ export const ExpensesPage: React.FC<ExpensesPageProps> = ({ globalSearch, onOpen
 
   const filteredTotal = useMemo(() => filtered.reduce((s, r) => s + r.amount, 0), [filtered]);
   const filteredAvg = filtered.length > 0 ? filteredTotal / filtered.length : 0;
+  const pagination = usePagination(
+    filtered,
+    10,
+    `${activeVehicle.id}_${catFilter}_${sortBy}_${localSearch}_${globalSearch}_${fromDate}_${toDate}`
+  );
   const hasCustomFilter =
     catFilter !== 'all' ||
     Boolean(localSearch.trim()) ||
@@ -348,7 +354,7 @@ export const ExpensesPage: React.FC<ExpensesPageProps> = ({ globalSearch, onOpen
             No expenses match your filters.
           </div>
         ) : (
-          filtered.map((r) => (
+          pagination.pageItems.map((r) => (
             <article
               key={r.id}
               className="rounded-xl border border-border bg-card p-3 flex flex-col gap-1.5"
@@ -435,7 +441,7 @@ export const ExpensesPage: React.FC<ExpensesPageProps> = ({ globalSearch, onOpen
                 </td>
               </tr>
             ) : (
-              filtered.map((r) => (
+              pagination.pageItems.map((r) => (
                 <tr key={r.id} className="hover:bg-surface-container-high/50 transition-colors">
                   <td className="py-2 px-4 text-on-surface font-medium">{r.title}</td>
                   <td className="py-2 px-3">
@@ -497,6 +503,20 @@ export const ExpensesPage: React.FC<ExpensesPageProps> = ({ globalSearch, onOpen
         </table>
         </div>
       </section>
+
+      <Pagination
+        page={pagination.page}
+        pageSize={pagination.pageSize}
+        totalItems={pagination.totalItems}
+        totalPages={pagination.totalPages}
+        startIndex={pagination.startIndex}
+        endIndex={pagination.endIndex}
+        pageSizeOptions={[10, 20, 50]}
+        onPageChange={pagination.setPage}
+        onPageSizeChange={pagination.setPageSize}
+        itemLabel="expenses"
+        className="rounded-lg border border-border"
+      />
 
       {editingExpense && (
         <AddExpenseModal

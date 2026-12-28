@@ -545,8 +545,8 @@ export const SettingsPage: React.FC = () => {
                     }`}
                   >
                     <span
-                      className="w-6 h-6 rounded-md shrink-0 border border-white/15"
-                      style={{ backgroundColor: t.primaryContainer }}
+                      data-theme-swatch={t.id}
+                      className="mt-swatch w-6 h-6 rounded-md shrink-0 border border-white/15"
                     />
                     <div className="min-w-0">
                       <div className="text-xs font-semibold text-on-surface truncate">{t.name}</div>

@@ -152,10 +152,10 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
 
   const categoryData = useMemo(() => {
     const items = [
-      { name: 'Accessories', value: metrics.accTotal, color: CHART_COLORS.accessories },
-      { name: isEV ? 'Charging' : 'Fuel', value: metrics.energySpent, color: CHART_COLORS.fuel },
-      { name: 'Maintenance', value: metrics.maintTotal, color: CHART_COLORS.maintenance },
-      { name: 'Other', value: metrics.otherOpsTotal, color: CHART_COLORS.other },
+      { key: 'accessories', name: 'Accessories', value: metrics.accTotal, color: CHART_COLORS.accessories },
+      { key: 'fuel', name: isEV ? 'Charging' : 'Fuel', value: metrics.energySpent, color: CHART_COLORS.fuel },
+      { key: 'maintenance', name: 'Maintenance', value: metrics.maintTotal, color: CHART_COLORS.maintenance },
+      { key: 'other', name: 'Other', value: metrics.otherOpsTotal, color: CHART_COLORS.other },
     ].filter((c) => c.value > 0);
     const total = items.reduce((s, c) => s + c.value, 0);
     return { items, total };
@@ -404,12 +404,12 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             <p className="font-headline text-base sm:text-lg font-bold text-on-surface tabular-nums">
               {metrics.serviceRemaining.toLocaleString()} {distUnit}
             </p>
-            <div className="w-full h-1.5 rounded-full bg-surface-container-lowest overflow-hidden mt-1">
-              <div
-                className="h-full rounded-full bg-primary-container"
-                style={{ width: `${metrics.serviceProgressPct}%` }}
-              />
-            </div>
+            <progress
+              max={100}
+              value={metrics.serviceProgressPct}
+              aria-label="Next service progress"
+              className="mt-progress mt-1"
+            />
           </div>
         </article>
       </section>
@@ -495,12 +495,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                       <Tooltip
                         formatter={(val) => [formatCurrency(Number(val ?? 0), sym), '']}
                         wrapperClassName="mt-chart-tooltip"
-                        contentStyle={{
-                          background: 'transparent',
-                          border: 'none',
-                          padding: 0,
-                          boxShadow: 'none',
-                        }}
                       />
                       <Bar dataKey="fuel" name={isEV ? 'Charging' : 'Fuel'} stackId="a" fill={CHART_COLORS.fuel} radius={[0, 0, 3, 3]} />
                       <Bar dataKey="service" name="Maintenance" stackId="a" fill={CHART_COLORS.maintenance} radius={[4, 4, 0, 0]} />
@@ -546,12 +540,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                         <Tooltip
                           formatter={(val) => [formatCurrency(Number(val ?? 0), sym), '']}
                           wrapperClassName="mt-chart-tooltip"
-                          contentStyle={{
-                            background: 'transparent',
-                            border: 'none',
-                            padding: 0,
-                            boxShadow: 'none',
-                          }}
                         />
                       </PieChart>
                     </ResponsiveContainer>
@@ -560,10 +548,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                     {categoryData.items.map((c) => (
                       <div key={c.name} className="flex items-center justify-between gap-2 text-xs">
                         <span className="flex items-center gap-1.5 text-on-surface-variant truncate">
-                          <span
-                            className="w-2.5 h-2.5 rounded-full shrink-0"
-                            style={{ backgroundColor: c.color }}
-                          />
+                          <span data-series={c.key} className="mt-legend-dot" />
                           {c.name}
                         </span>
                         <span className="font-mono text-[11px] text-on-surface tabular-nums whitespace-nowrap">

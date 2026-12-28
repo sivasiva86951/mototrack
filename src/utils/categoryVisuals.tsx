@@ -378,17 +378,17 @@ export const SmartCategoryThumbnail: React.FC<SmartThumbnailProps> = ({
     );
   }
 
+  const accentKey = spec.accent.replace('#', '').toUpperCase();
   return (
     <div
-      className={`relative overflow-hidden bg-gradient-to-br ${spec.bgGradient} bg-surface-container-lowest flex flex-col items-center justify-center gap-1.5 ${className}`}
-      style={{ color: spec.accent }}
+      data-accent={accentKey}
+      className={`mt-cat-visual relative overflow-hidden bg-gradient-to-br ${spec.bgGradient} bg-surface-container-lowest flex flex-col items-center justify-center gap-1.5 ${className}`}
     >
       {!compact && spec.svgBadge ? (
         spec.svgBadge
       ) : (
         <div
-          className={`${compact ? 'w-9 h-9 rounded-lg' : 'w-14 h-14 rounded-2xl'} flex items-center justify-center border border-current/25`}
-          style={{ backgroundColor: `${spec.accent}18` }}
+          className={`mt-cat-visual-badge ${compact ? 'w-9 h-9 rounded-lg' : 'w-14 h-14 rounded-2xl'} flex items-center justify-center border border-current/25`}
         >
           <Icon className={compact ? 'w-4 h-4' : 'w-7 h-7'} />
         </div>

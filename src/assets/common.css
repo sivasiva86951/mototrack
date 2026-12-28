@@ -1,0 +1,274 @@
+/* MotoTrack Common Styles — Layout, Progress Bars, Charts, Gauges, Swatches & Pagination */
+
+/* Ambient Cockpit Glow (reads active --rl-glow theme variable) */
+.mt-ambient-glow {
+  background: var(--rl-glow);
+}
+
+/* Independent Scroll Shell Helpers */
+.mt-scroll-pane {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.mt-table-shell {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.mt-table-scroll {
+  flex: 1 1 0%;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.mt-sticky-thead {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background-color: var(--rl-surface-high);
+  box-shadow: 0 1px 0 0 color-mix(in srgb, var(--rl-outline-variant) 55%, transparent);
+}
+
+/* Accessible Native Progress Bar (eliminates inline width styles) */
+.mt-progress {
+  appearance: none;
+  -webkit-appearance: none;
+  display: block;
+  width: 100%;
+  height: 0.375rem;
+  border: 0;
+  border-radius: 9999px;
+  overflow: hidden;
+  background-color: var(--rl-surface-lowest);
+  color: var(--rl-primary-container);
+}
+
+.mt-progress-md {
+  height: 0.5rem;
+}
+
+.mt-progress::-webkit-progress-bar {
+  background-color: var(--rl-surface-lowest);
+  border-radius: 9999px;
+}
+
+.mt-progress::-webkit-progress-value {
+  background-color: var(--rl-primary-container);
+  border-radius: 9999px;
+  transition: width 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mt-progress::-moz-progress-bar {
+  background-color: var(--rl-primary-container);
+  border-radius: 9999px;
+  transition: width 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mt-progress-success::-webkit-progress-value,
+.mt-progress-success::-moz-progress-bar {
+  background-color: var(--color-success);
+}
+
+.mt-progress-warning::-webkit-progress-value,
+.mt-progress-warning::-moz-progress-bar {
+  background-color: var(--color-warning);
+}
+
+.mt-progress-error::-webkit-progress-value,
+.mt-progress-error::-moz-progress-bar {
+  background-color: var(--color-error);
+}
+
+/* Recharts Tooltip Normalization (replaces repeated inline contentStyle props) */
+.mt-chart-tooltip .recharts-default-tooltip {
+  background: transparent !important;
+  border: none !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+}
+
+/* Dashboard Pie Legend Dots */
+.mt-legend-dot {
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 9999px;
+  flex-shrink: 0;
+}
+
+.mt-legend-dot[data-series="fuel"] {
+  background-color: #ff5a1f;
+}
+
+.mt-legend-dot[data-series="maintenance"] {
+  background-color: #f59e0b;
+}
+
+.mt-legend-dot[data-series="accessories"] {
+  background-color: #60a5fa;
+}
+
+.mt-legend-dot[data-series="other"] {
+  background-color: #10b981;
+}
+
+/* Theme Swatches (VehicleWizard & SettingsPage) */
+.mt-swatch {
+  background-color: var(--rl-primary-container);
+}
+
+.mt-swatch[data-theme-swatch="naked-sport"] {
+  background-color: #ff5a1f;
+}
+
+.mt-swatch[data-theme-swatch="superbike"] {
+  background-color: #e11d48;
+}
+
+.mt-swatch[data-theme-swatch="cruiser"] {
+  background-color: #f59e0b;
+}
+
+.mt-swatch[data-theme-swatch="electric"] {
+  background-color: #10b981;
+}
+
+.mt-swatch[data-theme-swatch="car-suv"] {
+  background-color: #3b82f6;
+}
+
+.mt-swatch[data-theme-swatch="scooter"] {
+  background-color: #14b8a6;
+}
+
+/* Product Tour Vehicle Category Chips */
+.mt-tour-chip {
+  background-color: rgba(255, 90, 31, 0.14);
+  color: #ff5a1f;
+}
+
+.mt-tour-chip[data-tour-color="orange"] {
+  background-color: rgba(255, 90, 31, 0.14);
+  color: #ff5a1f;
+}
+
+.mt-tour-chip[data-tour-color="blue"] {
+  background-color: rgba(59, 130, 246, 0.14);
+  color: #3b82f6;
+}
+
+.mt-tour-chip[data-tour-color="emerald"] {
+  background-color: rgba(16, 185, 129, 0.14);
+  color: #10b981;
+}
+
+.mt-tour-chip[data-tour-color="amber"] {
+  background-color: rgba(245, 158, 11, 0.14);
+  color: #f59e0b;
+}
+
+/* Category Visual Thumbnails (SmartCategoryThumbnail) */
+.mt-cat-visual {
+  --mt-cat-accent: #ff5a1f;
+  --mt-cat-bg: rgba(255, 90, 31, 0.1);
+  color: var(--mt-cat-accent);
+}
+
+.mt-cat-visual-badge {
+  background-color: var(--mt-cat-bg);
+}
+
+.mt-cat-visual[data-accent="06B6D4"] { --mt-cat-accent: #06b6d4; --mt-cat-bg: rgba(6, 182, 212, 0.1); }
+.mt-cat-visual[data-accent="0EA5E9"] { --mt-cat-accent: #0ea5e9; --mt-cat-bg: rgba(14, 165, 233, 0.1); }
+.mt-cat-visual[data-accent="10B981"] { --mt-cat-accent: #10b981; --mt-cat-bg: rgba(16, 185, 129, 0.1); }
+.mt-cat-visual[data-accent="14B8A6"] { --mt-cat-accent: #14b8a6; --mt-cat-bg: rgba(20, 184, 166, 0.1); }
+.mt-cat-visual[data-accent="3B82F6"] { --mt-cat-accent: #3b82f6; --mt-cat-bg: rgba(59, 130, 246, 0.1); }
+.mt-cat-visual[data-accent="8B5CF6"] { --mt-cat-accent: #8b5cf6; --mt-cat-bg: rgba(139, 92, 246, 0.1); }
+.mt-cat-visual[data-accent="94A3B8"] { --mt-cat-accent: #94a3b8; --mt-cat-bg: rgba(148, 163, 184, 0.12); }
+.mt-cat-visual[data-accent="EC4899"] { --mt-cat-accent: #ec4899; --mt-cat-bg: rgba(236, 72, 153, 0.1); }
+.mt-cat-visual[data-accent="F59E0B"] { --mt-cat-accent: #f59e0b; --mt-cat-bg: rgba(245, 158, 11, 0.1); }
+.mt-cat-visual[data-accent="FF5A1F"] { --mt-cat-accent: #ff5a1f; --mt-cat-bg: rgba(255, 90, 31, 0.1); }
+
+/* Vehicle Health Speedometer Gauges */
+.mt-gauge-arc {
+  transition: stroke-dasharray 0.55s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.3s ease;
+}
+
+.mt-gauge-label-ef {
+  font-size: 7.5px;
+  font-weight: 700;
+}
+
+.mt-gauge-center-label {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* Shared Pagination Footer Bar */
+.mt-pagination-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-shrink: 0;
+  padding: 0.45rem 0.75rem;
+  border-top: 1px solid color-mix(in srgb, var(--rl-outline-variant) 55%, transparent);
+  background-color: var(--rl-surface-low);
+  font-size: 11px;
+  color: var(--rl-on-surface-variant);
+}
+
+.mt-pagination-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.75rem;
+  height: 1.75rem;
+  padding: 0 0.375rem;
+  border-radius: 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--rl-outline-variant) 60%, transparent);
+  background-color: var(--rl-surface-container);
+  color: var(--rl-on-surface);
+  font-family: var(--mt-font-body);
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.mt-pagination-btn:hover:not(:disabled) {
+  border-color: var(--rl-primary-container);
+  color: var(--rl-primary);
+}
+
+.mt-pagination-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.mt-pagination-btn[data-active="true"] {
+  background-color: var(--rl-primary-container);
+  border-color: var(--rl-primary-container);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.mt-page-select {
+  height: 1.75rem;
+  padding: 0 0.4rem;
+  border-radius: 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--rl-outline-variant) 60%, transparent);
+  background-color: var(--rl-surface-lowest);
+  color: var(--rl-on-surface);
+  font-family: var(--mt-font-body);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}

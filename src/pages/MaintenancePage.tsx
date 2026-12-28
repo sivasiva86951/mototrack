@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { AuditHistoryModal } from '../components/AuditHistoryModal';
 import { ConfirmDialog } from '../components/ui/confirm-dialog';
+import { Pagination, usePagination } from '../components/ui/pagination';
 import { ManualExtractionLoader } from '../components/ManualExtractionLoader';
 import { ManualReviewModal } from '../components/ManualReviewModal';
 import { ServiceScheduleManager } from '../components/ServiceScheduleManager';
@@ -110,6 +111,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({ onOpenAddMaint
     () => computeVehicleHealth(activeVehicle, vehicleMaintenanceLogs),
     [activeVehicle, vehicleMaintenanceLogs]
   );
+  const logPagination = usePagination(vehicleMaintenanceLogs, 10, activeVehicle.id);
 
   const topThreeServices = evaluatedSchedule.slice(0, 3);
 
@@ -727,7 +729,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({ onOpenAddMaint
           {vehicleMaintenanceLogs.length === 0 ? (
             <p className="py-5 text-center text-xs text-outline">No service logs yet.</p>
           ) : (
-            vehicleMaintenanceLogs.map((r) => {
+            logPagination.pageItems.map((r) => {
               const isEditing = editingLogId === r.id;
               const rowMaterialTotal =
                 (r.oilCost || 0) + r.partsCost + (r.otherMaterialCost || 0);
@@ -878,7 +880,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({ onOpenAddMaint
                 </td>
               </tr>
             ) : (
-              vehicleMaintenanceLogs.map((r) => {
+              logPagination.pageItems.map((r) => {
                 const isEditing = editingLogId === r.id;
                 const rowMaterialTotal =
                   (r.oilCost || 0) + r.partsCost + (r.otherMaterialCost || 0);
@@ -1015,6 +1017,18 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({ onOpenAddMaint
           </tbody>
         </table>
         </div>
+        <Pagination
+          page={logPagination.page}
+          pageSize={logPagination.pageSize}
+          totalItems={logPagination.totalItems}
+          totalPages={logPagination.totalPages}
+          startIndex={logPagination.startIndex}
+          endIndex={logPagination.endIndex}
+          pageSizeOptions={[10, 20, 50]}
+          onPageChange={logPagination.setPage}
+          onPageSizeChange={logPagination.setPageSize}
+          itemLabel="records"
+        />
       </section>
 
       {/* Compact Import Manuals Section */}

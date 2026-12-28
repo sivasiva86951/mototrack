@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Bike, Flag, Fuel, Gauge, Shield, Wrench } from 'lucide-react';
 import { Badge } from '../components/ui/badge';
+import { Pagination, usePagination } from '../components/ui/pagination';
 import { useActiveVehicle } from '../store/MotoTrackContext';
 import type { TimelineEvent } from '../types';
 import { buildTimelineEvents, formatCurrency } from '../utils/calculations';
@@ -46,6 +47,7 @@ export const TimelinePage: React.FC = () => {
   );
 
   const visible = events.filter((e) => filter === 'all' || e.type === filter);
+  const pagination = usePagination(visible, 12, `${activeVehicle.id}_${filter}`);
 
   return (
     <div className="w-full h-full min-h-0 flex flex-col gap-2.5 overflow-hidden">
@@ -90,7 +92,7 @@ export const TimelinePage: React.FC = () => {
         </div>
       ) : (
         <section className="flex-1 min-h-0 overflow-y-auto overscroll-contain rounded-lg bg-card border border-border divide-y divide-border/70">
-          {visible.map((e) => {
+          {pagination.pageItems.map((e) => {
             const meta = TYPE_META[e.type] || TYPE_META.milestone;
             const Icon = meta.icon;
             return (
@@ -126,6 +128,20 @@ export const TimelinePage: React.FC = () => {
           })}
         </section>
       )}
+
+      <Pagination
+        page={pagination.page}
+        pageSize={pagination.pageSize}
+        totalItems={pagination.totalItems}
+        totalPages={pagination.totalPages}
+        startIndex={pagination.startIndex}
+        endIndex={pagination.endIndex}
+        pageSizeOptions={[12, 24, 50]}
+        onPageChange={pagination.setPage}
+        onPageSizeChange={pagination.setPageSize}
+        itemLabel="events"
+        className="rounded-lg border border-border"
+      />
     </div>
   );
 };

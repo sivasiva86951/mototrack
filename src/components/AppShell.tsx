@@ -149,8 +149,7 @@ export const AppShell: React.FC<AppShellProps> = ({
       {/* Subtle ambient cockpit glow keyed to active vehicle theme */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed -top-32 left-1/4 w-96 h-96 rounded-full blur-3xl transition-colors duration-500"
-        style={{ background: activeTheme.glow }}
+        className="mt-ambient-glow pointer-events-none fixed -top-32 left-1/4 w-96 h-96 rounded-full blur-3xl transition-colors duration-500"
       />
 
       {/* Collapsible Desktop Sidebar */}

@@ -188,7 +188,7 @@ const SpeedometerGauge: React.FC<SpeedometerGaugeProps> = ({
         strokeLinecap="round"
         strokeDasharray={`${activeLen} ${semiCircumference}`}
         filter={`url(#glow_${uid})`}
-        style={{ transition: 'stroke-dasharray 0.55s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.3s ease' }}
+        className="mt-gauge-arc"
       />
 
       {/* Precision radial speedometer ticks */}
@@ -213,8 +213,7 @@ const SpeedometerGauge: React.FC<SpeedometerGaugeProps> = ({
             x={startX - 10}
             y={cy + 3}
             textAnchor="middle"
-            className="fill-error/80 font-mono"
-            style={{ fontSize: '7.5px', fontWeight: 700 }}
+            className="mt-gauge-label-ef fill-error/80 font-mono"
           >
             E
           </text>
@@ -222,8 +221,7 @@ const SpeedometerGauge: React.FC<SpeedometerGaugeProps> = ({
             x={endX + 10}
             y={cy + 3}
             textAnchor="middle"
-            className="fill-success/85 font-mono"
-            style={{ fontSize: '7.5px', fontWeight: 700 }}
+            className="mt-gauge-label-ef fill-success/85 font-mono"
           >
             F
           </text>
@@ -231,14 +229,7 @@ const SpeedometerGauge: React.FC<SpeedometerGaugeProps> = ({
       )}
 
       {/* Tapered speedometer needle */}
-      <g
-        style={{
-          transform: `rotate(${needleAngle}deg)`,
-          transformOrigin: `${cx}px ${cy}px`,
-          transformBox: 'view-box',
-          transition: 'transform 0.6s cubic-bezier(0.22, 1, 0.36, 1)',
-        }}
-      >
+      <g transform={`rotate(${needleAngle} ${cx} ${cy})`}>
         <polygon
           points={`${cx - 2.1},${cy} ${cx + 2.1},${cy} ${cx},${cy - needleLen}`}
           fill={st.color}
@@ -255,8 +246,7 @@ const SpeedometerGauge: React.FC<SpeedometerGaugeProps> = ({
           x={cx}
           y={cy + 16}
           textAnchor="middle"
-          className="fill-foreground font-headline tabular-nums"
-          style={{ fontSize: '12px', fontWeight: 700 }}
+          className="mt-gauge-center-label fill-foreground font-headline tabular-nums"
         >
           {centerLabel ?? `${clamped}%`}
         </text>

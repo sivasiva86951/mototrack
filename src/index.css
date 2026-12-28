@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./assets/typography.css";
+@import "./assets/common.css";
 
 :root {
   --rl-primary: #FFB59E;

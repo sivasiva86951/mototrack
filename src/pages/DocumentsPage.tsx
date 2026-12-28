@@ -13,6 +13,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { ConfirmDialog } from '../components/ui/confirm-dialog';
+import { Pagination, usePagination } from '../components/ui/pagination';
 import { ShadcnSelect } from '../components/ui/select';
 import { ModalWrapper } from '../components/QuickModals';
 import { useActiveVehicle } from '../store/MotoTrackContext';
@@ -127,6 +128,7 @@ export const DocumentsPage: React.FC = () => {
       .filter((d) => catFilter === 'all' || d.category === catFilter)
       .sort((a, b) => (b.expiryDate || b.createdAt).localeCompare(a.expiryDate || a.createdAt));
   }, [vehicleVaultDocuments, catFilter]);
+  const pagination = usePagination(filtered, 6, `${activeVehicle.id}_${catFilter}`);
 
   const activeCount = [...complianceSummary.map((c) => c.status), ...vehicleVaultDocuments.map((d) => getExpiryState(d.expiryDate))].filter((s) => s.state === 'active').length;
   const expiringCount = [...complianceSummary.map((c) => c.status), ...vehicleVaultDocuments.map((d) => getExpiryState(d.expiryDate))].filter((s) => s.state === 'expiring_soon').length;
@@ -343,7 +345,7 @@ export const DocumentsPage: React.FC = () => {
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-            {filtered.map((doc) => {
+            {pagination.pageItems.map((doc) => {
               const exp = getExpiryState(doc.expiryDate);
               return (
                 <article
@@ -428,6 +430,20 @@ export const DocumentsPage: React.FC = () => {
         )}
       </section>
       </div>
+
+      <Pagination
+        page={pagination.page}
+        pageSize={pagination.pageSize}
+        totalItems={pagination.totalItems}
+        totalPages={pagination.totalPages}
+        startIndex={pagination.startIndex}
+        endIndex={pagination.endIndex}
+        pageSizeOptions={[6, 12, 24]}
+        onPageChange={pagination.setPage}
+        onPageSizeChange={pagination.setPageSize}
+        itemLabel="documents"
+        className="rounded-lg border border-border"
+      />
 
       {modalOpen && (
         <ModalWrapper

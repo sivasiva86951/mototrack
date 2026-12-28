@@ -11,6 +11,7 @@ import {
 import { Check, History, MessageCircle, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { AuditHistoryModal } from '../components/AuditHistoryModal';
 import { ConfirmDialog } from '../components/ui/confirm-dialog';
+import { Pagination, usePagination } from '../components/ui/pagination';
 import { useActiveVehicle } from '../store/MotoTrackContext';
 import { computeFuelStats, formatCurrency } from '../utils/calculations';
 import { buildFuelWhatsAppMessage, openWhatsAppNotification } from '../utils/whatsapp';
@@ -46,6 +47,7 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
     () => computeFuelStats(vehicleFuelLogs, isEV, distUnit),
     [vehicleFuelLogs, isEV, distUnit]
   );
+  const pagination = usePagination(stats.rows, 10, activeVehicle.id);
 
   const lastRefill = stats.rows[0];
   const currentMonthStr = new Date().toISOString().slice(0, 7);
@@ -239,12 +241,6 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
                       : [`${Number(val ?? 0).toFixed(1)} ${effUnit}`, 'Mileage']
                   }
                   wrapperClassName="mt-chart-tooltip"
-                  contentStyle={{
-                    background: 'transparent',
-                    border: 'none',
-                    padding: 0,
-                    boxShadow: 'none',
-                  }}
                 />
                 <Area
                   type="monotone"
@@ -266,7 +262,7 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
             No {isEV ? 'charging' : 'fuel'} records yet.
           </div>
         ) : (
-          stats.rows.map((l) =>
+          pagination.pageItems.map((l) =>
             editingId === l.id ? (
               <article
                 key={l.id}
@@ -476,7 +472,7 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
                 </td>
               </tr>
             ) : (
-              stats.rows.map((l) => {
+              pagination.pageItems.map((l) => {
                 if (editingId === l.id) {
                   return (
                     <tr key={l.id} className="bg-surface-container-lowest/70">
@@ -680,6 +676,20 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
         </table>
         </div>
       </section>
+
+      <Pagination
+        page={pagination.page}
+        pageSize={pagination.pageSize}
+        totalItems={pagination.totalItems}
+        totalPages={pagination.totalPages}
+        startIndex={pagination.startIndex}
+        endIndex={pagination.endIndex}
+        pageSizeOptions={[10, 20, 50]}
+        onPageChange={pagination.setPage}
+        onPageSizeChange={pagination.setPageSize}
+        itemLabel={isEV ? 'sessions' : 'refills'}
+        className="rounded-lg border border-border"
+      />
       <AuditHistoryModal
         open={historyFilter.open}
         onClose={() => setHistoryFilter({ open: false })}

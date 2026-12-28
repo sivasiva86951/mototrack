@@ -327,12 +327,12 @@ export const VehicleWizard: React.FC<VehicleWizardProps> = ({ isModal, onDone, o
         </header>
 
         {/* Progress Bar */}
-        <div className="w-full h-1.5 bg-surface-container-lowest">
-          <div
-            className="h-full bg-primary-container transition-all duration-300"
-            style={{ width: `${(step / 5) * 100}%` }}
-          />
-        </div>
+        <progress
+          max={5}
+          value={step}
+          aria-label="Vehicle setup progress"
+          className="mt-progress rounded-none"
+        />
 
         <div className="p-6 flex flex-col gap-5">
           {error && (
@@ -400,8 +400,8 @@ export const VehicleWizard: React.FC<VehicleWizardProps> = ({ isModal, onDone, o
                       }`}
                     >
                       <span
-                        className="w-4 h-4 rounded-full shrink-0"
-                        style={{ backgroundColor: t.primaryContainer }}
+                        data-theme-swatch={t.id}
+                        className="mt-swatch w-4 h-4 rounded-full shrink-0"
                       />
                       <span className="text-xs font-medium text-on-surface truncate">{t.name}</span>
                     </button>
