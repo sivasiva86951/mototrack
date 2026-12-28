@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { LayoutGrid, List, Pencil, Plus, Search, Trash2, Upload } from 'lucide-react';
+import { Pencil, Plus, Search, Trash2, Upload } from 'lucide-react';
 import { ConfirmDialog } from '../components/ui/confirm-dialog';
 import { Pagination, usePagination } from '../components/ui/pagination';
 import { ShadcnSelect } from '../components/ui/select';
@@ -31,7 +31,6 @@ export const AccessoriesPage: React.FC = () => {
   const [confirmDelete, setConfirmDelete] = useState<{ label: string; onConfirm: () => void } | null>(null);
   const [previewImg, setPreviewImg] = useState<{ src: string; title: string } | null>(null);
 
-  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [catFilter, setCatFilter] = useState('all');
   const [search, setSearch] = useState('');
   const [sortBy, setSortBy] = useState<'date-desc' | 'cost-desc' | 'cost-asc'>('date-desc');
@@ -72,7 +71,7 @@ export const AccessoriesPage: React.FC = () => {
     else list.sort((a, b) => b.date.localeCompare(a.date));
     return list;
   }, [vehicleAccessories, catFilter, search, sortBy]);
-  const pagination = usePagination(filtered, 8, `${catFilter}_${search}_${sortBy}`);
+  const pagination = usePagination(filtered, 10, `${catFilter}_${search}_${sortBy}`);
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -226,53 +225,12 @@ export const AccessoriesPage: React.FC = () => {
               ]}
               className="flex-1 sm:w-32"
             />
-            <div className="flex sm:hidden items-center gap-0.5 p-0.5 rounded-lg bg-surface-container-lowest border border-border shrink-0">
-              <button
-                type="button"
-                onClick={() => setViewMode('grid')}
-                aria-label="Grid view"
-                className={`p-1.5 rounded ${
-                  viewMode === 'grid' ? 'bg-primary-container text-on-primary' : 'text-outline'
-                }`}
-              >
-                <LayoutGrid className="w-3.5 h-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode('list')}
-                aria-label="List view"
-                className={`p-1.5 rounded ${
-                  viewMode === 'list' ? 'bg-primary-container text-on-primary' : 'text-outline'
-                }`}
-              >
-                <List className="w-3.5 h-3.5" />
-              </button>
-            </div>
           </div>
         </div>
 
-        <div className="hidden sm:flex items-center gap-0.5 p-0.5 rounded-lg bg-surface-container-lowest border border-border shrink-0">
-          <button
-            type="button"
-            onClick={() => setViewMode('grid')}
-            aria-label="Grid view"
-            className={`p-1.5 rounded ${
-              viewMode === 'grid' ? 'bg-primary-container text-on-primary' : 'text-outline'
-            }`}
-          >
-            <LayoutGrid className="w-4 h-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => setViewMode('list')}
-            aria-label="List view"
-            className={`p-1.5 rounded ${
-              viewMode === 'list' ? 'bg-primary-container text-on-primary' : 'text-outline'
-            }`}
-          >
-            <List className="w-4 h-4" />
-          </button>
-        </div>
+        <span className="hidden sm:inline font-mono text-[11px] text-outline whitespace-nowrap shrink-0">
+          {filtered.length} {filtered.length === 1 ? 'Item' : 'Items'}
+        </span>
       </section>
 
       <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain pr-0.5">
@@ -281,112 +239,60 @@ export const AccessoriesPage: React.FC = () => {
           No accessories or mods logged yet. Image uploads are optional—MotoTrack automatically
           displays a category illustration when no photo is attached.
         </div>
-      ) : viewMode === 'grid' ? (
-        <section className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 items-stretch">
+      ) : (
+        <section className="rounded-lg bg-card border border-border divide-y divide-outline-variant/30">
           {pagination.pageItems.map((i) => (
-            <article
+            <div
               key={i.id}
-              className="h-full rounded-lg bg-card border border-border overflow-hidden flex flex-col justify-between"
+              className="px-3 py-2.5 flex items-center justify-between gap-3 hover:bg-surface-container-high/40 transition-colors"
             >
-              <div>
-                <div
-                  className="relative cursor-pointer"
+              <div className="flex items-center gap-2.5 min-w-0">
+                <button
+                  type="button"
                   onClick={() => {
                     if (i.imageUrl) setPreviewImg({ src: i.imageUrl, title: i.name });
                   }}
+                  aria-label={i.imageUrl ? `Preview ${i.name} photo` : i.name}
+                  className={`shrink-0 ${i.imageUrl ? 'cursor-pointer' : 'cursor-default'}`}
                 >
                   <SmartCategoryThumbnail
                     imageUrl={i.imageUrl}
                     categoryOrTitle={`${i.category || ''} ${i.name}`}
                     alt={i.name}
-                    className="w-full h-28 sm:h-36"
+                    className="w-10 h-10 rounded-lg shrink-0"
+                    compact
                   />
-                  <div className="absolute top-1.5 right-1.5 flex items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        openEditModal(i);
-                      }}
-                      aria-label={`Edit ${i.name}`}
-                      className="p-1.5 rounded-lg bg-surface-container-lowest/90 text-outline hover:text-primary shadow-sm"
-                    >
-                      <Pencil className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setConfirmDelete({
-                          label: `Delete "${i.name}"? This action will be recorded in the audit log.`,
-                          onConfirm: () => deleteAccessory(i.id),
-                        });
-                      }}
-                      aria-label={`Delete ${i.name}`}
-                      className="p-1.5 rounded-lg bg-surface-container-lowest/90 text-outline hover:text-error shadow-sm"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                </button>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <h2 className="font-headline text-xs sm:text-sm font-semibold text-on-surface truncate">
+                      {i.name}
+                    </h2>
+                    <span className="hidden sm:inline-flex px-1.5 py-0.5 rounded-full bg-surface-container-high text-secondary text-[10px] shrink-0">
+                      {i.category || 'Gear'}
+                    </span>
                   </div>
-                </div>
-                <div className="p-2.5 sm:p-3 flex flex-col gap-0.5">
-                  <span className="font-label text-[10px] sm:text-label-sm text-primary truncate">
-                    {i.brand} · {i.warranty}
-                  </span>
-                  <h2 className="font-headline text-xs sm:text-title-md font-semibold text-on-surface line-clamp-2 leading-tight">
-                    {i.name}
-                  </h2>
-                  <p className="text-[10px] sm:text-body-sm text-outline truncate">
-                    {i.shop} · {i.date}
+                  <p className="text-[11px] text-outline truncate">
+                    {i.brand} · {i.warranty} · {i.shop} · {i.date}
                   </p>
                   {i.notes && (
-                    <p className="text-[10px] sm:text-xs text-on-surface-variant line-clamp-1 mt-0.5">
+                    <p className="text-[11px] text-on-surface-variant truncate mt-0.5">
                       {i.notes}
                     </p>
                   )}
                 </div>
               </div>
-              <footer className="px-2.5 sm:px-3 py-1.5 border-t border-outline-variant/30 flex items-center justify-between gap-1">
-                <span className="font-mono text-xs sm:text-mono-md font-semibold text-on-surface tabular-nums">
-                  {formatCurrency(i.cost, sym)}
-                </span>
-                <span className="px-1.5 sm:px-2 py-0.5 rounded-full bg-surface-container-high text-secondary text-[10px] truncate max-w-[78px] sm:max-w-none">
-                  {i.category || 'Gear'}
-                </span>
-              </footer>
-            </article>
-          ))}
-        </section>
-      ) : (
-        <section className="rounded-lg bg-card border border-border divide-y divide-outline-variant/30">
-          {pagination.pageItems.map((i) => (
-            <div key={i.id} className="p-3.5 flex items-center justify-between gap-4">
-              <div className="flex items-center gap-3 min-w-0">
-                <SmartCategoryThumbnail
-                  imageUrl={i.imageUrl}
-                  categoryOrTitle={`${i.category || ''} ${i.name}`}
-                  alt={i.name}
-                  className="w-11 h-11 rounded-xl shrink-0"
-                  compact
-                />
-                <div className="min-w-0">
-                  <h2 className="text-sm font-semibold text-on-surface truncate">{i.name}</h2>
-                  <p className="text-xs text-outline">
-                    {i.brand} · {i.warranty} · {i.date}
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <span className="font-mono text-sm font-semibold text-on-surface tabular-nums mr-1">
+              <div className="flex items-center gap-1.5 shrink-0">
+                <span className="font-mono text-xs sm:text-sm font-semibold text-on-surface tabular-nums mr-1">
                   {formatCurrency(i.cost, sym)}
                 </span>
                 <button
                   type="button"
                   onClick={() => openEditModal(i)}
                   aria-label={`Edit ${i.name}`}
-                  className="p-1.5 rounded-lg text-outline hover:text-primary"
+                  className="p-1.5 rounded-lg text-outline hover:text-primary hover:bg-primary/10"
                 >
-                  <Pencil className="w-4 h-4" />
+                  <Pencil className="w-3.5 h-3.5" />
                 </button>
                 <button
                   type="button"
@@ -397,9 +303,9 @@ export const AccessoriesPage: React.FC = () => {
                     });
                   }}
                   aria-label={`Delete ${i.name}`}
-                  className="p-1.5 rounded-lg text-outline hover:text-error"
+                  className="p-1.5 rounded-lg text-outline hover:text-error hover:bg-error-container/20"
                 >
-                  <Trash2 className="w-4 h-4" />
+                  <Trash2 className="w-3.5 h-3.5" />
                 </button>
               </div>
             </div>
@@ -415,7 +321,7 @@ export const AccessoriesPage: React.FC = () => {
         totalPages={pagination.totalPages}
         startIndex={pagination.startIndex}
         endIndex={pagination.endIndex}
-        pageSizeOptions={[8, 12, 24]}
+        pageSizeOptions={[10, 20, 50]}
         onPageChange={pagination.setPage}
         onPageSizeChange={pagination.setPageSize}
         itemLabel="items"
