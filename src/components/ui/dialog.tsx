@@ -11,11 +11,11 @@ export const DialogContent: React.FC<
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
 > = ({ className, children, ...props }) => (
   <DialogPrimitive.Portal>
-    <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs" />
+    <DialogPrimitive.Overlay className="fixed inset-0 z-[120] bg-black/70 backdrop-blur-xs" />
     <DialogPrimitive.Content
       onInteractOutside={(e) => e.preventDefault()}
       className={cn(
-        'fixed left-1/2 top-1/2 z-50 w-[calc(100%-1rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-xl border border-border bg-card text-card-foreground shadow-2xl max-h-[90dvh] flex flex-col overflow-hidden focus:outline-none',
+        'fixed left-1/2 top-1/2 z-[120] w-[calc(100%-1rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-xl border border-border bg-card text-card-foreground shadow-2xl max-h-[90dvh] flex flex-col overflow-hidden focus:outline-none',
         className
       )}
       {...props}

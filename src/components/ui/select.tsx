@@ -32,7 +32,7 @@ export const SelectContent: React.FC<
       position={position}
       sideOffset={4}
       className={cn(
-        'relative z-[60] max-h-64 min-w-[8rem] overflow-hidden rounded-lg border border-border bg-surface-container-high text-on-surface shadow-xl',
+        'relative z-[150] max-h-64 min-w-[8rem] overflow-hidden rounded-lg border border-border bg-surface-container-high text-on-surface shadow-xl',
         position === 'popper' && 'w-[var(--radix-select-trigger-width)]',
         className
       )}
