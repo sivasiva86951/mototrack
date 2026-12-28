@@ -770,6 +770,18 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       return {
         ...prev,
         vehicles: prev.vehicles.map((v) => (v.id === id ? updated : v)),
+        customEvents: prev.customEvents.map((ev) =>
+          ev.id.startsWith('tl_init_') && ev.vehicleId === id
+            ? {
+                ...ev,
+                date: updated.purchaseDate || ev.date,
+                odometer: updated.initialOdometer ?? ev.odometer,
+                amount: updated.onRoadPrice || updated.purchasePrice || ev.amount,
+                title: `${updated.year} ${updated.brand} ${updated.model} Registered`,
+                description: `${updated.condition} · ${updated.fuelType}${updated.registration ? ` · ${updated.registration}` : ''}`,
+              }
+            : ev
+        ),
         auditLogs: audit ? [audit, ...(prev.auditLogs || [])] : prev.auditLogs || [],
       };
     });

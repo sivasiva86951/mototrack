@@ -534,7 +534,19 @@ export function buildTimelineEvents(
   customEvents: TimelineEvent[],
   odometerLogs: OdometerRecord[] = []
 ): TimelineEvent[] {
-  const list: TimelineEvent[] = [...customEvents];
+  const list: TimelineEvent[] = customEvents.map((ev) => {
+    if (ev.id.startsWith('tl_init_') && ev.vehicleId === vehicle.id) {
+      return {
+        ...ev,
+        date: vehicle.purchaseDate || ev.date,
+        odometer: vehicle.initialOdometer ?? ev.odometer,
+        amount: vehicle.onRoadPrice || vehicle.purchasePrice || ev.amount,
+        title: `${vehicle.year} ${vehicle.brand} ${vehicle.model} Registered`,
+        description: `${vehicle.condition} · ${vehicle.fuelType}${vehicle.registration ? ` · ${vehicle.registration}` : ''}`,
+      };
+    }
+    return ev;
+  });
 
   maintenanceLogs.forEach((m) => {
     list.push({
@@ -557,7 +569,8 @@ export function buildTimelineEvents(
       vehicleId: vehicle.id,
       type: 'accessory',
       date: a.date,
-      odometer: vehicle.odometer,
+      // Accessories do not capture an odometer reading at purchase time
+      odometer: 0,
       amount: a.cost,
       title: `${a.name} (${a.brand})`,
       description: `Purchased from ${a.shop} · Warranty: ${a.warranty}.`,

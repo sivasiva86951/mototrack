@@ -63,7 +63,15 @@ export const TimelinePage: React.FC = () => {
       vehicleOdometerLogs
     );
     return [...raw].sort((a, b) => {
-      const cmp = a.date.localeCompare(b.date) || a.odometer - b.odometer;
+      const dateCmp = a.date.localeCompare(b.date);
+      const cmp =
+        dateCmp !== 0
+          ? dateCmp
+          : a.type === 'milestone' && b.type !== 'milestone'
+            ? -1
+            : b.type === 'milestone' && a.type !== 'milestone'
+              ? 1
+              : a.odometer - b.odometer;
       return sortOrder === 'asc' ? cmp : -cmp;
     });
   }, [
@@ -260,11 +268,13 @@ export const TimelinePage: React.FC = () => {
                                 </p>
                               )}
                             </div>
-                            <div className="pt-0.5 border-t border-border/50 text-[10px] font-mono text-outline tabular-nums flex items-center justify-between gap-1">
-                              <span>
-                                {ev.odometer.toLocaleString()} {distUnit}
-                              </span>
-                            </div>
+                            {ev.type !== 'accessory' && ev.odometer > 0 && (
+                              <div className="pt-0.5 border-t border-border/50 text-[10px] font-mono text-outline tabular-nums flex items-center justify-between gap-1">
+                                <span>
+                                  {ev.odometer.toLocaleString()} {distUnit}
+                                </span>
+                              </div>
+                            )}
                           </div>
                         </article>
                       );
@@ -306,8 +316,10 @@ export const TimelinePage: React.FC = () => {
                         {ev.title}
                       </h2>
                       <p className="text-[10.5px] text-muted-foreground font-mono truncate">
-                        {ev.odometer.toLocaleString()} {distUnit}
-                        {ev.description ? ` · ${ev.description}` : ''}
+                        {ev.type !== 'accessory' && ev.odometer > 0
+                          ? `${ev.odometer.toLocaleString()} ${distUnit}${ev.description ? ' · ' : ''}`
+                          : ''}
+                        {ev.description || ''}
                       </p>
                     </div>
                   </div>
