@@ -87,7 +87,7 @@ export const VehicleWizard: React.FC<VehicleWizardProps> = ({ isModal, onDone, o
       const cloud = await restoreDatabaseWithMetaFromFirebaseStorage(cfg, fbUser.uid);
       if (!cloud || cloud.database.vehicles.length === 0) {
         setError(
-          `Signed in as ${fbUser.email}, but no cloud vehicles were found yet. Open Settings -> Firebase -> Sync Backup on your desktop first.`
+          `Signed in as ${fbUser.email}, but no backed-up vehicles were found yet. Open Settings -> Backup -> Sync Now on your other device first.`
         );
         return;
       }

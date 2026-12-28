@@ -3,7 +3,7 @@ import { toast } from 'sonner';
 import { Check, Cloud, Download, MessageCircle, Palette, RotateCcw, SlidersHorizontal, Upload, User } from 'lucide-react';
 import { Switch } from '../components/ui/switch';
 import { sendAutomatedWhatsApp } from '../utils/whatsapp';
-import { FirebaseStoragePanel } from '../components/FirebaseStoragePanel';
+import { BackupSyncPanel } from '../components/BackupSyncPanel';
 import { ShadcnSelect } from '../components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
 import { useActiveVehicle } from '../store/MotoTrackContext';
@@ -161,7 +161,7 @@ export const SettingsPage: React.FC = () => {
       <div className="flex items-center justify-between gap-2">
         <div>
           <span className="font-label text-label-sm text-primary uppercase tracking-wider font-medium">
-            User Profile, Vehicle Theme &amp; Cloud Sync
+            Profile, Theme &amp; Automatic Backup
           </span>
           <h1 className="font-headline text-headline-lg font-bold text-on-surface">Settings</h1>
         </div>
@@ -188,7 +188,7 @@ export const SettingsPage: React.FC = () => {
           </TabsTrigger>
           <TabsTrigger value="cloud" className="w-full sm:w-auto flex-col sm:flex-row gap-0.5 sm:gap-1.5 py-1.5 text-[10px] sm:text-xs">
             <Cloud className="w-3.5 h-3.5 shrink-0" />
-            <span className="truncate">Firebase</span>
+            <span className="truncate">Backup</span>
           </TabsTrigger>
         </TabsList>
 
@@ -569,9 +569,9 @@ export const SettingsPage: React.FC = () => {
           </TabsContent>
         </form>
 
-        {/* Tab 4: Cloud & Firebase */}
+        {/* Tab 4: Automatic Backup & Sync */}
         <TabsContent value="cloud" className="mt-2.5">
-          <FirebaseStoragePanel />
+          <BackupSyncPanel />
         </TabsContent>
       </Tabs>
     </div>

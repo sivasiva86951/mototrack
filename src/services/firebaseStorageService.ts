@@ -251,27 +251,20 @@ export async function disconnectFirebase(config: FirebaseConfig): Promise<void> 
 
 export function formatFirebaseError(err: unknown): string {
   const code = (err as { code?: string })?.code || '';
-  const msg = (err as { message?: string })?.message || String(err);
 
-  if (code === 'auth/operation-not-allowed') {
-    return 'Google Sign-In is not enabled in this Firebase project. In Firebase Console -> Authentication -> Sign-in method, enable Google.';
-  }
-  if (code === 'auth/unauthorized-domain') {
-    return `This domain (${window.location.hostname}) is not authorized in Firebase Auth. Add it under Authentication -> Settings -> Authorized domains.`;
-  }
   if (code === 'auth/popup-closed-by-user') {
-    return 'Google sign-in popup was closed before completing.';
+    return 'Google sign-in was cancelled before finishing.';
   }
-  if (code === 'storage/unauthorized') {
-    return 'Firebase Storage Rules blocked access. Copy the recommended Storage Rules from the guide into Firebase Console -> Storage -> Rules.';
+  if (code === 'auth/network-request-failed' || (typeof navigator !== 'undefined' && !navigator.onLine)) {
+    return "You're offline. Your changes are saved on this device.";
   }
-  if (code === 'storage/bucket-not-found' || code === 'storage/project-not-found') {
-    return 'Firebase Storage bucket not found. Make sure you clicked "Get Started" in Firebase Console -> Storage and copied the exact storageBucket.';
+  if (code === 'auth/operation-not-allowed' || code === 'auth/unauthorized-domain') {
+    return 'Google sign-in is temporarily unavailable for this address. Please try again later.';
   }
-  if (code === 'storage/unknown') {
-    return 'Firebase Storage returned storage/unknown. Open Firebase Console -> Databases & Storage -> Storage -> Get started (and publish Storage Rules). Note: Your MotoTrack data still syncs automatically via Cloud Firestore!';
+  if (code === 'storage/unauthorized' || code === 'storage/bucket-not-found' || code === 'storage/project-not-found' || code === 'storage/unknown') {
+    return "Your vehicle records are saved and syncing automatically. File attachment backup will retry shortly.";
   }
-  return msg;
+  return "Unable to sync right now. Your changes are saved and we'll retry automatically.";
 }
 
 export async function syncDatabaseToFirebaseStorage(

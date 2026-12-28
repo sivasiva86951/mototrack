@@ -28,6 +28,8 @@ import {
   validateServiceScheduleItem,
 } from '../utils/maintenanceEngine';
 import { buildMaintenanceWhatsAppMessage, openWhatsAppNotification } from '../utils/whatsapp';
+import { VehicleHealthCard } from '../components/VehicleHealthCard';
+import { computeVehicleHealth } from '../utils/vehicleHealth';
 
 interface MaintenancePageProps {
   onOpenAddMaintenance: () => void;
@@ -101,6 +103,11 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({ onOpenAddMaint
 
   const evaluatedSchedule = useMemo(
     () => evaluateServiceSchedule(activeVehicle, vehicleMaintenanceLogs),
+    [activeVehicle, vehicleMaintenanceLogs]
+  );
+
+  const healthItems = useMemo(
+    () => computeVehicleHealth(activeVehicle, vehicleMaintenanceLogs),
     [activeVehicle, vehicleMaintenanceLogs]
   );
 
@@ -699,6 +706,13 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({ onOpenAddMaint
           </div>
         </div>
       </section>
+
+      {/* Component Health Tracking */}
+      <VehicleHealthCard
+        items={healthItems}
+        distanceUnit={distUnit}
+        onSelectComponent={() => onOpenAddMaintenance()}
+      />
 
       {/* Editable Service & Material History */}
       <section className="rounded-xl bg-card border border-border overflow-hidden">

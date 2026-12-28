@@ -3,12 +3,9 @@ import {
   getCurrentFirebaseUser,
   loadFirebaseSettings,
   resolveActiveFirebaseConfig,
-  restoreDatabaseWithMetaFromFirebaseStorage,
   saveFirebaseSettings,
-  subscribeToCloudDatabase,
-  syncDatabaseToFirebaseStorage,
 } from '../services/firebaseStorageService';
-import { mergeDatabases } from '../utils/dbMerge';
+import { MotoTrackSyncController, type SyncStatusInfo } from '../services/syncEngine';
 import {
   buildFuelWhatsAppMessage,
   buildMaintenanceWhatsAppMessage,
@@ -36,6 +33,7 @@ import type {
   ThemeId,
   TimelineEvent,
   UserDatabase,
+  VaultDocument,
   VehicleDocument,
   VehicleProfile,
 } from '../types';
@@ -85,6 +83,7 @@ function createEmptyDb(): UserDatabase {
   return {
     vehicles: [],
     vehicleDocuments: [],
+    vaultDocuments: [],
     documentJobs: [],
     extractedSpecs: [],
     scheduleHistory: [],
@@ -142,6 +141,7 @@ function loadUserDb(userId: string): UserDatabase {
       return {
         vehicles: parsed.vehicles || [],
         vehicleDocuments: parsed.vehicleDocuments || [],
+        vaultDocuments: parsed.vaultDocuments || [],
         documentJobs: parsed.documentJobs || [],
         extractedSpecs: parsed.extractedSpecs || [],
         scheduleHistory: parsed.scheduleHistory || [],
@@ -181,6 +181,7 @@ interface MotoTrackContextValue {
   activeVehicles: VehicleProfile[];
   archivedVehicles: VehicleProfile[];
   vehicleDocuments: VehicleDocument[];
+  vehicleVaultDocuments: VaultDocument[];
   vehicleDocumentJobs: DocumentProcessingJob[];
   vehicleExtractedSpecs: ExtractedVehicleSpecs[];
   vehicleScheduleHistory: MaintenanceScheduleHistoryEntry[];
@@ -250,6 +251,11 @@ interface MotoTrackContextValue {
   updateReminder: (id: string, patch: Partial<ReminderItem>) => void;
   deleteReminder: (id: string) => void;
   toggleReminderComplete: (id: string) => void;
+  addVaultDocument: (doc: Omit<VaultDocument, 'id' | 'userId' | 'vehicleId' | 'createdAt'>) => void;
+  updateVaultDocument: (id: string, patch: Partial<VaultDocument>) => void;
+  deleteVaultDocument: (id: string) => void;
+  syncStatus: SyncStatusInfo;
+  triggerSyncNow: () => Promise<void>;
   importStateJson: (raw: string) => boolean;
 }
 
@@ -280,51 +286,54 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const skipNextCloudUploadRef = useRef(false);
   const isInitialDbEffectRef = useRef(true);
+  const syncControllerRef = useRef<MotoTrackSyncController | null>(null);
   const [fbSyncTrigger, setFbSyncTrigger] = useState(0);
+  const [syncStatus, setSyncStatus] = useState<SyncStatusInfo>({
+    state: 'local',
+    label: 'Saved on this device',
+    lastSyncedAt: null,
+    pendingCount: 0,
+    autoBackupEnabled: false,
+    connectedEmail: null,
+  });
 
   useEffect(() => {
     const onSettingsChanged = () => setFbSyncTrigger((t) => t + 1);
     const onVisibilityOrFocus = () => {
       if (document.visibilityState === 'visible') {
-        setFbSyncTrigger((t) => t + 1);
+        void syncControllerRef.current?.handleOnline();
       }
     };
+    const onOnline = () => void syncControllerRef.current?.handleOnline();
+    const onOffline = () => syncControllerRef.current?.handleOffline();
     window.addEventListener('mototrack:firebase-settings-changed', onSettingsChanged);
     window.addEventListener('focus', onVisibilityOrFocus);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
     document.addEventListener('visibilitychange', onVisibilityOrFocus);
     return () => {
       window.removeEventListener('mototrack:firebase-settings-changed', onSettingsChanged);
       window.removeEventListener('focus', onVisibilityOrFocus);
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
       document.removeEventListener('visibilitychange', onVisibilityOrFocus);
     };
   }, []);
 
-  // Real-time merge sync with Cloud Firestore (keeps Accessories, Maintenance, Fuel, Expenses & all logs converged across Mobile & Web)
+  // Offline-first automatic cloud backup controller (queue + retry + real-time merge)
   useEffect(() => {
-    if (!currentUser) return;
-    const settings = loadFirebaseSettings(currentUser.id);
-    const cfg = resolveActiveFirebaseConfig(settings);
-    if (!cfg || settings.mode === 'local') return;
+    if (!currentUser) {
+      syncControllerRef.current?.destroy();
+      syncControllerRef.current = null;
+      return;
+    }
 
-    let cancelled = false;
-    let unsubSnapshot: (() => void) | null = null;
-
-    const applyCloudPayload = async (
-      cloud: { exportedAt: string; database: UserDatabase },
-      uid: string
-    ) => {
-      if (cancelled) return;
-      const { merged, changedLocal, changedCloud } = mergeDatabases(
-        dbRef.current,
-        cloud.database,
-        currentUser.id
-      );
-
-      if (changedLocal) {
+    const controller = new MotoTrackSyncController(currentUser.id, {
+      getLatestDb: () => dbRef.current,
+      onMergedFromCloud: (merged) => {
         skipNextCloudUploadRef.current = true;
         dbRef.current = merged;
         setDb(merged);
-        localStorage.setItem(`mototrack_local_updated_${currentUser.id}`, new Date().toISOString());
         if (
           merged.vehicles.length > 0 &&
           (currentUser.onboardingState === 'VEHICLE_SETUP_PENDING' || !currentUser.activeVehicleId)
@@ -336,75 +345,37 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             onboardingState: 'RETURNING_USER',
           });
         }
-      }
+      },
+      onStatusChange: (next) => setSyncStatus(next),
+    });
 
-      if (changedCloud && settings.autoSync && merged.vehicles.length > 0) {
-        try {
-          const res = await syncDatabaseToFirebaseStorage(cfg, uid, merged);
-          if (!cancelled) {
-            localStorage.setItem(`mototrack_local_updated_${currentUser.id}`, res.updatedAt);
-            saveFirebaseSettings(
-              currentUser.id,
-              { ...settings, linkedUid: uid, lastSyncedAt: res.updatedAt },
-              true
-            );
-          }
-        } catch {
-          // ignore silent background sync errors
-        }
-      }
-    };
+    syncControllerRef.current = controller;
+    void controller.initialize();
 
-    const runSync = async () => {
-      try {
-        const fbUser = await getCurrentFirebaseUser(cfg);
-        const uid = fbUser?.uid || settings.linkedUid;
-        if (!uid || cancelled) return;
-
-        if (!settings.linkedUid && fbUser?.uid) {
+    // Ensure session link stays warm if user signed in earlier
+    const settings = loadFirebaseSettings(currentUser.id);
+    const cfg = resolveActiveFirebaseConfig(settings);
+    if (cfg && settings.mode !== 'local' && !settings.linkedUid) {
+      void getCurrentFirebaseUser(cfg).then((fbUser) => {
+        if (fbUser?.uid) {
           saveFirebaseSettings(
             currentUser.id,
             { ...settings, linkedUid: fbUser.uid, linkedEmail: fbUser.email || settings.linkedEmail },
             true
           );
+          void controller.initialize();
         }
+      });
+    }
 
-        const cloud = await restoreDatabaseWithMetaFromFirebaseStorage(cfg, uid);
-        if (cancelled) return;
-
-        if (cloud && cloud.database.vehicles.length > 0) {
-          await applyCloudPayload(cloud, uid);
-        } else if (dbRef.current.vehicles.length > 0 && settings.autoSync) {
-          const res = await syncDatabaseToFirebaseStorage(cfg, uid, dbRef.current);
-          if (!cancelled) {
-            localStorage.setItem(`mototrack_local_updated_${currentUser.id}`, res.updatedAt);
-            saveFirebaseSettings(
-              currentUser.id,
-              { ...settings, linkedUid: uid, lastSyncedAt: res.updatedAt },
-              true
-            );
-          }
-        }
-
-        if (!cancelled) {
-          unsubSnapshot = await subscribeToCloudDatabase(cfg, uid, (payload) => {
-            void applyCloudPayload(payload, uid);
-          });
-        }
-      } catch {
-        // ignore silent background sync errors
-      }
-    };
-
-    void runSync();
     return () => {
-      cancelled = true;
-      if (unsubSnapshot) unsubSnapshot();
+      controller.destroy();
+      if (syncControllerRef.current === controller) syncControllerRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentUser?.id, fbSyncTrigger]);
 
-  // Save locally & auto-sync to Firebase Storage (debounced) when data changes
+  // Save locally immediately & enqueue non-blocking background cloud sync
   useEffect(() => {
     if (!currentUser) return;
     saveUserDb(currentUser.id, db);
@@ -421,24 +392,13 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
     if (db.vehicles.length === 0) return;
 
-    localStorage.setItem(`mototrack_local_updated_${currentUser.id}`, new Date().toISOString());
-
-    const settings = loadFirebaseSettings(currentUser.id);
-    const cfg = resolveActiveFirebaseConfig(settings);
-    if (!cfg || settings.mode === 'local' || !settings.autoSync || !settings.linkedUid) return;
-
-    const uid = settings.linkedUid;
-    const timer = setTimeout(() => {
-      void syncDatabaseToFirebaseStorage(cfg, uid, db)
-        .then((res) => {
-          localStorage.setItem(`mototrack_local_updated_${currentUser.id}`, res.updatedAt);
-          saveFirebaseSettings(currentUser.id, { ...settings, lastSyncedAt: res.updatedAt }, true);
-        })
-        .catch(() => undefined);
-    }, 2000);
-
-    return () => clearTimeout(timer);
+    syncControllerRef.current?.enqueueChange();
   }, [currentUser, db]);
+
+  const triggerSyncNow = async () => {
+    if (!syncControllerRef.current) return;
+    await syncControllerRef.current.flushNow();
+  };
 
   const activeVehicles = useMemo(
     () => db.vehicles.filter((v) => !v.archived),
@@ -1923,6 +1883,44 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     });
   };
 
+  const addVaultDocument = (
+    docInput: Omit<VaultDocument, 'id' | 'userId' | 'vehicleId' | 'createdAt'>
+  ) => {
+    if (!currentUser || !activeVehicle) return;
+    const nowIso = new Date().toISOString();
+    const newDoc: VaultDocument = {
+      ...docInput,
+      id: 'vdoc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+      userId: currentUser.id,
+      vehicleId: activeVehicle.id,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    };
+    setDb((prev) => ({
+      ...prev,
+      vaultDocuments: [newDoc, ...(prev.vaultDocuments || [])],
+    }));
+  };
+
+  const updateVaultDocument = (id: string, patch: Partial<VaultDocument>) => {
+    const nowIso = new Date().toISOString();
+    setDb((prev) => ({
+      ...prev,
+      vaultDocuments: (prev.vaultDocuments || []).map((d) =>
+        d.id === id ? { ...d, ...patch, updatedAt: nowIso } : d
+      ),
+    }));
+  };
+
+  const deleteVaultDocument = (id: string) => {
+    const nowIso = new Date().toISOString();
+    setDb((prev) => ({
+      ...prev,
+      vaultDocuments: (prev.vaultDocuments || []).filter((d) => d.id !== id),
+      deletedIds: { ...(prev.deletedIds || {}), [id]: nowIso },
+    }));
+  };
+
   const importStateJson = (raw: string): boolean => {
     if (!currentUser) return false;
     try {
@@ -1931,6 +1929,7 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         const scoped: UserDatabase = {
           vehicles: parsed.vehicles.map((v) => ({ ...v, userId: currentUser.id })),
           vehicleDocuments: (parsed.vehicleDocuments || []).map((d) => ({ ...d, userId: currentUser.id })),
+          vaultDocuments: (parsed.vaultDocuments || []).map((d) => ({ ...d, userId: currentUser.id })),
           documentJobs: (parsed.documentJobs || []).map((j) => ({ ...j, userId: currentUser.id })),
           extractedSpecs: (parsed.extractedSpecs || []).map((s) => ({ ...s, userId: currentUser.id })),
           scheduleHistory: (parsed.scheduleHistory || []).map((h) => ({ ...h, userId: currentUser.id })),
@@ -1970,6 +1969,10 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const vehicleDocuments = useMemo(
     () => db.vehicleDocuments.filter((d) => d.vehicleId === activeId),
     [db.vehicleDocuments, activeId]
+  );
+  const vehicleVaultDocuments = useMemo(
+    () => (db.vaultDocuments || []).filter((d) => d.vehicleId === activeId),
+    [db.vaultDocuments, activeId]
   );
   const vehicleDocumentJobs = useMemo(
     () => db.documentJobs.filter((j) => j.vehicleId === activeId),
@@ -2023,6 +2026,7 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         activeVehicles,
         archivedVehicles,
         vehicleDocuments,
+        vehicleVaultDocuments,
         vehicleDocumentJobs,
         vehicleExtractedSpecs,
         vehicleScheduleHistory,
@@ -2071,6 +2075,11 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         updateReminder,
         deleteReminder,
         toggleReminderComplete,
+        addVaultDocument,
+        updateVaultDocument,
+        deleteVaultDocument,
+        syncStatus,
+        triggerSyncNow,
         vehicleAuditLogs,
         allAuditLogs,
         importStateJson,

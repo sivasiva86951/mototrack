@@ -35,6 +35,8 @@ import {
   formatCurrency,
 } from '../utils/calculations';
 import { SmartCategoryThumbnail } from '../utils/categoryVisuals';
+import { VehicleHealthCard } from '../components/VehicleHealthCard';
+import { computeVehicleHealth } from '../utils/vehicleHealth';
 
 interface DashboardPageProps {
   searchQuery: string;
@@ -100,6 +102,11 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
         .filter((r) => !r.completed)
         .slice(0, 5),
     [activeVehicle, vehicleCustomReminders, vehicleMaintenanceLogs]
+  );
+
+  const healthItems = useMemo(
+    () => computeVehicleHealth(activeVehicle, vehicleMaintenanceLogs),
+    [activeVehicle, vehicleMaintenanceLogs]
   );
 
   const hasAnyRecords =
@@ -406,6 +413,15 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
           </div>
         </article>
       </section>
+
+      {/* Vehicle Health Overview (Interactive) */}
+      <VehicleHealthCard
+        items={healthItems}
+        distanceUnit={distUnit}
+        compact
+        onSelectComponent={() => onNavigate('maintenance')}
+        onViewAll={() => onNavigate('maintenance')}
+      />
 
       {!hasAnyRecords ? (
         <section className="rounded-xl bg-card border border-border p-6 text-center flex flex-col items-center gap-2">

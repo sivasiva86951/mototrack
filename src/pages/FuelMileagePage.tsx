@@ -35,6 +35,7 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
   const [historyFilter, setHistoryFilter] = useState<{ open: boolean; recordId?: string; title?: string }>({
     open: false,
   });
+  const [chartMetric, setChartMetric] = useState<'spent' | 'efficiency'>('spent');
   const sym = currentUser.currencySymbol;
   const distUnit = currentUser.distanceUnit;
   const isEV = activeVehicle.fuelType === 'Electric';
@@ -109,14 +110,14 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
             {isEV ? 'Avg Efficiency' : 'Average Mileage'}
           </span>
           <h3 className="font-headline text-sm sm:text-headline-md font-bold text-primary tabular-nums mt-0.5">
-            {stats.avgEfficiency !== null ? `${stats.avgEfficiency.toFixed(1)} ${effUnit}` : `0 ${effUnit}`}
+            {stats.avgEfficiency !== null ? `${stats.avgEfficiency.toFixed(1)} ${effUnit}` : '—'}
           </h3>
           <p className="text-[10px] sm:text-body-sm text-outline mt-0.5 truncate">
             {stats.avgEfficiency !== null
               ? stats.isEstimated
                 ? 'Estimated (partial)'
                 : 'Full-cycle average'
-              : 'No measured cycles'}
+              : 'Needs 2 refills'}
           </p>
         </article>
         <article className="rounded-lg bg-card border border-border p-2.5 sm:p-3">
@@ -124,10 +125,10 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
             Best Recorded
           </span>
           <h3 className="font-headline text-sm sm:text-headline-md font-bold text-success tabular-nums mt-0.5">
-            {stats.bestEfficiency !== null ? `${stats.bestEfficiency.toFixed(1)} ${effUnit}` : `0 ${effUnit}`}
+            {stats.bestEfficiency !== null ? `${stats.bestEfficiency.toFixed(1)} ${effUnit}` : '—'}
           </h3>
           <p className="text-[10px] sm:text-body-sm text-outline mt-0.5 truncate">
-            {stats.bestEfficiency !== null ? 'Peak efficiency' : 'No measured cycles'}
+            {stats.bestEfficiency !== null ? 'Peak efficiency' : 'Insufficient data'}
           </p>
         </article>
         <article className="rounded-lg bg-card border border-border p-2.5 sm:p-3">
@@ -135,10 +136,10 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
             Lowest Recorded
           </span>
           <h3 className="font-headline text-sm sm:text-headline-md font-bold text-warning tabular-nums mt-0.5">
-            {stats.lowestEfficiency !== null ? `${stats.lowestEfficiency.toFixed(1)} ${effUnit}` : `0 ${effUnit}`}
+            {stats.lowestEfficiency !== null ? `${stats.lowestEfficiency.toFixed(1)} ${effUnit}` : '—'}
           </h3>
           <p className="text-[10px] sm:text-body-sm text-outline mt-0.5 truncate">
-            {stats.lowestEfficiency !== null ? 'Heavy traffic / load' : 'No measured cycles'}
+            {stats.lowestEfficiency !== null ? 'Heavy traffic / load' : 'Insufficient data'}
           </p>
         </article>
         <article className="rounded-lg bg-card border border-border p-2.5 sm:p-3">
@@ -167,36 +168,76 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
         </article>
       </section>
 
-      {/* Fuel Spend Trend Chart (Recharts) */}
+      {/* Fuel Spend & Mileage Trend Chart (Recharts) */}
       {trendData.length >= 2 && (
         <section className="rounded-xl bg-card border border-border p-3 flex flex-col gap-2">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-sm font-semibold text-on-surface">
-                {isEV ? 'Charging Spend Trend' : 'Fuel Spend Trend'}
+                {chartMetric === 'spent'
+                  ? isEV
+                    ? 'Charging Spend Trend'
+                    : 'Fuel Spend Trend'
+                  : isEV
+                    ? 'Range Efficiency Trend'
+                    : 'Mileage Performance Trend'}
               </h2>
               <p className="text-[11px] text-muted-foreground">
-                Recent {trendData.length} sessions ({sym})
+                Recent {trendData.length} sessions (
+                {chartMetric === 'spent' ? sym : effUnit})
               </p>
             </div>
-            <span className="font-mono text-xs font-semibold text-primary tabular-nums">
-              {formatCurrency(stats.totalSpent, sym)}
-            </span>
+            <div className="flex items-center gap-1 p-0.5 rounded-lg bg-surface-container-lowest border border-border">
+              <button
+                type="button"
+                onClick={() => setChartMetric('spent')}
+                className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors ${
+                  chartMetric === 'spent'
+                    ? 'bg-primary-container text-white'
+                    : 'text-outline hover:text-on-surface'
+                }`}
+              >
+                Spend ({sym})
+              </button>
+              <button
+                type="button"
+                onClick={() => setChartMetric('efficiency')}
+                className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors ${
+                  chartMetric === 'efficiency'
+                    ? 'bg-primary-container text-white'
+                    : 'text-outline hover:text-on-surface'
+                }`}
+              >
+                Mileage ({effUnit})
+              </button>
+            </div>
           </div>
-          <div className="w-full h-40 min-w-0">
+          <div className="w-full h-44 min-w-0">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={trendData} margin={{ top: 6, right: 8, left: -14, bottom: 0 }}>
                 <defs>
                   <linearGradient id="fuelSpendGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#ff5a1f" stopOpacity={0.35} />
-                    <stop offset="95%" stopColor="#ff5a1f" stopOpacity={0.0} />
+                    <stop
+                      offset="5%"
+                      stopColor={chartMetric === 'spent' ? '#ff5a1f' : '#4ade80'}
+                      stopOpacity={0.35}
+                    />
+                    <stop
+                      offset="95%"
+                      stopColor={chartMetric === 'spent' ? '#ff5a1f' : '#4ade80'}
+                      stopOpacity={0.0}
+                    />
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.15)" vertical={false} />
                 <XAxis dataKey="date" tick={{ fill: '#94a3b8', fontSize: 10 }} axisLine={false} tickLine={false} />
                 <YAxis tick={{ fill: '#94a3b8', fontSize: 10 }} axisLine={false} tickLine={false} />
                 <Tooltip
-                  formatter={(val) => [formatCurrency(Number(val ?? 0), sym), isEV ? 'Charging' : 'Fuel']}
+                  formatter={(val) =>
+                    chartMetric === 'spent'
+                      ? [formatCurrency(Number(val ?? 0), sym), isEV ? 'Charging' : 'Fuel']
+                      : [`${Number(val ?? 0).toFixed(1)} ${effUnit}`, 'Mileage']
+                  }
                   wrapperClassName="mt-chart-tooltip"
                   contentStyle={{
                     background: 'transparent',
@@ -207,8 +248,8 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
                 />
                 <Area
                   type="monotone"
-                  dataKey="spent"
-                  stroke="#ff5a1f"
+                  dataKey={chartMetric === 'spent' ? 'spent' : 'efficiency'}
+                  stroke={chartMetric === 'spent' ? '#ff5a1f' : '#4ade80'}
                   strokeWidth={2}
                   fill="url(#fuelSpendGrad)"
                 />

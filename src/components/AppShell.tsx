@@ -8,6 +8,7 @@ import {
   Car,
   ChevronDown,
   Download,
+  FileBadge,
   Fuel,
   Gauge,
   GitCommitHorizontal,
@@ -32,6 +33,7 @@ import {
 } from 'lucide-react';
 import { useActiveVehicle } from '../store/MotoTrackContext';
 import { MotoTrackIcon } from './MotoTrackLogo';
+import { SyncStatusBadge } from './SyncStatusBadge';
 import { VEHICLE_THEMES } from '../themes';
 import type { PageId } from '../types';
 import { buildVehicleReminders } from '../utils/calculations';
@@ -123,14 +125,15 @@ export const AppShell: React.FC<AppShellProps> = ({
 
   const navItems: { id: PageId; label: string; icon: React.ComponentType<{ className?: string }>; badge?: number }[] = [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { id: 'my-bike', label: 'My Vehicles', icon: VehicleIcon },
-    { id: 'expenses', label: 'Expenses', icon: Receipt },
+    { id: 'my-bike', label: 'Vehicles', icon: VehicleIcon },
     { id: 'fuel', label: isEV ? 'Charging & Range' : 'Fuel & Mileage', icon: isEV ? Zap : Fuel },
-    { id: 'odometer', label: 'Odometer Log', icon: Gauge },
     { id: 'maintenance', label: 'Maintenance', icon: Wrench },
+    { id: 'expenses', label: 'Expenses', icon: Receipt },
     { id: 'accessories', label: 'Accessories', icon: Shield },
-    { id: 'timeline', label: 'Ownership Timeline', icon: GitCommitHorizontal },
-    { id: 'analytics', label: 'Analytics & Reports', icon: BarChart3 },
+    { id: 'documents', label: 'Documents', icon: FileBadge },
+    { id: 'odometer', label: 'Odometer', icon: Gauge },
+    { id: 'timeline', label: 'Timeline', icon: GitCommitHorizontal },
+    { id: 'analytics', label: 'Reports', icon: BarChart3 },
     { id: 'reminders', label: 'Reminders', icon: BellRing, badge: dueSoonCount || undefined },
     { id: 'settings', label: 'Settings', icon: Settings },
   ];
@@ -313,6 +316,8 @@ export const AppShell: React.FC<AppShellProps> = ({
         <header className="shrink-0 z-20 bg-surface/85 backdrop-blur-md border-b border-outline-variant/40 px-3 sm:px-5 lg:px-6 py-2 sm:py-2.5 pt-safe">
           <div className="max-w-7xl mx-auto flex items-center justify-between gap-2">
             <div className="flex items-center gap-3 min-w-0">
+              <SyncStatusBadge onClick={() => handleNav('settings')} />
+
               <button
                 type="button"
                 onClick={() => setDrawerOpen(true)}
@@ -343,6 +348,8 @@ export const AppShell: React.FC<AppShellProps> = ({
                   className="w-full rounded-lg bg-surface-container-lowest border border-input pl-8 pr-2.5 py-1.5 text-xs text-on-surface placeholder:text-outline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                 />
               </label>
+
+              <SyncStatusBadge onClick={() => handleNav('settings')} />
 
               <button
                 type="button"
@@ -482,13 +489,13 @@ export const AppShell: React.FC<AppShellProps> = ({
         </button>
         <button
           type="button"
-          onClick={() => handleNav('accessories')}
+          onClick={() => handleNav('documents')}
           className={`flex flex-col items-center gap-0.5 px-2 py-1 min-w-0 ${
-            activePage === 'accessories' ? 'text-primary' : 'text-on-surface-variant'
+            activePage === 'documents' ? 'text-primary' : 'text-on-surface-variant'
           }`}
         >
-          <Shield className="w-4 h-4" />
-          <span className="text-[10px] leading-tight">Gear</span>
+          <FileBadge className="w-4 h-4" />
+          <span className="text-[10px] leading-tight">Docs</span>
         </button>
       </nav>
 
@@ -612,6 +619,8 @@ export const AppShell: React.FC<AppShellProps> = ({
                   Install Mobile App
                 </button>
               )}
+              <SyncStatusBadge onClick={() => handleNav('settings')} />
+
               <button
                 type="button"
                 onClick={() => {

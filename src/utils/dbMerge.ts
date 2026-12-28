@@ -9,6 +9,7 @@ type EntityWithId = {
   imageUrl?: string;
   meterImage?: string;
   receiptUrl?: string;
+  fileDataUrl?: string;
 };
 
 function getItemTimestamp(item: EntityWithId): string {
@@ -72,6 +73,7 @@ function mergeArrayById<T extends EntityWithId>(
           imageUrl: c.imageUrl || l.imageUrl,
           meterImage: c.meterImage || l.meterImage,
           receiptUrl: c.receiptUrl || l.receiptUrl,
+          fileDataUrl: c.fileDataUrl || l.fileDataUrl,
         };
         map.set(id, winner);
         changedLocal = true;
@@ -87,6 +89,7 @@ function mergeArrayById<T extends EntityWithId>(
           imageUrl: l.imageUrl || c.imageUrl,
           meterImage: l.meterImage || c.meterImage,
           receiptUrl: l.receiptUrl || c.receiptUrl,
+          fileDataUrl: l.fileDataUrl || c.fileDataUrl,
         };
         map.set(id, mergedItem);
         if (JSON.stringify(l) !== JSON.stringify(c)) {
@@ -132,6 +135,7 @@ export function mergeDatabases(
 
   const vehicles = mergeArrayById(local.vehicles, cloud.vehicles, deletedIds, userId);
   const vehicleDocuments = mergeArrayById(local.vehicleDocuments, cloud.vehicleDocuments, deletedIds, userId);
+  const vaultDocuments = mergeArrayById(local.vaultDocuments, cloud.vaultDocuments, deletedIds, userId);
   const documentJobs = mergeArrayById(local.documentJobs, cloud.documentJobs, deletedIds, userId);
   const extractedSpecs = mergeArrayById(local.extractedSpecs, cloud.extractedSpecs, deletedIds, userId);
   const scheduleHistory = mergeArrayById(local.scheduleHistory, cloud.scheduleHistory, deletedIds, userId);
@@ -148,6 +152,7 @@ export function mergeDatabases(
     changedLocal ||
     vehicles.changedLocal ||
     vehicleDocuments.changedLocal ||
+    vaultDocuments.changedLocal ||
     documentJobs.changedLocal ||
     extractedSpecs.changedLocal ||
     scheduleHistory.changedLocal ||
@@ -164,6 +169,7 @@ export function mergeDatabases(
     changedCloud ||
     vehicles.changedCloud ||
     vehicleDocuments.changedCloud ||
+    vaultDocuments.changedCloud ||
     documentJobs.changedCloud ||
     extractedSpecs.changedCloud ||
     scheduleHistory.changedCloud ||
@@ -180,6 +186,7 @@ export function mergeDatabases(
     merged: {
       vehicles: vehicles.merged,
       vehicleDocuments: vehicleDocuments.merged,
+      vaultDocuments: vaultDocuments.merged,
       documentJobs: documentJobs.merged,
       extractedSpecs: extractedSpecs.merged,
       scheduleHistory: scheduleHistory.merged,

@@ -6,6 +6,7 @@ export type PageId =
   | 'odometer'
   | 'maintenance'
   | 'accessories'
+  | 'documents'
   | 'timeline'
   | 'analytics'
   | 'reminders'
@@ -367,9 +368,38 @@ export interface AuditLogEntry {
   timestamp: string;
 }
 
+export type VaultDocumentCategory =
+  | 'Registration Certificate (RC)'
+  | 'Insurance (Own-Damage)'
+  | 'Insurance (Third-Party)'
+  | 'PUC Certificate'
+  | 'Driving License'
+  | 'Service Invoice'
+  | 'Purchase Invoice'
+  | 'Other';
+
+export interface VaultDocument {
+  id: string;
+  userId: string;
+  vehicleId: string;
+  title: string;
+  category: VaultDocumentCategory;
+  documentNumber?: string;
+  provider?: string;
+  issueDate?: string;
+  expiryDate?: string;
+  notes?: string;
+  fileDataUrl?: string;
+  fileName?: string;
+  fileType?: string;
+  createdAt: string;
+  updatedAt?: string;
+}
+
 export interface UserDatabase {
   vehicles: VehicleProfile[];
   vehicleDocuments: VehicleDocument[];
+  vaultDocuments?: VaultDocument[];
   documentJobs: DocumentProcessingJob[];
   extractedSpecs: ExtractedVehicleSpecs[];
   scheduleHistory: MaintenanceScheduleHistoryEntry[];

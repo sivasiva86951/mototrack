@@ -1,5 +1,14 @@
 import React, { useMemo } from 'react';
 import { toast } from 'sonner';
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
 import { FileDown, FileSpreadsheet, FileText, Fuel, Shield, Wrench } from 'lucide-react';
 import { useActiveVehicle } from '../store/MotoTrackContext';
 import { computeVehicleMetrics, downloadCSV, formatCurrency } from '../utils/calculations';
@@ -42,6 +51,33 @@ export const AnalyticsReportsPage: React.FC = () => {
     )
   );
   const monthlyAvg = metrics.operatingCost / monthsCount;
+
+  const categoryChartData = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const e of vehicleExpenses) {
+      const cat = e.category || 'Other';
+      map.set(cat, (map.get(cat) || 0) + Math.round(e.amount));
+    }
+    return Array.from(map.entries())
+      .map(([name, amount]) => ({
+        name: name.length > 20 ? `${name.slice(0, 18)}…` : name,
+        amount,
+      }))
+      .sort((a, b) => b.amount - a.amount)
+      .slice(0, 6);
+  }, [vehicleExpenses]);
+
+  const yearlyData = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const e of vehicleExpenses) {
+      const yr = (e.date || '').slice(0, 4);
+      if (!yr) continue;
+      map.set(yr, (map.get(yr) || 0) + Math.round(e.amount));
+    }
+    return Array.from(map.entries())
+      .map(([year, amount]) => ({ year, amount }))
+      .sort((a, b) => b.year.localeCompare(a.year));
+  }, [vehicleExpenses]);
 
   const exportAllExpenses = () => {
     downloadCSV(
@@ -239,6 +275,71 @@ export const AnalyticsReportsPage: React.FC = () => {
           </h3>
         </article>
       </section>
+
+      {/* Category & Yearly Analytics (Recharts) */}
+      {(categoryChartData.length > 0 || yearlyData.length > 0) && (
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-stretch">
+          <article className="lg:col-span-8 rounded-xl bg-card border border-border p-3 flex flex-col gap-2">
+            <div>
+              <h2 className="text-sm font-semibold text-on-surface">
+                Category-wise Expense Totals
+              </h2>
+              <p className="text-[11px] text-muted-foreground">Top spending categories ({sym})</p>
+            </div>
+            <div className="w-full h-48 min-w-0">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart
+                  data={categoryChartData}
+                  layout="vertical"
+                  margin={{ top: 4, right: 16, left: 4, bottom: 0 }}
+                >
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.15)" horizontal={false} />
+                  <XAxis type="number" tick={{ fill: '#94a3b8', fontSize: 10 }} axisLine={false} tickLine={false} />
+                  <YAxis
+                    type="category"
+                    dataKey="name"
+                    width={118}
+                    tick={{ fill: '#cbd5e1', fontSize: 10 }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <Tooltip
+                    formatter={(val) => [formatCurrency(Number(val ?? 0), sym), 'Spent']}
+                    wrapperClassName="mt-chart-tooltip"
+                    contentStyle={{
+                      background: 'transparent',
+                      border: 'none',
+                      padding: 0,
+                      boxShadow: 'none',
+                    }}
+                  />
+                  <Bar dataKey="amount" fill="#ff5a1f" radius={[0, 4, 4, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </article>
+
+          <article className="lg:col-span-4 rounded-xl bg-card border border-border p-3 flex flex-col gap-2">
+            <div>
+              <h2 className="text-sm font-semibold text-on-surface">Yearly Expense Summary</h2>
+              <p className="text-[11px] text-muted-foreground">Annual operating spend</p>
+            </div>
+            <div className="flex flex-col gap-1.5 flex-1">
+              {yearlyData.map((y) => (
+                <div
+                  key={y.year}
+                  className="rounded-lg bg-surface-container-low border border-border px-3 py-2 flex items-center justify-between"
+                >
+                  <span className="font-mono text-xs font-semibold text-on-surface">{y.year}</span>
+                  <span className="font-mono text-sm font-bold text-primary tabular-nums">
+                    {formatCurrency(y.amount, sym)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </article>
+        </section>
+      )}
 
       {/* Downloadable Reports (6 Report Types) */}
       <section className="flex flex-col gap-2.5">

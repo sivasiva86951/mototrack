@@ -17,6 +17,7 @@ import { VehicleWizard } from './components/VehicleWizard';
 import { AccessoriesPage } from './pages/AccessoriesPage';
 import { AnalyticsReportsPage } from './pages/AnalyticsReportsPage';
 import { DashboardPage } from './pages/DashboardPage';
+import { DocumentsPage } from './pages/DocumentsPage';
 import { ExpensesPage } from './pages/ExpensesPage';
 import { FuelMileagePage } from './pages/FuelMileagePage';
 import { MaintenancePage } from './pages/MaintenancePage';
@@ -36,6 +37,7 @@ const VALID_PAGES: PageId[] = [
   'odometer',
   'maintenance',
   'accessories',
+  'documents',
   'timeline',
   'analytics',
   'reminders',
@@ -147,6 +149,7 @@ const MotoTrackAppInner: React.FC = () => {
               <MaintenancePage onOpenAddMaintenance={() => setQuickModal('maintenance')} />
             )}
             {activePage === 'accessories' && <AccessoriesPage />}
+            {activePage === 'documents' && <DocumentsPage />}
             {activePage === 'timeline' && <TimelinePage />}
             {activePage === 'analytics' && <AnalyticsReportsPage />}
             {activePage === 'reminders' && <RemindersPage onNavigate={navigate} />}
