@@ -60,9 +60,17 @@ export const DynamicExpenseForm: React.FC<DynamicExpenseFormProps> = ({
   const [values, setValues] = useState<Record<string, string | number | boolean>>(() => {
     const today = new Date().toISOString().slice(0, 10);
     if (initialExpense) {
-      const linkedFuel = vehicleFuelLogs.find(
-        (f) => f.id === initialExpense.id.replace(/^exp_fuel_/, 'fuel_')
-      );
+      const directFuelId = initialExpense.id.replace(/^exp_fuel_/, 'fuel_');
+      const linkedFuel =
+        vehicleFuelLogs.find((f) => f.id === directFuelId) ||
+        vehicleFuelLogs.find(
+          (f) =>
+            (initialCat.id === 'fuel' || initialCat.id === 'ev_charging') &&
+            f.date === initialExpense.date &&
+            f.odometer === initialExpense.odometer &&
+            Math.round(f.totalAmount ?? Math.round(f.quantity * f.pricePerUnit)) ===
+              Math.round(initialExpense.amount)
+        );
       const titleMatch = initialExpense.title.match(/^(.+?)\s*\(([\d.]+)\s*(?:L|kWh)\)$/i);
       const inferredFuelFields: Record<string, string | number | boolean> =
         initialCat.id === 'fuel' || initialCat.id === 'ev_charging'
@@ -79,8 +87,8 @@ export const DynamicExpenseForm: React.FC<DynamicExpenseFormProps> = ({
         odometer: initialExpense.odometer ?? activeVehicle.odometer,
         paymentMethod: initialExpense.paymentMethod,
         notes: initialExpense.notes || '',
-        ...inferredFuelFields,
         ...(initialExpense.metadata || {}),
+        ...inferredFuelFields,
       };
     }
     return {
@@ -193,10 +201,11 @@ export const DynamicExpenseForm: React.FC<DynamicExpenseFormProps> = ({
     const effectiveOdo = visibleFields.includes('odometer') && values.odometer !== '' ? Number(values.odometer) : undefined;
 
     let derivedTitle = String(values.title || '').trim();
-    if (!derivedTitle) {
-      if (config.id === 'fuel' || config.id === 'ev_charging') {
-        derivedTitle = `${values.station || config.name} (${Number(values.quantity).toFixed(1)} ${config.id === 'ev_charging' ? 'kWh' : 'L'})`;
-      } else if (config.id === 'insurance') {
+    if (config.id === 'fuel' || config.id === 'ev_charging') {
+      const cleanStation = String(values.station || config.name).trim();
+      derivedTitle = `${cleanStation} (${Number(values.quantity).toFixed(1)} ${config.id === 'ev_charging' ? 'kWh' : 'L'})`;
+    } else if (!derivedTitle) {
+      if (config.id === 'insurance') {
         derivedTitle = `${values.insuranceCompany} · ${values.policyType}`;
       } else if (config.id === 'maintenance') {
         derivedTitle = String(values.serviceType || 'Periodic Service');
@@ -229,12 +238,21 @@ export const DynamicExpenseForm: React.FC<DynamicExpenseFormProps> = ({
         metadata,
       });
       if (config.id === 'fuel' || config.id === 'ev_charging') {
-        const linkedFuelId = initialExpense.id.replace(/^exp_fuel_/, 'fuel_');
+        const directFuelId = initialExpense.id.replace(/^exp_fuel_/, 'fuel_');
+        const matchedFuel =
+          vehicleFuelLogs.find((f) => f.id === directFuelId) ||
+          vehicleFuelLogs.find(
+            (f) =>
+              f.date === initialExpense.date &&
+              f.odometer === initialExpense.odometer &&
+              Math.round(f.totalAmount ?? Math.round(f.quantity * f.pricePerUnit)) ===
+                Math.round(initialExpense.amount)
+          );
         const qty = Number(values.quantity) || 0;
-        if (vehicleFuelLogs.some((f) => f.id === linkedFuelId) && qty > 0) {
-          updateFuelLog(linkedFuelId, {
+        if (matchedFuel && qty > 0) {
+          updateFuelLog(matchedFuel.id, {
             date: effectiveDate,
-            station: String(values.station || 'Fuel Station'),
+            station: String(values.station || 'Fuel Station').trim(),
             odometer: effectiveOdo ?? activeVehicle.odometer,
             quantity: qty,
             pricePerUnit: Number((effectiveAmount / qty).toFixed(2)),

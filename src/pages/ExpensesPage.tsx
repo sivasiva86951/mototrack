@@ -86,9 +86,39 @@ export const ExpensesPage: React.FC<ExpensesPageProps> = ({ globalSearch, onOpen
     [vehicleExpenses, currentMonthStr]
   );
 
+  const resolvedExpenses = useMemo(() => {
+    const qtyUnit = activeVehicle.fuelType === 'Electric' ? 'kWh' : 'L';
+    return vehicleExpenses.map((r) => {
+      if (r.categoryId !== 'fuel' && r.categoryId !== 'ev_charging') return r;
+      const directFuelId = r.id.replace(/^exp_fuel_/, 'fuel_');
+      const linked =
+        vehicleFuelLogs.find((f) => f.id === directFuelId) ||
+        vehicleFuelLogs.find(
+          (f) =>
+            f.date === r.date &&
+            f.odometer === r.odometer &&
+            Math.round(f.totalAmount ?? Math.round(f.quantity * f.pricePerUnit)) ===
+              Math.round(r.amount)
+        );
+      if (!linked || !linked.station.trim()) return r;
+      const syncedTitle = `${linked.station.trim()} (${linked.quantity.toFixed(1)} ${qtyUnit})`;
+      if (r.title === syncedTitle) return r;
+      return {
+        ...r,
+        title: syncedTitle,
+        metadata: {
+          ...(r.metadata || {}),
+          station: linked.station.trim(),
+          quantity: linked.quantity,
+          fullTank: linked.fullTank,
+        },
+      };
+    });
+  }, [vehicleExpenses, vehicleFuelLogs, activeVehicle.fuelType]);
+
   const filtered = useMemo(() => {
     const q = (localSearch || globalSearch).trim().toLowerCase();
-    const list = vehicleExpenses.filter(
+    const list = resolvedExpenses.filter(
       (r) =>
         (catFilter === 'all' || r.category === catFilter || r.categoryId === catFilter) &&
         (!fromDate || r.date >= fromDate) &&
@@ -99,7 +129,7 @@ export const ExpensesPage: React.FC<ExpensesPageProps> = ({ globalSearch, onOpen
     else if (sortBy === 'amount-asc') list.sort((a, b) => a.amount - b.amount);
     else list.sort((a, b) => b.date.localeCompare(a.date));
     return list;
-  }, [vehicleExpenses, catFilter, sortBy, localSearch, globalSearch, fromDate, toDate]);
+  }, [resolvedExpenses, catFilter, sortBy, localSearch, globalSearch, fromDate, toDate]);
 
   const filteredTotal = useMemo(() => filtered.reduce((s, r) => s + r.amount, 0), [filtered]);
   const filteredAvg = filtered.length > 0 ? filteredTotal / filtered.length : 0;
@@ -225,8 +255,8 @@ export const ExpensesPage: React.FC<ExpensesPageProps> = ({ globalSearch, onOpen
         </article>
       </section>
 
-      {/* Filter & Sort Bar (Single-line on desktop) */}
-      <section className="shrink-0 rounded-lg bg-card border border-border p-2.5 flex flex-wrap lg:flex-nowrap items-center gap-2">
+      {/* Filter & Sort Bar (Single-line on wide desktop, clean wrap on laptop/tablet) */}
+      <section className="shrink-0 min-w-0 rounded-lg bg-card border border-border p-2.5 flex flex-wrap xl:flex-nowrap items-center gap-2">
         <div className="relative flex items-center flex-1 min-w-[150px]">
           <Search className="w-3.5 h-3.5 text-outline absolute left-2.5 pointer-events-none" />
           <input

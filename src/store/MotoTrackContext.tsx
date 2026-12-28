@@ -1353,10 +1353,16 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       const existing = prev.fuelLogs.find((f) => f.id === id);
       if (!existing) return prev;
       const updated = { ...existing, ...patch };
+      const existingTotal =
+        existing.totalAmount ?? Math.round(existing.quantity * existing.pricePerUnit);
       const nextTotal =
         updated.totalAmount ?? Math.round(updated.quantity * updated.pricePerUnit);
       const linkedExpId = id.replace(/^fuel_/, 'exp_fuel_');
       const linkedOdoId = id.replace(/^fuel_/, 'odo_f_');
+      const vehicle = prev.vehicles.find((v) => v.id === existing.vehicleId);
+      const qtyUnit = vehicle?.fuelType === 'Electric' ? 'kWh' : 'L';
+      const nextExpTitle = `${updated.station} (${updated.quantity.toFixed(1)} ${qtyUnit})`;
+      const hasExactExpMatch = prev.expenses.some((e) => e.id === linkedExpId);
       const audit = makeAuditEntry(
         existing.vehicleId,
         'fuel',
@@ -1384,13 +1390,38 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       return {
         ...prev,
         fuelLogs: prev.fuelLogs.map((f) => (f.id === id ? { ...updated, totalAmount: nextTotal } : f)),
-        expenses: prev.expenses.map((e) =>
-          e.id === linkedExpId
-            ? { ...e, amount: nextTotal, date: updated.date, odometer: updated.odometer }
-            : e
-        ),
+        expenses: prev.expenses.map((e) => {
+          const isMatch = hasExactExpMatch
+            ? e.id === linkedExpId
+            : e.vehicleId === existing.vehicleId &&
+              (e.categoryId === 'fuel' || e.categoryId === 'ev_charging') &&
+              e.date === existing.date &&
+              e.odometer === existing.odometer &&
+              Math.round(e.amount) === Math.round(existingTotal);
+          if (!isMatch) return e;
+          return {
+            ...e,
+            title: nextExpTitle,
+            amount: nextTotal,
+            date: updated.date,
+            odometer: updated.odometer,
+            metadata: {
+              ...(e.metadata || {}),
+              station: updated.station,
+              quantity: updated.quantity,
+              fullTank: updated.fullTank,
+            },
+          };
+        }),
         odometerLogs: prev.odometerLogs.map((o) =>
-          o.id === linkedOdoId ? { ...o, date: updated.date, value: updated.odometer } : o
+          o.id === linkedOdoId
+            ? {
+                ...o,
+                date: updated.date,
+                value: updated.odometer,
+                notes: `${updated.station} (${updated.fullTank ? 'Full' : 'Partial'})`,
+              }
+            : o
         ),
         auditLogs: [audit, ...(prev.auditLogs || [])],
       };

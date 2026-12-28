@@ -1,11 +1,15 @@
-import React from 'react';
+import React, { useId } from 'react';
 import {
-  Activity,
-  AlertCircle,
-  CheckCircle2,
+  BatteryCharging,
   ChevronRight,
-  Clock,
-  ShieldAlert,
+  CircleDot,
+  Disc3,
+  Droplets,
+  Gauge,
+  Link2,
+  Wind,
+  Wrench,
+  Zap,
 } from 'lucide-react';
 import type { HealthStatus, VehicleHealthItem } from '../utils/vehicleHealth';
 
@@ -19,28 +23,246 @@ interface VehicleHealthCardProps {
 
 const STATUS_STYLE: Record<
   HealthStatus,
-  { badge: string; bar: string; icon: React.ReactNode }
+  {
+    color: string;
+    trackGlow: string;
+    badge: string;
+    borderHover: string;
+    dot: string;
+  }
 > = {
   healthy: {
+    color: '#10b981',
+    trackGlow: 'rgba(16, 185, 129, 0.35)',
     badge: 'bg-success/15 text-success',
-    bar: 'bg-success',
-    icon: <CheckCircle2 className="w-3.5 h-3.5 text-success shrink-0" />,
+    borderHover: 'hover:border-success/50',
+    dot: 'bg-success',
   },
   attention: {
+    color: '#3b82f6',
+    trackGlow: 'rgba(59, 130, 246, 0.35)',
     badge: 'bg-secondary/15 text-secondary',
-    bar: 'bg-secondary',
-    icon: <Clock className="w-3.5 h-3.5 text-secondary shrink-0" />,
+    borderHover: 'hover:border-secondary/50',
+    dot: 'bg-secondary',
   },
   due_soon: {
+    color: '#f59e0b',
+    trackGlow: 'rgba(245, 158, 11, 0.4)',
     badge: 'bg-warning/15 text-warning',
-    bar: 'bg-warning',
-    icon: <AlertCircle className="w-3.5 h-3.5 text-warning shrink-0" />,
+    borderHover: 'hover:border-warning/60',
+    dot: 'bg-warning',
   },
   overdue: {
+    color: '#ef4444',
+    trackGlow: 'rgba(239, 68, 68, 0.45)',
     badge: 'bg-error-container/40 text-error',
-    bar: 'bg-error',
-    icon: <ShieldAlert className="w-3.5 h-3.5 text-error shrink-0" />,
+    borderHover: 'hover:border-error/60',
+    dot: 'bg-error',
   },
+};
+
+function getPartIcon(id: string) {
+  const cls = 'w-3.5 h-3.5 shrink-0';
+  switch (id) {
+    case 'engine_oil':
+      return <Droplets className={cls} />;
+    case 'chain_lube':
+      return <Link2 className={cls} />;
+    case 'air_filter':
+      return <Wind className={cls} />;
+    case 'brake_pads':
+      return <Disc3 className={cls} />;
+    case 'tyres':
+      return <CircleDot className={cls} />;
+    case 'battery':
+      return <BatteryCharging className={cls} />;
+    case 'spark_plug':
+      return <Zap className={cls} />;
+    default:
+      return <Wrench className={cls} />;
+  }
+}
+
+interface SpeedometerGaugeProps {
+  /** Remaining health percentage: 0 (overdue/empty) to 100 (fresh/full) */
+  healthPct: number;
+  status: HealthStatus;
+  size?: 'master' | 'mini';
+  centerLabel?: string;
+}
+
+const SpeedometerGauge: React.FC<SpeedometerGaugeProps> = ({
+  healthPct,
+  status,
+  size = 'mini',
+  centerLabel,
+}) => {
+  const uid = useId().replace(/:/g, '');
+  const clamped = Math.max(0, Math.min(100, healthPct));
+  const st = STATUS_STYLE[status];
+
+  const isMaster = size === 'master';
+  const cx = isMaster ? 52 : 60;
+  const cy = isMaster ? 46 : 56;
+  const r = isMaster ? 36 : 42;
+  const strokeW = isMaster ? 7 : 6.5;
+
+  // Semi-circle arc from left (180 deg) to right (0 deg)
+  const startX = cx - r;
+  const endX = cx + r;
+  const arcPath = `M ${startX} ${cy} A ${r} ${r} 0 0 1 ${endX} ${cy}`;
+  const semiCircumference = Math.PI * r;
+  const activeLen = (clamped / 100) * semiCircumference;
+
+  // Needle rotates from -90deg (left/empty) to +90deg (right/full)
+  const needleAngle = -90 + (clamped / 100) * 180;
+
+  // Radial tick marks along the outer perimeter
+  const ticks = Array.from({ length: isMaster ? 11 : 9 }, (_, idx) => {
+    const count = isMaster ? 10 : 8;
+    const t = idx / count;
+    const deg = 180 - t * 180;
+    const rad = (deg * Math.PI) / 180;
+    const isMajor = idx === 0 || idx === count / 2 || idx === count;
+    const innerR = r + (isMaster ? 4 : 5);
+    const outerR = innerR + (isMajor ? (isMaster ? 4.5 : 5.5) : 2.8);
+    return {
+      key: idx,
+      isMajor,
+      x1: cx + innerR * Math.cos(rad),
+      y1: cy - innerR * Math.sin(rad),
+      x2: cx + outerR * Math.cos(rad),
+      y2: cy - outerR * Math.sin(rad),
+    };
+  });
+
+  const viewBox = isMaster ? '0 0 104 66' : '0 0 120 68';
+  const needleLen = r - (isMaster ? 7 : 8);
+
+  return (
+    <svg
+      viewBox={viewBox}
+      className={
+        isMaster
+          ? 'w-[86px] h-[54px] shrink-0 overflow-visible text-on-surface'
+          : 'w-full max-w-[132px] h-auto mx-auto overflow-visible text-on-surface'
+      }
+      aria-hidden="true"
+    >
+      <defs>
+        <filter id={`glow_${uid}`} x="-30%" y="-30%" width="160%" height="160%">
+          <feDropShadow dx="0" dy="0" stdDeviation="2.2" floodColor={st.color} floodOpacity="0.45" />
+        </filter>
+        <linearGradient id={`zone_${uid}`} x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stopColor="#ef4444" stopOpacity="0.22" />
+          <stop offset="40%" stopColor="#f59e0b" stopOpacity="0.22" />
+          <stop offset="100%" stopColor="#10b981" stopOpacity="0.25" />
+        </linearGradient>
+      </defs>
+
+      {/* Subtle tinted background zone band */}
+      <path
+        d={arcPath}
+        fill="none"
+        stroke={`url(#zone_${uid})`}
+        strokeWidth={strokeW + 2}
+        strokeLinecap="round"
+      />
+
+      {/* Base track */}
+      <path
+        d={arcPath}
+        fill="none"
+        stroke="currentColor"
+        strokeOpacity="0.14"
+        strokeWidth={strokeW}
+        strokeLinecap="round"
+      />
+
+      {/* Active remaining health arc */}
+      <path
+        d={arcPath}
+        fill="none"
+        stroke={st.color}
+        strokeWidth={strokeW}
+        strokeLinecap="round"
+        strokeDasharray={`${activeLen} ${semiCircumference}`}
+        filter={`url(#glow_${uid})`}
+        style={{ transition: 'stroke-dasharray 0.55s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.3s ease' }}
+      />
+
+      {/* Precision radial speedometer ticks */}
+      {ticks.map((tk) => (
+        <line
+          key={tk.key}
+          x1={tk.x1}
+          y1={tk.y1}
+          x2={tk.x2}
+          y2={tk.y2}
+          stroke="currentColor"
+          strokeOpacity={tk.isMajor ? 0.5 : 0.22}
+          strokeWidth={tk.isMajor ? 1.4 : 0.9}
+          strokeLinecap="round"
+        />
+      ))}
+
+      {/* E / F micro labels for mini pods */}
+      {!isMaster && (
+        <>
+          <text
+            x={startX - 10}
+            y={cy + 3}
+            textAnchor="middle"
+            className="fill-error/80 font-mono"
+            style={{ fontSize: '7.5px', fontWeight: 700 }}
+          >
+            E
+          </text>
+          <text
+            x={endX + 10}
+            y={cy + 3}
+            textAnchor="middle"
+            className="fill-success/85 font-mono"
+            style={{ fontSize: '7.5px', fontWeight: 700 }}
+          >
+            F
+          </text>
+        </>
+      )}
+
+      {/* Tapered speedometer needle */}
+      <g
+        style={{
+          transform: `rotate(${needleAngle}deg)`,
+          transformOrigin: `${cx}px ${cy}px`,
+          transformBox: 'view-box',
+          transition: 'transform 0.6s cubic-bezier(0.22, 1, 0.36, 1)',
+        }}
+      >
+        <polygon
+          points={`${cx - 2.1},${cy} ${cx + 2.1},${cy} ${cx},${cy - needleLen}`}
+          fill={st.color}
+        />
+      </g>
+
+      {/* Center pivot hub */}
+      <circle cx={cx} cy={cy} r={isMaster ? 4 : 4.6} fill={st.color} />
+      <circle cx={cx} cy={cy} r={isMaster ? 1.7 : 2} className="fill-card" />
+
+      {/* Digital readout cleanly below pivot hub (never overlaps needle) */}
+      {isMaster && (
+        <text
+          x={cx}
+          y={cy + 16}
+          textAnchor="middle"
+          className="fill-foreground font-headline tabular-nums"
+          style={{ fontSize: '12px', fontWeight: 700 }}
+        >
+          {centerLabel ?? `${clamped}%`}
+        </text>
+      )}
+    </svg>
+  );
 };
 
 export const VehicleHealthCard: React.FC<VehicleHealthCardProps> = ({
@@ -51,21 +273,62 @@ export const VehicleHealthCard: React.FC<VehicleHealthCardProps> = ({
   onViewAll,
 }) => {
   const healthyCount = items.filter((i) => i.status === 'healthy').length;
-  const attentionCount = items.filter((i) => i.status !== 'healthy').length;
+  const dueSoonCount = items.filter((i) => i.status === 'due_soon' || i.status === 'attention').length;
+  const overdueCount = items.filter((i) => i.status === 'overdue').length;
+
+  const avgHealthPct =
+    items.length > 0
+      ? Math.round(
+          items.reduce((sum, item) => sum + Math.max(0, 100 - item.progressPct), 0) /
+            items.length
+        )
+      : 100;
+
+  const overallStatus: HealthStatus =
+    overdueCount > 0
+      ? 'overdue'
+      : dueSoonCount > 0 && avgHealthPct < 65
+        ? 'due_soon'
+        : dueSoonCount > 0
+          ? 'attention'
+          : 'healthy';
 
   return (
     <section className="rounded-xl bg-card border border-border p-3 flex flex-col gap-2.5">
-      <header className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0">
-          <Activity className="w-4 h-4 text-primary shrink-0" />
+      {/* Cockpit Header with Master Health Speedometer */}
+      <header className="flex items-center justify-between gap-2.5">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <SpeedometerGauge
+            healthPct={avgHealthPct}
+            status={overallStatus}
+            size="master"
+            centerLabel={`${avgHealthPct}%`}
+          />
           <div className="min-w-0">
-            <h2 className="text-sm font-semibold text-on-surface leading-tight truncate">
-              Vehicle Health Overview
-            </h2>
-            <p className="text-[10px] text-muted-foreground truncate">
-              {healthyCount} healthy
-              {attentionCount > 0 ? ` · ${attentionCount} need attention` : ' · All components on track'}
-            </p>
+            <div className="flex items-center gap-1.5">
+              <Gauge className="w-3.5 h-3.5 text-primary shrink-0" />
+              <h2 className="font-headline text-sm font-semibold text-on-surface leading-tight truncate">
+                Vehicle Health Cluster
+              </h2>
+            </div>
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1 text-[10px] font-medium">
+              <span className="inline-flex items-center gap-1 text-success">
+                <span className="w-1.5 h-1.5 rounded-full bg-success" />
+                {healthyCount} healthy
+              </span>
+              {dueSoonCount > 0 && (
+                <span className="inline-flex items-center gap-1 text-warning">
+                  <span className="w-1.5 h-1.5 rounded-full bg-warning" />
+                  {dueSoonCount} watch
+                </span>
+              )}
+              {overdueCount > 0 && (
+                <span className="inline-flex items-center gap-1 text-error">
+                  <span className="w-1.5 h-1.5 rounded-full bg-error" />
+                  {overdueCount} overdue
+                </span>
+              )}
+            </div>
           </div>
         </div>
         {onViewAll && (
@@ -80,50 +343,66 @@ export const VehicleHealthCard: React.FC<VehicleHealthCardProps> = ({
         )}
       </header>
 
+      {/* Instrument Gauge Pods */}
       <div
         className={`grid gap-2 ${
-          compact ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4'
+          compact
+            ? 'grid-cols-2 sm:grid-cols-4'
+            : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4'
         }`}
       >
         {items.map((item) => {
           const st = STATUS_STYLE[item.status];
-          const remainingLabel =
-            item.remainingKm < 0
-              ? `Overdue by ${Math.abs(item.remainingKm).toLocaleString()} ${distanceUnit}`
-              : `${item.remainingKm.toLocaleString()} ${distanceUnit} left`;
+          const remainingPct = Math.max(0, Math.min(100, 100 - item.progressPct));
+          const remainingLabel = `${Math.abs(item.remainingKm).toLocaleString()} ${distanceUnit}`;
 
           return (
             <button
               key={item.id}
               type="button"
               onClick={() => onSelectComponent?.(item)}
-              className="text-left rounded-lg bg-surface-container-low border border-border/80 p-2.5 flex flex-col gap-1.5 hover:border-primary/40 transition-colors cursor-pointer"
+              className={`group text-left rounded-xl bg-surface-container-low/90 border border-border/80 ${st.borderHover} px-2.5 pt-2.5 pb-2 flex flex-col gap-1 transition-all hover:bg-surface-container hover:shadow-xs cursor-pointer min-w-0`}
             >
-              <div className="flex items-center justify-between gap-1.5">
-                <span className="text-xs font-medium text-on-surface truncate">{item.name}</span>
-                {st.icon}
+              {/* Part title + icon */}
+              <div className="flex items-center justify-between gap-1 min-w-0">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className="text-on-surface-variant group-hover:text-primary transition-colors shrink-0">
+                    {getPartIcon(item.id)}
+                  </span>
+                  <span className="text-[11px] sm:text-xs font-semibold text-on-surface truncate">
+                    {item.name}
+                  </span>
+                </div>
+                <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${st.dot}`} />
               </div>
 
-              <div className="w-full h-1.5 rounded-full bg-surface-container-lowest overflow-hidden">
-                <div
-                  className={`h-full rounded-full transition-all duration-300 ${st.bar}`}
-                  style={{ width: `${Math.max(4, item.progressPct)}%` }}
-                />
+              {/* Mini Speedometer Gauge */}
+              <div className="pt-1 pb-0.5 text-on-surface">
+                <SpeedometerGauge healthPct={remainingPct} status={item.status} size="mini" />
               </div>
 
-              <div className="flex items-center justify-between gap-1 text-[10px]">
-                <span className={`px-1.5 py-0.5 rounded font-medium ${st.badge} truncate`}>
-                  {item.statusLabel}
+              {/* Digital cluster readout row */}
+              <div className="flex items-center justify-between gap-1 border-t border-border/60 pt-1.5 mt-0.5 min-w-0">
+                <span
+                  className={`px-1.5 py-0.5 rounded text-[10px] font-medium leading-none truncate ${st.badge}`}
+                >
+                  {item.status === 'attention' ? 'Watch' : item.statusLabel}
                 </span>
-                <span className="font-mono text-outline tabular-nums truncate">
-                  {remainingLabel}
-                </span>
+                <div className="text-right min-w-0">
+                  <span className="font-mono text-[10px] sm:text-[11px] font-semibold text-on-surface tabular-nums block leading-tight truncate">
+                    {remainingPct}%
+                  </span>
+                  <span className="font-mono text-[9.5px] text-outline tabular-nums block leading-tight truncate">
+                    {item.remainingKm < 0 ? `Over ${remainingLabel}` : `${remainingLabel} left`}
+                  </span>
+                </div>
               </div>
+
               {!compact && (
-                <p className="text-[10px] text-outline truncate">
+                <p className="text-[10px] text-outline truncate pt-0.5">
                   {item.lastDoneDate
-                    ? `Last: ${item.lastDoneDate} (${item.lastDoneOdo.toLocaleString()} ${distanceUnit})`
-                    : `Every ${item.intervalKm.toLocaleString()} ${distanceUnit}`}
+                    ? `Last: ${item.lastDoneDate} · ${item.lastDoneOdo.toLocaleString()} ${distanceUnit}`
+                    : `Interval: ${item.intervalKm.toLocaleString()} ${distanceUnit}`}
                 </p>
               )}
             </button>
