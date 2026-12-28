@@ -272,3 +272,253 @@
   font-variant-numeric: tabular-nums;
   cursor: pointer;
 }
+
+/* Serpentine / Snake Ownership Timeline */
+.mt-snake-node {
+  --mt-node-color: #ff5a1f;
+  --mt-node-bg: rgba(255, 90, 31, 0.1);
+}
+
+.mt-snake-node[data-event-type="milestone"] {
+  --mt-node-color: #84cc16;
+  --mt-node-bg: rgba(132, 204, 22, 0.12);
+}
+
+.mt-snake-node[data-event-type="fuel"] {
+  --mt-node-color: #22d3ee;
+  --mt-node-bg: rgba(34, 211, 238, 0.12);
+}
+
+.mt-snake-node[data-event-type="service"] {
+  --mt-node-color: #3b82f6;
+  --mt-node-bg: rgba(59, 130, 246, 0.12);
+}
+
+.mt-snake-node[data-event-type="accessory"] {
+  --mt-node-color: #ec4899;
+  --mt-node-bg: rgba(236, 72, 153, 0.12);
+}
+
+.mt-snake-node[data-event-type="odometer"] {
+  --mt-node-color: #f59e0b;
+  --mt-node-bg: rgba(245, 158, 11, 0.12);
+}
+
+.mt-snake-node[data-event-type="ride"] {
+  --mt-node-color: #a855f7;
+  --mt-node-bg: rgba(168, 85, 247, 0.12);
+}
+
+.mt-snake-row {
+  position: relative;
+  padding-inline: 2.75rem;
+}
+
+.mt-snake-circle {
+  position: relative;
+  z-index: 2;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 9999px;
+  background-color: var(--mt-node-color);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--mt-node-color) 18%, transparent);
+}
+
+.mt-snake-circle-inner {
+  width: 0.78rem;
+  height: 0.78rem;
+  border-radius: 9999px;
+  background-color: #0f172a;
+}
+
+.mt-snake-stem {
+  width: 2px;
+  height: 1.75rem;
+  background-color: var(--mt-node-color);
+  opacity: 0.85;
+  margin-inline: auto;
+}
+
+.mt-snake-pill {
+  background-color: var(--mt-node-color);
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+  padding: 0.25rem 0.55rem;
+  border-radius: 0.375rem;
+  white-space: nowrap;
+}
+
+.mt-snake-card {
+  width: 100%;
+  border-radius: 1rem;
+  border: 1.5px solid var(--mt-node-color);
+  background-color: color-mix(in srgb, var(--rl-surface-container) 92%, var(--mt-node-bg));
+  padding: 0.625rem 0.75rem;
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+.mt-snake-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px -10px color-mix(in srgb, var(--mt-node-color) 50%, transparent);
+}
+
+.mt-snake-link-right,
+.mt-snake-link-left {
+  position: absolute;
+  top: 1.125rem;
+  height: 1.5px;
+  background-color: color-mix(in srgb, var(--rl-on-surface) 45%, transparent);
+  transform: translateY(-50%);
+  z-index: 1;
+}
+
+.mt-snake-link-right {
+  left: calc(50% + 1.125rem);
+  right: calc(-1rem - 50% + 1.125rem);
+}
+
+.mt-snake-link-right::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  border-left: 7px solid color-mix(in srgb, var(--rl-on-surface) 70%, transparent);
+  border-top: 4px solid transparent;
+  border-bottom: 4px solid transparent;
+}
+
+.mt-snake-link-left {
+  right: calc(50% + 1.125rem);
+  left: calc(-1rem - 50% + 1.125rem);
+}
+
+.mt-snake-link-left::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  border-right: 7px solid color-mix(in srgb, var(--rl-on-surface) 70%, transparent);
+  border-top: 4px solid transparent;
+  border-bottom: 4px solid transparent;
+}
+
+.mt-snake-arm-right {
+  position: absolute;
+  top: 1.125rem;
+  left: calc(50% + 1.125rem);
+  right: -2.75rem;
+  height: 1.5px;
+  background-color: color-mix(in srgb, var(--rl-on-surface) 45%, transparent);
+  transform: translateY(-50%);
+  z-index: 1;
+}
+
+.mt-snake-arm-right-in {
+  position: absolute;
+  top: 1.125rem;
+  left: calc(50% + 1.125rem);
+  right: -2.75rem;
+  height: 1.5px;
+  background-color: color-mix(in srgb, var(--rl-on-surface) 45%, transparent);
+  transform: translateY(-50%);
+  z-index: 1;
+}
+
+.mt-snake-arm-right-in::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  border-right: 7px solid color-mix(in srgb, var(--rl-on-surface) 70%, transparent);
+  border-top: 4px solid transparent;
+  border-bottom: 4px solid transparent;
+}
+
+.mt-snake-arm-left {
+  position: absolute;
+  top: 1.125rem;
+  right: calc(50% + 1.125rem);
+  left: -2.75rem;
+  height: 1.5px;
+  background-color: color-mix(in srgb, var(--rl-on-surface) 45%, transparent);
+  transform: translateY(-50%);
+  z-index: 1;
+}
+
+.mt-snake-arm-left-in {
+  position: absolute;
+  top: 1.125rem;
+  right: calc(50% + 1.125rem);
+  left: -2.75rem;
+  height: 1.5px;
+  background-color: color-mix(in srgb, var(--rl-on-surface) 45%, transparent);
+  transform: translateY(-50%);
+  z-index: 1;
+}
+
+.mt-snake-arm-left-in::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  border-left: 7px solid color-mix(in srgb, var(--rl-on-surface) 70%, transparent);
+  border-top: 4px solid transparent;
+  border-bottom: 4px solid transparent;
+}
+
+.mt-snake-uturn-right {
+  position: absolute;
+  top: 1.125rem;
+  right: 0;
+  width: 2.75rem;
+  height: calc(100% + 2.25rem);
+  border-top: 1.5px solid color-mix(in srgb, var(--rl-on-surface) 45%, transparent);
+  border-right: 1.5px solid color-mix(in srgb, var(--rl-on-surface) 45%, transparent);
+  border-bottom: 1.5px solid color-mix(in srgb, var(--rl-on-surface) 45%, transparent);
+  border-top-right-radius: 3rem;
+  border-bottom-right-radius: 3rem;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.mt-snake-uturn-left {
+  position: absolute;
+  top: 1.125rem;
+  left: 0;
+  width: 2.75rem;
+  height: calc(100% + 2.25rem);
+  border-top: 1.5px solid color-mix(in srgb, var(--rl-on-surface) 45%, transparent);
+  border-left: 1.5px solid color-mix(in srgb, var(--rl-on-surface) 45%, transparent);
+  border-bottom: 1.5px solid color-mix(in srgb, var(--rl-on-surface) 45%, transparent);
+  border-top-left-radius: 3rem;
+  border-bottom-left-radius: 3rem;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.mt-snake-mobile-line {
+  width: 1.5px;
+  flex: 1 1 0%;
+  min-height: 1.25rem;
+  background-color: color-mix(in srgb, var(--rl-on-surface) 38%, transparent);
+  margin-top: 0.2rem;
+}
+
+.mt-snake-date {
+  font-family: var(--mt-font-heading);
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--rl-on-surface);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
