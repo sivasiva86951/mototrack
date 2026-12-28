@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { History, ShieldCheck, X } from 'lucide-react';
 import { ShadcnSelect } from './ui/select';
 import { useActiveVehicle } from '../store/MotoTrackContext';
@@ -68,10 +69,10 @@ export const AuditHistoryModal: React.FC<AuditHistoryModalProps> = ({
 
   if (!open) return null;
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-3 sm:p-4">
-      <div className="w-full max-w-3xl max-h-[90vh] overflow-hidden rounded-2xl bg-surface-container border border-outline-variant/60 shadow-2xl flex flex-col">
-        <header className="px-4 py-3 border-b border-outline-variant/40 flex items-center justify-between gap-3">
+  return createPortal(
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 backdrop-blur-sm p-3 sm:p-4">
+      <div className="w-full max-w-3xl max-h-[90dvh] overflow-hidden rounded-2xl bg-surface-container border border-outline-variant/60 shadow-2xl flex flex-col">
+        <header className="shrink-0 px-4 py-3 border-b border-outline-variant/40 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 min-w-0">
             <History className="w-4 h-4 text-primary shrink-0" />
             <div className="min-w-0">
@@ -95,7 +96,7 @@ export const AuditHistoryModal: React.FC<AuditHistoryModalProps> = ({
         </header>
 
         {!filterRecordId && (
-          <div className="px-4 py-2.5 bg-surface-container-lowest/60 border-b border-outline-variant/30 grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <div className="shrink-0 px-4 py-2.5 bg-surface-container-lowest/60 border-b border-outline-variant/30 grid grid-cols-2 sm:grid-cols-4 gap-2">
             <ShadcnSelect
               value={vehicleFilter}
               onValueChange={setVehicleFilter}
@@ -135,7 +136,7 @@ export const AuditHistoryModal: React.FC<AuditHistoryModalProps> = ({
           </div>
         )}
 
-        <div className="p-4 overflow-y-auto flex-1 flex flex-col gap-2.5">
+        <div className="p-4 min-h-0 overflow-y-auto overscroll-contain flex-1 flex flex-col gap-2.5">
           {filtered.length === 0 ? (
             <div className="py-8 text-center text-xs text-outline">
               No audit history entries match this filter yet.
@@ -195,6 +196,7 @@ export const AuditHistoryModal: React.FC<AuditHistoryModalProps> = ({
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

@@ -71,7 +71,7 @@ export const RemindersPage: React.FC<RemindersPageProps> = ({ onNavigate }) => {
 
   return (
     <>
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="shrink-0 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <div>
           <span className="font-label text-label-sm text-primary uppercase tracking-wider font-medium">
             Automated Cockpit Alerts
@@ -113,7 +113,7 @@ export const RemindersPage: React.FC<RemindersPageProps> = ({ onNavigate }) => {
         </div>
       </div>
 
-      <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 items-stretch">
+      <section className="flex-1 min-h-0 overflow-y-auto overscroll-contain grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 items-start content-start pr-0.5">
         {reminders.map((r) => {
           const isCustom = r.id.startsWith('rem_') && !r.id.startsWith('rem_svc_') && !r.id.startsWith('rem_oil_') && !r.id.startsWith('rem_puc_') && !r.id.startsWith('rem_ins_');
           return (

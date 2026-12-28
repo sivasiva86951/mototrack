@@ -73,7 +73,7 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
 
   return (
     <>
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="shrink-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <span className="font-label text-label-sm text-primary uppercase tracking-wider font-medium">
             {isEV ? 'Full-Charge-to-Full-Charge Telemetry' : 'Full-Tank-to-Full-Tank Telemetry'}
@@ -93,7 +93,7 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
       </div>
 
       {/* 6 KPI Cards */}
-      <section className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3">
+      <section className="shrink-0 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3">
         <article className="rounded-lg bg-card border border-border p-2.5 sm:p-3">
           <span className="font-label text-[10px] sm:text-label-sm text-on-surface-variant block truncate">
             {isEV ? 'Total Charging Spent' : 'Total Fuel Spent'}
@@ -170,7 +170,7 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
 
       {/* Fuel Spend & Mileage Trend Chart (Recharts) */}
       {trendData.length >= 2 && (
-        <section className="rounded-xl bg-card border border-border p-3 flex flex-col gap-2">
+        <section className="shrink-0 rounded-xl bg-card border border-border p-2.5 sm:p-3 flex flex-col gap-1.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-sm font-semibold text-on-surface">
@@ -212,7 +212,7 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
               </button>
             </div>
           </div>
-          <div className="w-full h-44 min-w-0">
+          <div className="w-full h-36 sm:h-40 min-w-0">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={trendData} margin={{ top: 6, right: 8, left: -14, bottom: 0 }}>
                 <defs>
@@ -260,7 +260,7 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
       )}
 
       {/* Mobile Card View (< sm) */}
-      <section className="sm:hidden flex flex-col gap-2">
+      <section className="sm:hidden flex-1 min-h-0 overflow-y-auto overscroll-contain flex flex-col gap-2 pr-0.5">
         {stats.rows.length === 0 ? (
           <div className="rounded-xl border border-border bg-card p-3 text-center text-xs text-muted-foreground">
             No {isEV ? 'charging' : 'fuel'} records yet.
@@ -452,9 +452,10 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
       </section>
 
       {/* Fuel Log Table (Desktop/Tablet >= sm) */}
-      <section className="hidden sm:block rounded-xl bg-card border border-border overflow-x-auto">
+      <section className="hidden sm:flex flex-col flex-1 min-h-0 rounded-xl bg-card border border-border overflow-hidden">
+        <div className="flex-1 min-h-0 overflow-auto overscroll-contain">
         <table className="w-full text-left border-collapse min-w-[640px]">
-          <thead>
+          <thead className="sticky top-0 z-10 bg-surface-container-high shadow-xs">
             <tr className="border-b border-border text-label-sm text-outline">
               <th className="py-2 px-5 font-medium">Date</th>
               <th className="py-2 px-4 font-medium">Station</th>
@@ -677,6 +678,7 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
             )}
           </tbody>
         </table>
+        </div>
       </section>
       <AuditHistoryModal
         open={historyFilter.open}

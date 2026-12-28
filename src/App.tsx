@@ -122,11 +122,19 @@ const MotoTrackAppInner: React.FC = () => {
         <AnimatePresence mode="wait">
           <motion.div
             key={`${activePage}_${activeVehicle.id}`}
-            initial={{ opacity: 0, y: 10 }}
+            initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
-            className="flex flex-col gap-3 sm:gap-3.5"
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.16, ease: [0.2, 0, 0, 1] }}
+            className={
+              activePage === 'dashboard' ||
+              activePage === 'my-bike' ||
+              activePage === 'maintenance' ||
+              activePage === 'analytics' ||
+              activePage === 'settings'
+                ? 'flex-1 min-h-0 overflow-y-auto overscroll-contain flex flex-col gap-2.5 sm:gap-3 pr-0.5 pb-4 lg:pb-1'
+                : 'flex-1 min-h-0 overflow-hidden flex flex-col gap-2.5 sm:gap-3'
+            }
           >
             {activePage === 'dashboard' && (
               <DashboardPage

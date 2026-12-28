@@ -157,7 +157,7 @@ export const ExpensesPage: React.FC<ExpensesPageProps> = ({ globalSearch, onOpen
 
   return (
     <>
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="shrink-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <span className="font-label text-label-sm text-primary uppercase tracking-wider font-medium">
             Complete Ledger · {CATEGORY_CONFIGS.length} Categories
@@ -201,7 +201,7 @@ export const ExpensesPage: React.FC<ExpensesPageProps> = ({ globalSearch, onOpen
       </div>
 
       {/* Summary Row */}
-      <section className="grid grid-cols-3 gap-2 sm:gap-3">
+      <section className="shrink-0 grid grid-cols-3 gap-2 sm:gap-3">
         <article className="rounded-lg bg-card border border-border p-2.5 sm:p-3">
           <p className="font-label text-[10px] sm:text-label-sm text-on-surface-variant truncate">Total Spent (All)</p>
           <h3 className="font-headline text-sm sm:text-headline-md font-bold text-on-surface tabular-nums mt-0.5">
@@ -226,7 +226,7 @@ export const ExpensesPage: React.FC<ExpensesPageProps> = ({ globalSearch, onOpen
       </section>
 
       {/* Filter & Sort Bar (Single-line on desktop) */}
-      <section className="rounded-lg bg-card border border-border p-2.5 flex flex-wrap lg:flex-nowrap items-center gap-2">
+      <section className="shrink-0 rounded-lg bg-card border border-border p-2.5 flex flex-wrap lg:flex-nowrap items-center gap-2">
         <div className="relative flex items-center flex-1 min-w-[150px]">
           <Search className="w-3.5 h-3.5 text-outline absolute left-2.5 pointer-events-none" />
           <input
@@ -279,7 +279,7 @@ export const ExpensesPage: React.FC<ExpensesPageProps> = ({ globalSearch, onOpen
       </section>
 
       {/* Dedicated Filtered Spend Card */}
-      <section className="rounded-lg bg-primary-container/10 border border-primary-container/40 px-3 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <section className="shrink-0 rounded-lg bg-primary-container/10 border border-primary-container/40 px-3 py-2.5 flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-col min-w-0">
           <span className="font-label text-[10px] sm:text-label-sm uppercase tracking-wider text-primary font-semibold">
             Filtered Total Amount
@@ -312,7 +312,7 @@ export const ExpensesPage: React.FC<ExpensesPageProps> = ({ globalSearch, onOpen
       </section>
 
       {/* Mobile Card View (< sm) */}
-      <section className="sm:hidden flex flex-col gap-2">
+      <section className="sm:hidden flex-1 min-h-0 overflow-y-auto overscroll-contain flex flex-col gap-2 pr-0.5">
         {filtered.length === 0 ? (
           <div className="rounded-xl border border-border bg-card p-3 text-center text-xs text-muted-foreground">
             No expenses match your filters.
@@ -383,9 +383,10 @@ export const ExpensesPage: React.FC<ExpensesPageProps> = ({ globalSearch, onOpen
       </section>
 
       {/* Expenses Table (Desktop/Tablet >= sm) */}
-      <section className="hidden sm:block rounded-xl bg-card border border-border overflow-x-auto">
+      <section className="hidden sm:flex flex-col flex-1 min-h-0 rounded-xl bg-card border border-border overflow-hidden">
+        <div className="flex-1 min-h-0 overflow-auto overscroll-contain">
         <table className="w-full text-left border-collapse min-w-[640px]">
-          <thead>
+          <thead className="sticky top-0 z-10 bg-surface-container-high shadow-xs">
             <tr className="border-b border-border text-label-sm text-outline">
               <th className="py-2 px-4 font-medium">Expense</th>
               <th className="py-2 px-3 font-medium">Category</th>
@@ -464,6 +465,7 @@ export const ExpensesPage: React.FC<ExpensesPageProps> = ({ globalSearch, onOpen
             )}
           </tbody>
         </table>
+        </div>
       </section>
 
       {editingExpense && (

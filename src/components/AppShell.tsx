@@ -33,7 +33,6 @@ import {
 } from 'lucide-react';
 import { useActiveVehicle } from '../store/MotoTrackContext';
 import { MotoTrackIcon } from './MotoTrackLogo';
-import { SyncStatusBadge } from './SyncStatusBadge';
 import { VEHICLE_THEMES } from '../themes';
 import type { PageId } from '../types';
 import { buildVehicleReminders } from '../utils/calculations';
@@ -311,13 +310,11 @@ export const AppShell: React.FC<AppShellProps> = ({
       </aside>
 
       {/* Main Content Column */}
-      <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
+      <div className="flex-1 flex flex-col min-w-0 min-h-0 h-full overflow-hidden">
         {/* Top Utility Header */}
         <header className="shrink-0 z-20 bg-surface/85 backdrop-blur-md border-b border-outline-variant/40 px-3 sm:px-5 lg:px-6 py-2 sm:py-2.5 pt-safe">
           <div className="max-w-7xl mx-auto flex items-center justify-between gap-2">
             <div className="flex items-center gap-3 min-w-0">
-              <SyncStatusBadge onClick={() => handleNav('settings')} />
-
               <button
                 type="button"
                 onClick={() => setDrawerOpen(true)}
@@ -348,8 +345,6 @@ export const AppShell: React.FC<AppShellProps> = ({
                   className="w-full rounded-lg bg-surface-container-lowest border border-input pl-8 pr-2.5 py-1.5 text-xs text-on-surface placeholder:text-outline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                 />
               </label>
-
-              <SyncStatusBadge onClick={() => handleNav('settings')} />
 
               <button
                 type="button"
@@ -437,7 +432,7 @@ export const AppShell: React.FC<AppShellProps> = ({
           </div>
         </header>
 
-        <main className="flex-1 overflow-y-auto px-3 sm:px-4 pt-2.5 sm:pt-3 pb-24 lg:pb-4 w-full flex flex-col gap-2.5 sm:gap-3 animate-cockpit-in">
+        <main className="flex-1 min-h-0 overflow-hidden px-3 sm:px-4 pt-2.5 sm:pt-3 pb-[calc(3.75rem+env(safe-area-inset-bottom))] lg:pb-3 w-full flex flex-col">
           {children}
         </main>
       </div>
@@ -619,8 +614,6 @@ export const AppShell: React.FC<AppShellProps> = ({
                   Install Mobile App
                 </button>
               )}
-              <SyncStatusBadge onClick={() => handleNav('settings')} />
-
               <button
                 type="button"
                 onClick={() => {

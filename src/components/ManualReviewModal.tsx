@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { motion } from 'framer-motion';
 import { Check, FileText, Pencil, X } from 'lucide-react';
 import type { ExtractedSpecField, ExtractedVehicleSpecs, ServiceScheduleItem } from '../types';
@@ -66,8 +67,8 @@ export const ManualReviewModal: React.FC<ManualReviewModalProps> = ({
 
   const snapshotUrl = spec.pageSnapshots?.[selectedPage];
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4">
+  return createPortal(
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-2 sm:p-4">
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
@@ -80,9 +81,9 @@ export const ManualReviewModal: React.FC<ManualReviewModalProps> = ({
         animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={{ opacity: 0, y: 10, scale: 0.97 }}
         transition={{ duration: 0.22, ease: [0.2, 0, 0, 1] }}
-        className="relative z-10 w-full max-w-6xl rounded-2xl bg-surface-container-high text-on-surface border border-outline-variant/60 shadow-2xl overflow-hidden max-h-[92vh] flex flex-col"
+        className="relative z-10 w-full max-w-6xl rounded-2xl bg-surface-container-high text-on-surface border border-outline-variant/60 shadow-2xl overflow-hidden max-h-[92dvh] flex flex-col"
       >
-        <header className="flex items-start justify-between gap-4 p-4 sm:p-5 border-b border-outline-variant/40">
+        <header className="shrink-0 flex items-start justify-between gap-4 p-4 sm:p-5 border-b border-outline-variant/40">
           <div>
             <h2 className="font-headline text-headline-sm font-semibold text-on-surface">
               Review Your Vehicle Specifications
@@ -102,7 +103,7 @@ export const ManualReviewModal: React.FC<ManualReviewModalProps> = ({
         </header>
 
         {/* Two-Column Verification Body */}
-        <div className="flex-1 overflow-y-auto grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-outline-variant/40">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-outline-variant/40">
           {/* LEFT: ORIGINAL MANUAL */}
           <div className="lg:col-span-5 p-4 flex flex-col gap-3 bg-surface-container-low">
             <div className="flex items-center justify-between gap-2">
@@ -288,6 +289,7 @@ export const ManualReviewModal: React.FC<ManualReviewModalProps> = ({
           </button>
         </footer>
       </motion.div>
-    </div>
+    </div>,
+    document.body
   );
 };

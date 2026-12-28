@@ -148,7 +148,7 @@ export const AccessoriesPage: React.FC = () => {
 
   return (
     <>
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="shrink-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <span className="font-label text-label-sm text-primary uppercase tracking-wider font-medium">
             Gear, Protection &amp; Mods · {formatCurrency(totalAcc, sym)} Total
@@ -168,7 +168,7 @@ export const AccessoriesPage: React.FC = () => {
       </div>
 
       {/* Compact Spend Summary Row */}
-      <section className="grid grid-cols-3 gap-2 sm:gap-3">
+      <section className="shrink-0 grid grid-cols-3 gap-2 sm:gap-3">
         <article className="rounded-lg bg-card border border-border p-2.5 sm:p-3">
           <p className="font-label text-[10px] sm:text-label-sm text-on-surface-variant truncate">Total Spent</p>
           <h3 className="font-headline text-sm sm:text-headline-md font-bold text-primary tabular-nums mt-0.5">
@@ -195,7 +195,7 @@ export const AccessoriesPage: React.FC = () => {
       </section>
 
       {/* Filter, Search & View Mode Bar */}
-      <section className="rounded-lg bg-card border border-border p-2.5 sm:p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <section className="shrink-0 rounded-lg bg-card border border-border p-2.5 sm:p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div className="flex flex-col sm:flex-row sm:items-center gap-2 flex-1 min-w-0">
           <div className="relative flex items-center w-full sm:w-48">
             <Search className="w-3.5 h-3.5 text-outline absolute left-2.5 pointer-events-none" />
@@ -273,6 +273,7 @@ export const AccessoriesPage: React.FC = () => {
         </div>
       </section>
 
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain pr-0.5">
       {filtered.length === 0 ? (
         <div className="rounded-lg bg-card border border-border p-8 text-center text-xs text-outline">
           No accessories or mods logged yet. Image uploads are optional—MotoTrack automatically
@@ -403,6 +404,7 @@ export const AccessoriesPage: React.FC = () => {
           ))}
         </section>
       )}
+      </div>
 
       {modalOpen && (
         <ModalWrapper

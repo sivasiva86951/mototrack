@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { motion } from 'framer-motion';
 import { Smartphone, X } from 'lucide-react';
 import { ShadcnSelect } from './ui/select';
@@ -15,40 +16,42 @@ interface ModalWrapperProps {
   children: React.ReactNode;
 }
 
-export const ModalWrapper: React.FC<ModalWrapperProps> = ({ title, subtitle, onClose, children }) => (
-  <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.18 }}
-      className="fixed inset-0 bg-scrim/75 backdrop-blur-xs"
-    />
-    <motion.div
-      initial={{ opacity: 0, y: 20, scale: 0.97 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: 12, scale: 0.97 }}
-      transition={{ duration: 0.22, ease: [0.2, 0, 0, 1] }}
-      className="relative z-10 w-full sm:max-w-lg rounded-t-2xl sm:rounded-xl bg-card text-card-foreground border border-border shadow-2xl overflow-hidden max-h-[90dvh] flex flex-col"
-    >
-      <header className="flex items-start justify-between gap-3 px-4 py-3 border-b border-border">
-        <div className="min-w-0">
-          <h2 className="font-headline text-sm font-semibold text-on-surface truncate">{title}</h2>
-          {subtitle && <p className="text-xs text-muted-foreground mt-0.5">{subtitle}</p>}
-        </div>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close dialog"
-          className="w-8 h-8 rounded-lg bg-surface-container-highest text-on-surface-variant hover:text-on-surface flex items-center justify-center shrink-0"
-        >
-          <X className="w-4 h-4" />
-        </button>
-      </header>
-      <div className="overflow-y-auto">{children}</div>
-    </motion.div>
-  </div>
-);
+export const ModalWrapper: React.FC<ModalWrapperProps> = ({ title, subtitle, onClose, children }) =>
+  createPortal(
+    <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: 0.18 }}
+        className="fixed inset-0 bg-scrim/75 backdrop-blur-xs"
+      />
+      <motion.div
+        initial={{ opacity: 0, y: 20, scale: 0.97 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        exit={{ opacity: 0, y: 12, scale: 0.97 }}
+        transition={{ duration: 0.22, ease: [0.2, 0, 0, 1] }}
+        className="relative z-10 w-full sm:max-w-lg rounded-t-2xl sm:rounded-xl bg-card text-card-foreground border border-border shadow-2xl overflow-hidden max-h-[90dvh] flex flex-col"
+      >
+        <header className="shrink-0 flex items-start justify-between gap-3 px-4 py-3 border-b border-border">
+          <div className="min-w-0">
+            <h2 className="font-headline text-sm font-semibold text-on-surface truncate">{title}</h2>
+            {subtitle && <p className="text-xs text-muted-foreground mt-0.5">{subtitle}</p>}
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close dialog"
+            className="w-8 h-8 rounded-lg bg-surface-container-highest text-on-surface-variant hover:text-on-surface flex items-center justify-center shrink-0"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </header>
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">{children}</div>
+      </motion.div>
+    </div>,
+    document.body
+  );
 
 export const AddExpenseModal: React.FC<{
   onClose: () => void;
@@ -330,14 +333,16 @@ export const AddMaintenanceModal: React.FC<{ onClose: () => void }> = ({ onClose
   );
 };
 
-export const AddVehicleModal: React.FC<{ onClose: () => void }> = ({ onClose }) => (
-  <div className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto">
-    <div className="fixed inset-0 bg-scrim/75 backdrop-blur-xs" onClick={onClose} />
-    <div className="relative z-10 w-full max-w-3xl my-auto">
-      <VehicleWizard isModal onDone={onClose} onCancel={onClose} />
-    </div>
-  </div>
-);
+export const AddVehicleModal: React.FC<{ onClose: () => void }> = ({ onClose }) =>
+  createPortal(
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-2 sm:p-4 overflow-y-auto overscroll-contain">
+      <div className="fixed inset-0 bg-scrim/75 backdrop-blur-xs" onClick={onClose} />
+      <div className="relative z-10 w-full max-w-3xl my-auto">
+        <VehicleWizard isModal onDone={onClose} onCancel={onClose} />
+      </div>
+    </div>,
+    document.body
+  );
 
 export const InstallPwaModal: React.FC<{ onClose: () => void }> = ({ onClose }) => (
   <ModalWrapper

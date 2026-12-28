@@ -507,17 +507,7 @@ export const SettingsPage: React.FC = () => {
                           </>
                         )}
                       </div>
-                      <input
-                        type="text"
-                        value={imageUrl.startsWith('data:') ? '' : imageUrl}
-                        onChange={(e) => setImageUrl(e.target.value)}
-                        placeholder={
-                          imageUrl.startsWith('data:')
-                            ? 'Uploaded photo saved (paste URL to replace)'
-                            : 'Or paste image URL https://...'
-                        }
-                        className="h-[34px] w-full rounded-lg bg-surface-container-lowest border border-input px-2.5 text-xs text-on-surface"
-                      />
+                      
                       <p className="text-[10px] text-outline">
                         Shown on Dashboard, My Vehicles, and Settings. Tap the image to view full size.
                       </p>

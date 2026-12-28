@@ -48,8 +48,8 @@ export const TimelinePage: React.FC = () => {
   const visible = events.filter((e) => filter === 'all' || e.type === filter);
 
   return (
-    <div className="w-full flex flex-col gap-2.5">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+    <div className="w-full h-full min-h-0 flex flex-col gap-2.5 overflow-hidden">
+      <div className="shrink-0 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
           <span className="font-label text-label-sm text-primary uppercase tracking-wider font-medium">
             Chronological History · Since {activeVehicle.purchaseDate}
@@ -89,7 +89,7 @@ export const TimelinePage: React.FC = () => {
           No timeline events for this filter yet.
         </div>
       ) : (
-        <section className="rounded-lg bg-card border border-border divide-y divide-border/70 overflow-hidden">
+        <section className="flex-1 min-h-0 overflow-y-auto overscroll-contain rounded-lg bg-card border border-border divide-y divide-border/70">
           {visible.map((e) => {
             const meta = TYPE_META[e.type] || TYPE_META.milestone;
             const Icon = meta.icon;

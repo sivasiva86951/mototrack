@@ -82,7 +82,7 @@ export const OdometerPage: React.FC = () => {
 
   return (
     <>
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+      <div className="shrink-0 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <div>
           <span className="font-label text-label-sm text-primary uppercase tracking-wider font-medium">
             Verified Meter Log · {activeVehicle.brand} {activeVehicle.model}
@@ -106,7 +106,7 @@ export const OdometerPage: React.FC = () => {
       </div>
 
       {/* Summary Cards */}
-      <section className="grid grid-cols-3 gap-2 sm:gap-3">
+      <section className="shrink-0 grid grid-cols-3 gap-2 sm:gap-3">
         <article className="rounded-lg bg-card border border-border p-2.5 sm:p-3">
           <span className="text-[10px] sm:text-label-sm text-on-surface-variant block truncate">Current Odo</span>
           <h3 className="font-headline text-sm sm:text-headline-lg font-bold text-on-surface tabular-nums mt-0.5">
@@ -135,7 +135,7 @@ export const OdometerPage: React.FC = () => {
       </section>
 
       {/* Mobile Card List (< sm) */}
-      <section className="sm:hidden flex flex-col gap-2">
+      <section className="sm:hidden flex-1 min-h-0 overflow-y-auto overscroll-contain flex flex-col gap-2 pr-0.5">
         {sortedLogs.length === 0 ? (
           <div className="rounded-xl border border-border bg-card p-4 text-center text-xs text-outline">
             No odometer readings recorded yet.
@@ -258,9 +258,10 @@ export const OdometerPage: React.FC = () => {
       </section>
 
       {/* Odometer Table (Desktop/Tablet >= sm) */}
-      <section className="hidden sm:block rounded-lg bg-card backdrop-blur-md border border-border overflow-x-auto">
+      <section className="hidden sm:flex flex-col flex-1 min-h-0 rounded-xl bg-card border border-border overflow-hidden">
+        <div className="flex-1 min-h-0 overflow-auto overscroll-contain">
         <table className="w-full text-left border-collapse min-w-[600px]">
-          <thead>
+          <thead className="sticky top-0 z-10 bg-surface-container-high shadow-xs">
             <tr className="border-b border-border text-label-sm text-outline">
               <th className="py-2 px-5 font-medium">Date</th>
               <th className="py-2 px-4 font-medium">Odometer Value</th>
@@ -418,6 +419,7 @@ export const OdometerPage: React.FC = () => {
             )}
           </tbody>
         </table>
+        </div>
       </section>
 
       {modalOpen && (

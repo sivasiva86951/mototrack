@@ -230,7 +230,7 @@ export const DocumentsPage: React.FC = () => {
   return (
     <>
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+      <div className="shrink-0 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <div>
           <span className="font-label text-label-sm text-primary uppercase tracking-wider font-medium">
             Private Vault · {activeVehicle.brand} {activeVehicle.model}
@@ -250,7 +250,7 @@ export const DocumentsPage: React.FC = () => {
       </div>
 
       {/* Expiry KPI Summary */}
-      <section className="grid grid-cols-3 gap-2 sm:gap-3">
+      <section className="shrink-0 grid grid-cols-3 gap-2 sm:gap-3">
         <article className="rounded-xl bg-card border border-border p-2.5 sm:p-3">
           <div className="flex items-center justify-between">
             <span className="text-[10px] sm:text-xs text-muted-foreground">Active</span>
@@ -281,7 +281,8 @@ export const DocumentsPage: React.FC = () => {
       </section>
 
       {/* Core Compliance Status Cards */}
-      <section className="rounded-xl bg-card border border-border p-3 flex flex-col gap-2.5">
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain flex flex-col gap-2.5 pr-0.5">
+      <section className="shrink-0 rounded-xl bg-card border border-border p-3 flex flex-col gap-2.5">
         <h2 className="text-sm font-semibold text-on-surface flex items-center gap-1.5">
           <FileBadge className="w-4 h-4 text-primary" />
           Core Compliance Status
@@ -426,11 +427,12 @@ export const DocumentsPage: React.FC = () => {
           </div>
         )}
       </section>
+      </div>
 
       {modalOpen && (
         <ModalWrapper
           title={editingId ? 'Edit Document' : 'Add Vehicle Document'}
-          subtitle="Stored privately on your device and synced automatically to your backup."
+          subtitle="Stored privately in your account vault."
           onClose={() => setModalOpen(false)}
         >
           <form onSubmit={handleSubmit} className="flex flex-col">
