@@ -121,10 +121,12 @@ export const RemindersPage: React.FC<RemindersPageProps> = ({ onNavigate }) => {
           return (
             <article
               key={r.id}
-              className={`rounded-lg bg-card border p-3 flex flex-col justify-between gap-4 ${
-                r.status === 'Due Soon' && !r.completed
-                  ? 'border-warning/50'
-                  : 'border-border'
+              className={`mt-kpi-card p-3 flex flex-col justify-between gap-3 ${
+                r.completed || r.status === 'Completed'
+                  ? 'mt-accent-top-success'
+                  : r.status === 'Due Soon'
+                    ? 'mt-accent-top-warning'
+                    : 'mt-accent-top-primary'
               }`}
             >
               <header className="flex items-start justify-between gap-2">

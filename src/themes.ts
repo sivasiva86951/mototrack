@@ -186,6 +186,10 @@ export function applyVehicleTheme(themeId: ThemeId, colorMode: 'dark' | 'light' 
     root.style.setProperty('--rl-outline', '#64748B');
     root.style.setProperty('--rl-outline-variant', '#CBD5E1');
     root.style.setProperty('--rl-glow', theme.glow);
+    root.style.setProperty('--mt-success', '#059669');
+    root.style.setProperty('--mt-warning', '#B45309');
+    root.style.setProperty('--mt-error', '#DC2626');
+    root.style.setProperty('--mt-error-container', '#FEE2E2');
   } else {
     root.classList.add('dark');
     root.style.setProperty('--rl-primary', theme.primary);
@@ -204,6 +208,10 @@ export function applyVehicleTheme(themeId: ThemeId, colorMode: 'dark' | 'light' 
     root.style.setProperty('--rl-outline', '#8E9099');
     root.style.setProperty('--rl-outline-variant', '#44474F');
     root.style.setProperty('--rl-glow', theme.glow);
+    root.style.setProperty('--mt-success', '#4ADE80');
+    root.style.setProperty('--mt-warning', '#FBBF24');
+    root.style.setProperty('--mt-error', '#FFB4AB');
+    root.style.setProperty('--mt-error-container', '#93000A');
   }
 
   const metaTheme = document.querySelector('meta[name="theme-color"]');

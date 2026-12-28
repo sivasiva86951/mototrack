@@ -84,12 +84,12 @@ export const OdometerPage: React.FC = () => {
 
   return (
     <>
-      <div className="shrink-0 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-        <div>
-          <span className="font-label text-label-sm text-primary uppercase tracking-wider font-medium">
+      <div className="shrink-0 flex items-center justify-between gap-2">
+        <div className="min-w-0">
+          <span className="hidden sm:block font-label text-label-sm text-primary uppercase tracking-wider font-medium">
             Verified Meter Log · {activeVehicle.brand} {activeVehicle.model}
           </span>
-          <h1 className="font-headline text-headline-lg font-bold text-on-surface">
+          <h1 className="font-headline text-headline-lg font-bold text-on-surface truncate">
             Odometer History
           </h1>
         </div>
@@ -100,16 +100,17 @@ export const OdometerPage: React.FC = () => {
             setError('');
             setModalOpen(true);
           }}
-          className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-primary-container text-white hover:opacity-90 font-label text-xs font-semibold self-start sm:self-auto"
+          className="inline-flex items-center justify-center gap-1.5 px-3 sm:px-3.5 h-[34px] sm:h-[36px] rounded-lg bg-primary-container text-white hover:opacity-90 font-label text-xs font-semibold shrink-0"
         >
-          <Plus className="w-4 h-4" />
-          Update Odometer
+          <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+          <span className="sm:hidden">Update</span>
+          <span className="hidden sm:inline">Update Odometer</span>
         </button>
       </div>
 
       {/* Summary Cards */}
       <section className="shrink-0 grid grid-cols-3 gap-2 sm:gap-3">
-        <article className="rounded-lg bg-card border border-border p-2.5 sm:p-3">
+        <article className="mt-kpi-card mt-kpi-featured p-2.5 sm:p-3">
           <span className="text-[10px] sm:text-label-sm text-on-surface-variant block truncate">Current Odo</span>
           <h3 className="font-headline text-sm sm:text-headline-lg font-bold text-on-surface tabular-nums mt-0.5">
             {activeVehicle.odometer.toLocaleString()} {distUnit}
@@ -118,7 +119,7 @@ export const OdometerPage: React.FC = () => {
             Init: {activeVehicle.initialOdometer.toLocaleString()} {distUnit}
           </p>
         </article>
-        <article className="rounded-lg bg-card border border-border p-2.5 sm:p-3">
+        <article className="mt-kpi-card p-2.5 sm:p-3">
           <span className="text-[10px] sm:text-label-sm text-on-surface-variant block truncate">Travelled</span>
           <h3 className="font-headline text-sm sm:text-headline-lg font-bold text-primary tabular-nums mt-0.5">
             {distanceTravelled !== null
@@ -127,7 +128,7 @@ export const OdometerPage: React.FC = () => {
           </h3>
           <p className="text-[10px] sm:text-body-sm text-outline mt-0.5 truncate">Verified distance</p>
         </article>
-        <article className="rounded-lg bg-card border border-border p-2.5 sm:p-3">
+        <article className="mt-kpi-card p-2.5 sm:p-3">
           <span className="text-[10px] sm:text-label-sm text-on-surface-variant block truncate">Readings</span>
           <h3 className="font-headline text-sm sm:text-headline-lg font-bold text-secondary tabular-nums mt-0.5">
             {sortedLogs.length}

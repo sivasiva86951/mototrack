@@ -563,12 +563,16 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({ onOpenAddMaint
           return (
             <article
               key={ev.item.id}
-              className={`rounded-xl bg-card border p-3 flex flex-col justify-between gap-2 transition-opacity ${
+              className={`mt-kpi-card p-3 flex flex-col justify-between gap-2 transition-opacity ${
                 !isEnabled
-                  ? 'opacity-55 border-outline-variant/30'
-                  : ev.status === 'Overdue' || ev.status === 'Due'
-                    ? 'border-warning/60'
-                    : 'border-border'
+                  ? 'opacity-55'
+                  : ev.status === 'Completed'
+                    ? 'mt-accent-top-success'
+                    : ev.status === 'Overdue'
+                      ? 'mt-accent-top-error'
+                      : ev.status === 'Due'
+                        ? 'mt-accent-top-warning'
+                        : 'mt-accent-top-primary'
               }`}
             >
               {isEditing ? (

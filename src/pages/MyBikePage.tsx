@@ -165,7 +165,7 @@ export const MyBikePage: React.FC<MyBikePageProps> = ({ onNavigate, onOpenAddVeh
       )}
 
       {/* Hero Showcase */}
-      <section className="rounded-lg bg-card border border-border overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch">
+      <section className="rounded-xl bg-card border border-border overflow-hidden shadow-xs grid grid-cols-1 lg:grid-cols-12 items-stretch">
         <div className="lg:col-span-5 relative h-44 sm:h-48 lg:h-auto lg:min-h-44 bg-surface-container-lowest flex items-center justify-center group">
           {activeVehicle.imageUrl ? (
             <>

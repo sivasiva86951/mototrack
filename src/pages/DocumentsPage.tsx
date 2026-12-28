@@ -253,30 +253,36 @@ export const DocumentsPage: React.FC = () => {
 
       {/* Expiry KPI Summary */}
       <section className="shrink-0 grid grid-cols-3 gap-2 sm:gap-3">
-        <article className="rounded-xl bg-card border border-border p-2.5 sm:p-3">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] sm:text-xs text-muted-foreground">Active</span>
-            <CheckCircle2 className="w-3.5 h-3.5 text-success" />
+        <article className="mt-kpi-card mt-accent-top-success p-2.5 sm:p-3">
+          <div className="flex items-center justify-between gap-1">
+            <span className="text-[10px] sm:text-xs font-medium text-muted-foreground">Active</span>
+            <span className="mt-icon-chip mt-icon-chip-success">
+              <CheckCircle2 className="w-3.5 h-3.5" />
+            </span>
           </div>
-          <p className="font-headline text-lg sm:text-xl font-bold text-success tabular-nums mt-0.5">
+          <p className="font-headline text-lg sm:text-xl font-bold text-success tabular-nums mt-1">
             {activeCount}
           </p>
         </article>
-        <article className="rounded-xl bg-card border border-border p-2.5 sm:p-3">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] sm:text-xs text-muted-foreground">Expiring Soon</span>
-            <AlertCircle className="w-3.5 h-3.5 text-warning" />
+        <article className="mt-kpi-card mt-accent-top-warning p-2.5 sm:p-3">
+          <div className="flex items-center justify-between gap-1">
+            <span className="text-[10px] sm:text-xs font-medium text-muted-foreground truncate">Expiring Soon</span>
+            <span className="mt-icon-chip mt-icon-chip-warning">
+              <AlertCircle className="w-3.5 h-3.5" />
+            </span>
           </div>
-          <p className="font-headline text-lg sm:text-xl font-bold text-warning tabular-nums mt-0.5">
+          <p className="font-headline text-lg sm:text-xl font-bold text-warning tabular-nums mt-1">
             {expiringCount}
           </p>
         </article>
-        <article className="rounded-xl bg-card border border-border p-2.5 sm:p-3">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] sm:text-xs text-muted-foreground">Expired</span>
-            <ShieldCheck className="w-3.5 h-3.5 text-error" />
+        <article className="mt-kpi-card mt-accent-top-error p-2.5 sm:p-3">
+          <div className="flex items-center justify-between gap-1">
+            <span className="text-[10px] sm:text-xs font-medium text-muted-foreground">Expired</span>
+            <span className="mt-icon-chip mt-icon-chip-danger">
+              <ShieldCheck className="w-3.5 h-3.5" />
+            </span>
           </div>
-          <p className="font-headline text-lg sm:text-xl font-bold text-error tabular-nums mt-0.5">
+          <p className="font-headline text-lg sm:text-xl font-bold text-error tabular-nums mt-1">
             {expiredCount}
           </p>
         </article>
@@ -293,7 +299,15 @@ export const DocumentsPage: React.FC = () => {
           {complianceSummary.map((c) => (
             <div
               key={c.id}
-              className="rounded-lg bg-surface-container-low border border-border/80 p-2.5 flex flex-col justify-between gap-2"
+              className={`mt-kpi-card p-2.5 flex flex-col justify-between gap-2 ${
+                c.status.state === 'active'
+                  ? 'mt-accent-top-success'
+                  : c.status.state === 'expiring_soon'
+                    ? 'mt-accent-top-warning'
+                    : c.status.state === 'expired'
+                      ? 'mt-accent-top-error'
+                      : 'mt-accent-top-primary'
+              }`}
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">

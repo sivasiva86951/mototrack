@@ -149,28 +149,29 @@ export const AccessoriesPage: React.FC = () => {
 
   return (
     <>
-      <div className="shrink-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <span className="font-label text-label-sm text-primary uppercase tracking-wider font-medium">
+      <div className="shrink-0 flex items-center justify-between gap-2">
+        <div className="min-w-0">
+          <span className="hidden sm:block font-label text-label-sm text-primary uppercase tracking-wider font-medium">
             Gear, Protection &amp; Mods · {formatCurrency(totalAcc, sym)} Total
           </span>
-          <h1 className="font-headline text-headline-lg font-bold text-on-surface">
+          <h1 className="font-headline text-headline-lg font-bold text-on-surface truncate">
             Accessories &amp; Modifications
           </h1>
         </div>
         <button
           type="button"
           onClick={openAddModal}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-primary-container text-on-primary font-label text-label-sm font-semibold self-start sm:self-auto"
+          className="inline-flex items-center gap-1.5 px-3 sm:px-4 h-[34px] sm:h-[36px] rounded-lg sm:rounded-xl bg-primary-container text-white font-label text-xs sm:text-label-sm font-semibold shrink-0 hover:opacity-90"
         >
-          <Plus className="w-4 h-4" />
-          Add Accessory
+          <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+          <span className="sm:hidden">Add</span>
+          <span className="hidden sm:inline">Add Accessory</span>
         </button>
       </div>
 
       {/* Compact Spend Summary Row */}
       <section className="shrink-0 grid grid-cols-3 gap-2 sm:gap-3">
-        <article className="rounded-lg bg-card border border-border p-2.5 sm:p-3">
+        <article className="mt-kpi-card mt-kpi-featured p-2.5 sm:p-3">
           <p className="font-label text-[10px] sm:text-label-sm text-on-surface-variant truncate">Total Spent</p>
           <h3 className="font-headline text-sm sm:text-headline-md font-bold text-primary tabular-nums mt-0.5">
             {formatCurrency(totalAcc, sym)}
@@ -179,14 +180,14 @@ export const AccessoriesPage: React.FC = () => {
             {vehicleAccessories.length} items logged
           </p>
         </article>
-        <article className="rounded-lg bg-card border border-border p-2.5 sm:p-3">
+        <article className="mt-kpi-card p-2.5 sm:p-3">
           <p className="font-label text-[10px] sm:text-label-sm text-on-surface-variant truncate">This Month</p>
           <h3 className="font-headline text-sm sm:text-headline-md font-bold text-on-surface tabular-nums mt-0.5">
             {formatCurrency(monthAccTotal, sym)}
           </h3>
           <p className="text-[10px] sm:text-body-sm text-outline truncate">{currentMonthStr}</p>
         </article>
-        <article className="rounded-lg bg-card border border-border p-2.5 sm:p-3">
+        <article className="mt-kpi-card p-2.5 sm:p-3">
           <p className="font-label text-[10px] sm:text-label-sm text-on-surface-variant truncate">Avg per Item</p>
           <h3 className="font-headline text-sm sm:text-headline-md font-bold text-secondary tabular-nums mt-0.5">
             {formatCurrency(avgAccCost, sym)}

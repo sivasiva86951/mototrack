@@ -238,21 +238,21 @@ export const ExpensesPage: React.FC<ExpensesPageProps> = ({ globalSearch, onOpen
 
       {/* Summary Row */}
       <section className="shrink-0 grid grid-cols-3 gap-2 sm:gap-3">
-        <article className="rounded-lg bg-card border border-border p-2.5 sm:p-3">
+        <article className="mt-kpi-card mt-kpi-featured p-2.5 sm:p-3">
           <p className="font-label text-[10px] sm:text-label-sm text-on-surface-variant truncate">Total Spent (All)</p>
           <h3 className="font-headline text-sm sm:text-headline-md font-bold text-on-surface tabular-nums mt-0.5">
             {formatCurrency(metrics.operatingCost, sym)}
           </h3>
           <p className="text-[10px] sm:text-body-sm text-outline truncate">Excludes purchase &amp; EMI</p>
         </article>
-        <article className="rounded-lg bg-card border border-border p-2.5 sm:p-3">
+        <article className="mt-kpi-card p-2.5 sm:p-3">
           <p className="font-label text-[10px] sm:text-label-sm text-on-surface-variant truncate">This Month</p>
           <h3 className="font-headline text-sm sm:text-headline-md font-bold text-primary tabular-nums mt-0.5">
             {formatCurrency(currentMonthTotal, sym)}
           </h3>
           <p className="text-[10px] sm:text-body-sm text-outline truncate">{currentMonthStr}</p>
         </article>
-        <article className="rounded-lg bg-card border border-border p-2.5 sm:p-3">
+        <article className="mt-kpi-card p-2.5 sm:p-3">
           <p className="font-label text-[10px] sm:text-label-sm text-on-surface-variant truncate">Loan EMI Paid</p>
           <h3 className="font-headline text-sm sm:text-headline-md font-bold text-secondary tabular-nums mt-0.5">
             {formatCurrency(metrics.emiPaidTotal, sym)}

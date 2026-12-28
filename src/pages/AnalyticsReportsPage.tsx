@@ -224,31 +224,31 @@ export const AnalyticsReportsPage: React.FC = () => {
 
       {/* 8-card Financial Breakdown Grid */}
       <section className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5">
-        <article className="rounded-lg bg-card border border-border p-3">
+        <article className="mt-kpi-card mt-kpi-featured p-3">
           <span className="font-label text-label-sm text-outline">Total Ownership Cost</span>
           <h3 className="font-headline text-headline-md font-bold text-on-surface tabular-nums mt-1">
             {formatCurrency(metrics.totalOwnershipCost, sym)}
           </h3>
         </article>
-        <article className="rounded-lg bg-card border border-border p-3">
+        <article className="mt-kpi-card p-3">
           <span className="font-label text-label-sm text-outline">Purchase Price</span>
           <h3 className="font-headline text-headline-md font-bold text-on-surface tabular-nums mt-1">
             {formatCurrency(activeVehicle.purchasePrice, sym)}
           </h3>
         </article>
-        <article className="rounded-lg bg-card border border-border p-3">
+        <article className="mt-kpi-card p-3">
           <span className="font-label text-label-sm text-outline">Total EMI Paid</span>
           <h3 className="font-headline text-headline-md font-bold text-secondary tabular-nums mt-1">
             {formatCurrency(metrics.emiPaidTotal, sym)}
           </h3>
         </article>
-        <article className="rounded-lg bg-card border border-border p-3">
+        <article className="mt-kpi-card p-3">
           <span className="font-label text-label-sm text-outline">Loan Outstanding</span>
           <h3 className="font-headline text-headline-md font-bold text-on-surface tabular-nums mt-1">
             {formatCurrency(metrics.loanOutstanding, sym)}
           </h3>
         </article>
-        <article className="rounded-lg bg-card border border-border p-3">
+        <article className="mt-kpi-card p-3">
           <span className="font-label text-label-sm text-outline">Cost per {distUnit}</span>
           <h3 className="font-headline text-headline-md font-bold text-primary tabular-nums mt-1">
             {metrics.runningCostPerKm !== null
@@ -256,19 +256,19 @@ export const AnalyticsReportsPage: React.FC = () => {
               : `${sym}0 / ${distUnit}`}
           </h3>
         </article>
-        <article className="rounded-lg bg-card border border-border p-3">
+        <article className="mt-kpi-card p-3">
           <span className="font-label text-label-sm text-outline">Monthly Avg Spend</span>
           <h3 className="font-headline text-headline-md font-bold text-on-surface tabular-nums mt-1">
             {formatCurrency(monthlyAvg, sym)} / mo
           </h3>
         </article>
-        <article className="rounded-lg bg-card border border-border p-3">
+        <article className="mt-kpi-card p-3">
           <span className="font-label text-label-sm text-outline">Operating Spend</span>
           <h3 className="font-headline text-headline-md font-bold text-on-surface tabular-nums mt-1">
             {formatCurrency(metrics.operatingCost, sym)}
           </h3>
         </article>
-        <article className="rounded-lg bg-card border border-border p-3">
+        <article className="mt-kpi-card p-3">
           <span className="font-label text-label-sm text-outline">Insurance &amp; Other</span>
           <h3 className="font-headline text-headline-md font-bold text-on-surface tabular-nums mt-1">
             {formatCurrency(metrics.otherOpsTotal, sym)}
@@ -346,22 +346,27 @@ export const AnalyticsReportsPage: React.FC = () => {
             return (
               <article
                 key={rpt.title}
-                className="rounded-lg bg-card border border-border p-3 flex flex-col justify-between gap-2.5"
+                className="mt-report-card p-3.5 flex flex-col justify-between gap-3"
               >
-                <div>
-                  <h3 className="text-title-md font-semibold text-on-surface">{rpt.title}</h3>
-                  <p className="text-body-sm text-on-surface-variant mt-1">{rpt.desc}</p>
+                <div className="flex items-start gap-2.5">
+                  <span className={`mt-icon-chip ${rpt.primary ? '' : 'mt-icon-chip-secondary'}`}>
+                    <Icon className="w-3.5 h-3.5" />
+                  </span>
+                  <div className="min-w-0">
+                    <h3 className="text-title-md font-semibold text-on-surface">{rpt.title}</h3>
+                    <p className="text-body-sm text-on-surface-variant mt-0.5">{rpt.desc}</p>
+                  </div>
                 </div>
                 <button
                   type="button"
                   onClick={rpt.action}
-                  className={`inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl font-label text-label-sm font-medium ${
+                  className={`inline-flex items-center justify-center gap-2 px-3.5 h-[36px] rounded-lg font-label text-xs font-semibold transition-all ${
                     rpt.primary
-                      ? 'bg-primary-container text-white hover:opacity-90 transition-opacity'
-                      : 'bg-surface-container-high text-on-surface border border-input'
+                      ? 'bg-primary-container text-white hover:opacity-90'
+                      : 'bg-surface-container-high text-on-surface border border-input hover:border-primary/40 hover:text-primary'
                   }`}
                 >
-                  <Icon className={`w-4 h-4 ${rpt.primary ? '' : 'text-primary'}`} />
+                  <Icon className={`w-3.5 h-3.5 ${rpt.primary ? '' : 'text-primary'}`} />
                   {rpt.label}
                 </button>
               </article>

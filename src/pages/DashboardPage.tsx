@@ -295,10 +295,12 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
 
       {/* 6 Compact KPI Cards (Reconciled in Rupees) */}
       <section aria-label="Key ownership statistics" className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-2 sm:gap-2.5">
-        <article className="rounded-xl bg-card border border-border p-3 flex flex-col justify-between gap-1.5 hover:border-primary/30 transition-colors">
+        <article className="mt-kpi-card mt-kpi-featured p-3 flex flex-col justify-between gap-1.5">
           <div className="flex items-center justify-between gap-1">
-            <span className="text-[11px] text-muted-foreground truncate">Ownership Cost</span>
-            <Wallet className="w-3.5 h-3.5 text-primary shrink-0" />
+            <span className="text-[11px] font-medium text-muted-foreground truncate">Ownership Cost</span>
+            <span className="mt-icon-chip">
+              <Wallet className="w-3.5 h-3.5" />
+            </span>
           </div>
           <div>
             <p className="font-headline text-base sm:text-lg font-bold text-on-surface tabular-nums">
@@ -312,11 +314,13 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
 
         <article
           onClick={() => onNavigate('expenses')}
-          className="rounded-xl bg-card border border-border p-3 flex flex-col justify-between gap-1.5 cursor-pointer hover:border-primary/40 transition-colors"
+          className="mt-kpi-card p-3 flex flex-col justify-between gap-1.5 cursor-pointer"
         >
           <div className="flex items-center justify-between gap-1">
-            <span className="text-[11px] text-muted-foreground truncate">Operating Spend</span>
-            <IndianRupee className="w-3.5 h-3.5 text-primary shrink-0" />
+            <span className="text-[11px] font-medium text-muted-foreground truncate">Operating Spend</span>
+            <span className="mt-icon-chip">
+              <IndianRupee className="w-3.5 h-3.5" />
+            </span>
           </div>
           <div>
             <p className="font-headline text-base sm:text-lg font-bold text-primary tabular-nums">
@@ -330,17 +334,19 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
 
         <article
           onClick={() => onNavigate('fuel')}
-          className="rounded-xl bg-card border border-border p-3 flex flex-col justify-between gap-1.5 cursor-pointer hover:border-primary/40 transition-colors"
+          className="mt-kpi-card p-3 flex flex-col justify-between gap-1.5 cursor-pointer"
         >
           <div className="flex items-center justify-between gap-1">
-            <span className="text-[11px] text-muted-foreground truncate">
+            <span className="text-[11px] font-medium text-muted-foreground truncate">
               {isEV ? 'Charging Spend' : 'Fuel Expenses'}
             </span>
-            {isEV ? (
-              <Zap className="w-3.5 h-3.5 text-primary shrink-0" />
-            ) : (
-              <Fuel className="w-3.5 h-3.5 text-primary shrink-0" />
-            )}
+            <span className="mt-icon-chip mt-icon-chip-warning">
+              {isEV ? (
+                <Zap className="w-3.5 h-3.5" />
+              ) : (
+                <Fuel className="w-3.5 h-3.5" />
+              )}
+            </span>
           </div>
           <div>
             <p className="font-headline text-base sm:text-lg font-bold text-on-surface tabular-nums">
@@ -354,11 +360,13 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
 
         <article
           onClick={() => onNavigate('accessories')}
-          className="rounded-xl bg-card border border-border p-3 flex flex-col justify-between gap-1.5 cursor-pointer hover:border-primary/40 transition-colors"
+          className="mt-kpi-card p-3 flex flex-col justify-between gap-1.5 cursor-pointer"
         >
           <div className="flex items-center justify-between gap-1">
-            <span className="text-[11px] text-muted-foreground truncate">Gear &amp; Other</span>
-            <Shield className="w-3.5 h-3.5 text-secondary shrink-0" />
+            <span className="text-[11px] font-medium text-muted-foreground truncate">Gear &amp; Other</span>
+            <span className="mt-icon-chip mt-icon-chip-secondary">
+              <Shield className="w-3.5 h-3.5" />
+            </span>
           </div>
           <div>
             <p className="font-headline text-base sm:text-lg font-bold text-on-surface tabular-nums">
@@ -372,11 +380,13 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
 
         <article
           onClick={() => onNavigate('fuel')}
-          className="rounded-xl bg-card border border-border p-3 flex flex-col justify-between gap-1.5 cursor-pointer hover:border-primary/40 transition-colors"
+          className="mt-kpi-card p-3 flex flex-col justify-between gap-1.5 cursor-pointer"
         >
           <div className="flex items-center justify-between gap-1">
-            <span className="text-[11px] text-muted-foreground truncate">Avg Mileage</span>
-            <Gauge className="w-3.5 h-3.5 text-primary shrink-0" />
+            <span className="text-[11px] font-medium text-muted-foreground truncate">Avg Mileage</span>
+            <span className="mt-icon-chip mt-icon-chip-success">
+              <Gauge className="w-3.5 h-3.5" />
+            </span>
           </div>
           <div>
             <p className="font-headline text-base sm:text-lg font-bold text-on-surface tabular-nums">
@@ -394,11 +404,13 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
 
         <article
           onClick={() => onNavigate('maintenance')}
-          className="rounded-xl bg-card border border-border p-3 flex flex-col justify-between gap-1.5 cursor-pointer hover:border-primary/40 transition-colors"
+          className="mt-kpi-card p-3 flex flex-col justify-between gap-1.5 cursor-pointer"
         >
           <div className="flex items-center justify-between gap-1">
-            <span className="text-[11px] text-muted-foreground truncate">Next Service</span>
-            <Wrench className="w-3.5 h-3.5 text-warning shrink-0" />
+            <span className="text-[11px] font-medium text-muted-foreground truncate">Next Service</span>
+            <span className="mt-icon-chip mt-icon-chip-warning">
+              <Wrench className="w-3.5 h-3.5" />
+            </span>
           </div>
           <div>
             <p className="font-headline text-base sm:text-lg font-bold text-on-surface tabular-nums">

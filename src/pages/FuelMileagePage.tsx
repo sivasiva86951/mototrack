@@ -162,7 +162,7 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
           mobileView === 'analytics' ? 'grid' : 'hidden sm:grid'
         } shrink-0 grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3`}
       >
-        <article className="rounded-lg bg-card border border-border p-2.5 sm:p-3">
+        <article className="mt-kpi-card mt-kpi-featured p-2.5 sm:p-3">
           <span className="font-label text-[10px] sm:text-label-sm text-on-surface-variant block truncate">
             {isEV ? 'Total Charging Spent' : 'Total Fuel Spent'}
           </span>
@@ -173,7 +173,7 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
             {stats.totalQuantity.toFixed(1)} {qtyUnit} · {formatCurrency(monthSpent, sym)} this mo
           </p>
         </article>
-        <article className="rounded-lg bg-card border border-border p-2.5 sm:p-3">
+        <article className="mt-kpi-card p-2.5 sm:p-3">
           <span className="font-label text-[10px] sm:text-label-sm text-on-surface-variant block truncate">
             {isEV ? 'Avg Efficiency' : 'Average Mileage'}
           </span>
@@ -188,7 +188,7 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
               : 'Needs 2 refills'}
           </p>
         </article>
-        <article className="rounded-lg bg-card border border-border p-2.5 sm:p-3">
+        <article className="mt-kpi-card p-2.5 sm:p-3">
           <span className="font-label text-[10px] sm:text-label-sm text-on-surface-variant block truncate">
             Best Recorded
           </span>
@@ -199,7 +199,7 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
             {stats.bestEfficiency !== null ? 'Peak efficiency' : 'Insufficient data'}
           </p>
         </article>
-        <article className="rounded-lg bg-card border border-border p-2.5 sm:p-3">
+        <article className="mt-kpi-card p-2.5 sm:p-3">
           <span className="font-label text-[10px] sm:text-label-sm text-on-surface-variant block truncate">
             Lowest Recorded
           </span>
@@ -210,7 +210,7 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
             {stats.lowestEfficiency !== null ? 'Heavy traffic / load' : 'Insufficient data'}
           </p>
         </article>
-        <article className="rounded-lg bg-card border border-border p-2.5 sm:p-3">
+        <article className="mt-kpi-card p-2.5 sm:p-3">
           <span className="font-label text-[10px] sm:text-label-sm text-on-surface-variant block truncate">
             Cost / {distUnit}
           </span>
@@ -221,7 +221,7 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
             {stats.avgPricePerUnit !== null ? `Avg ${sym}${stats.avgPricePerUnit.toFixed(2)}/${qtyUnit}` : `${sym}0/${qtyUnit}`}
           </p>
         </article>
-        <article className="rounded-lg bg-card border border-border p-2.5 sm:p-3">
+        <article className="mt-kpi-card p-2.5 sm:p-3">
           <span className="font-label text-[10px] sm:text-label-sm text-on-surface-variant block truncate">
             Last Session
           </span>
