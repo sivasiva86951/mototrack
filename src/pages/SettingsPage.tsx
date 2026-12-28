@@ -197,95 +197,100 @@ export const SettingsPage: React.FC = () => {
         <form onSubmit={handleSave} className="mt-2.5">
           {/* Tab 1: Profile & Backup */}
           <TabsContent value="profile" className="mt-0 flex flex-col gap-2.5">
-            <section className="rounded-lg bg-card border border-border p-3.5 flex flex-col gap-3">
-              <h2 className="font-headline text-headline-sm font-semibold text-on-surface">
-                Rider / End-User Profile
-              </h2>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                <label className="flex flex-col gap-1">
-                  <span className="font-label text-label-sm text-on-surface-variant">Display Name</span>
-                  <input
-                    type="text"
-                    value={userName}
-                    onChange={(e) => setUserName(e.target.value)}
-                    className="h-[34px] w-full rounded-lg bg-surface-container-lowest border border-input px-2.5 text-xs text-on-surface"
-                  />
-                </label>
-                <div className="flex flex-col gap-1">
-                  <span className="font-label text-label-sm text-on-surface-variant">Currency</span>
-                  <ShadcnSelect
-                    value={currencyCode}
-                    onValueChange={setCurrencyCode}
-                    options={[
-                      { value: 'INR', label: 'INR (₹)' },
-                      { value: 'USD', label: 'USD ($)' },
-                      { value: 'EUR', label: 'EUR (€)' },
-                      { value: 'GBP', label: 'GBP (£)' },
-                    ]}
-                  />
-                </div>
-                <div className="flex flex-col gap-1">
-                  <span className="font-label text-label-sm text-on-surface-variant">Distance Unit</span>
-                  <ShadcnSelect
-                    value={distanceUnit}
-                    onValueChange={(v) => setDistanceUnit(v as 'km' | 'mi')}
-                    options={[
-                      { value: 'km', label: 'Kilometres (km)' },
-                      { value: 'mi', label: 'Miles (mi)' },
-                    ]}
-                  />
-                </div>
-                <div className="flex flex-col gap-2 sm:col-span-3 rounded-lg bg-surface-container-low border border-border p-3">
-                  <label className="flex flex-col gap-1">
-                    <span className="font-label text-label-sm text-on-surface-variant">
-                      WhatsApp Number (for Automated Alerts)
-                    </span>
-                    <div className="flex flex-col sm:flex-row gap-2">
-                      <input
-                        type="tel"
-                        value={whatsappNumber}
-                        onChange={(e) => setWhatsappNumber(e.target.value)}
-                        placeholder="e.g. 9876543210 or +919876543210"
-                        className="h-[34px] flex-1 rounded-lg bg-surface-container-lowest border border-input px-2.5 font-mono text-xs text-on-surface"
-                      />
-                      <button
-                        type="button"
-                        disabled={testingWa || !whatsappNumber.trim()}
-                        onClick={async () => {
-                          setTestingWa(true);
-                          const res = await sendAutomatedWhatsApp(
-                            `MotoTrack test alert for ${activeVehicle.year} ${activeVehicle.brand} ${activeVehicle.model}. Automated WhatsApp alerts are working!`,
-                            whatsappNumber.trim()
-                          );
-                          setTestingWa(false);
-                          if (res.ok) toast.success('Test WhatsApp message sent!');
-                          else toast.error(res.error || 'Could not send test message');
-                        }}
-                        className="h-[34px] px-3 rounded-lg bg-[#25D366]/15 text-[#25D366] border border-[#25D366]/40 text-xs font-medium inline-flex items-center justify-center gap-1.5 disabled:opacity-50 shrink-0"
-                      >
-                        <MessageCircle className="w-3.5 h-3.5" />
-                        {testingWa ? 'Sending...' : 'Send Test Alert'}
-                      </button>
-                    </div>
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
+              <section className="lg:col-span-6 rounded-lg bg-card border border-border p-3.5 flex flex-col gap-3">
+                <h2 className="font-headline text-headline-sm font-semibold text-on-surface">
+                  Rider / End-User Profile
+                </h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <label className="flex flex-col gap-1 sm:col-span-2">
+                    <span className="font-label text-label-sm text-on-surface-variant">Display Name</span>
+                    <input
+                      type="text"
+                      value={userName}
+                      onChange={(e) => setUserName(e.target.value)}
+                      className="h-[34px] w-full rounded-lg bg-surface-container-lowest border border-input px-2.5 text-xs text-on-surface"
+                    />
                   </label>
-                  <div className="flex items-center justify-between gap-3 pt-1">
-                    <div>
-                      <p className="text-xs font-medium text-on-surface">
-                        Auto-Send WhatsApp Alerts
-                      </p>
-                      <p className="text-[11px] text-muted-foreground">
-                        Automatically notify when you add Fuel, Service/Parts, or Reminders (requires Vercel WhatsApp API env vars).
-                      </p>
-                    </div>
-                    <Switch
-                      checked={autoWhatsappNotify}
-                      onCheckedChange={setAutoWhatsappNotify}
+                  <div className="flex flex-col gap-1">
+                    <span className="font-label text-label-sm text-on-surface-variant">Currency</span>
+                    <ShadcnSelect
+                      value={currencyCode}
+                      onValueChange={setCurrencyCode}
+                      options={[
+                        { value: 'INR', label: 'INR (₹)' },
+                        { value: 'USD', label: 'USD ($)' },
+                        { value: 'EUR', label: 'EUR (€)' },
+                        { value: 'GBP', label: 'GBP (£)' },
+                      ]}
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <span className="font-label text-label-sm text-on-surface-variant">Distance Unit</span>
+                    <ShadcnSelect
+                      value={distanceUnit}
+                      onValueChange={(v) => setDistanceUnit(v as 'km' | 'mi')}
+                      options={[
+                        { value: 'km', label: 'Kilometres (km)' },
+                        { value: 'mi', label: 'Miles (mi)' },
+                      ]}
                     />
                   </div>
                 </div>
-              </div>
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-3 border-t border-border">
-                <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
+              </section>
+
+              <section className="lg:col-span-6 rounded-lg bg-card border border-border p-3.5 flex flex-col justify-between gap-2.5">
+                <label className="flex flex-col gap-1">
+                  <span className="font-label text-label-sm text-on-surface-variant">
+                    WhatsApp Number (for Automated Alerts)
+                  </span>
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <input
+                      type="tel"
+                      value={whatsappNumber}
+                      onChange={(e) => setWhatsappNumber(e.target.value)}
+                      placeholder="e.g. 9876543210 or +919876543210"
+                      className="h-[34px] flex-1 rounded-lg bg-surface-container-lowest border border-input px-2.5 font-mono text-xs text-on-surface"
+                    />
+                    <button
+                      type="button"
+                      disabled={testingWa || !whatsappNumber.trim()}
+                      onClick={async () => {
+                        setTestingWa(true);
+                        const res = await sendAutomatedWhatsApp(
+                          `MotoTrack test alert for ${activeVehicle.year} ${activeVehicle.brand} ${activeVehicle.model}. Automated WhatsApp alerts are working!`,
+                          whatsappNumber.trim()
+                        );
+                        setTestingWa(false);
+                        if (res.ok) toast.success('Test WhatsApp message sent!');
+                        else toast.error(res.error || 'Could not send test message');
+                      }}
+                      className="h-[34px] px-3 rounded-lg bg-[#25D366]/15 text-[#15803d] dark:text-[#25D366] border border-[#25D366]/40 text-xs font-medium inline-flex items-center justify-center gap-1.5 disabled:opacity-50 shrink-0"
+                    >
+                      <MessageCircle className="w-3.5 h-3.5" />
+                      {testingWa ? 'Sending...' : 'Send Test Alert'}
+                    </button>
+                  </div>
+                </label>
+                <div className="flex items-center justify-between gap-3 pt-2 border-t border-border/60">
+                  <div>
+                    <p className="text-xs font-medium text-on-surface">
+                      Auto-Send WhatsApp Alerts
+                    </p>
+                    <p className="text-[11px] text-muted-foreground">
+                      Notify automatically when logging Fuel, Service/Parts, or Reminders.
+                    </p>
+                  </div>
+                  <Switch
+                    checked={autoWhatsappNotify}
+                    onCheckedChange={setAutoWhatsappNotify}
+                  />
+                </div>
+              </section>
+            </div>
+
+            <div className="rounded-lg bg-card border border-border p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
                   <button
                     type="button"
                     onClick={handleExportBackup}
@@ -309,7 +314,7 @@ export const SettingsPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={logout}
-                    className="inline-flex items-center justify-center gap-1.5 h-[36px] px-3 rounded-lg bg-error-container/30 text-error border border-error/30 text-xs font-medium hover:bg-error-container/45 transition-colors"
+                    className="inline-flex items-center justify-center gap-1.5 h-[36px] px-3 rounded-lg bg-red-50 dark:bg-error-container/30 text-red-600 dark:text-error border border-red-200 dark:border-error/30 text-xs font-medium hover:bg-red-100 dark:hover:bg-error-container/45 transition-colors"
                   >
                     <RotateCcw className="w-3.5 h-3.5 shrink-0" />
                     Sign Out
@@ -322,15 +327,15 @@ export const SettingsPage: React.FC = () => {
                   Save Profile
                 </button>
               </div>
-            </section>
           </TabsContent>
 
-          {/* Tab 2: Vehicle & Theme */}
-          <TabsContent value="vehicle" className="mt-0 flex flex-col gap-2.5">
-            <section className="rounded-lg bg-card border border-border p-3.5 flex flex-col gap-2.5">
-              <h2 className="font-headline text-headline-sm font-semibold text-on-surface">
-                Active Vehicle Profile
-              </h2>
+          {/* Tab 2: Vehicle & Theme — Side-by-Side Single-Screen Layout */}
+          <TabsContent value="vehicle" className="mt-0">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
+              <section className="lg:col-span-7 rounded-lg bg-card border border-border p-3.5 flex flex-col gap-2.5">
+                <h2 className="font-headline text-headline-sm font-semibold text-on-surface">
+                  Active Vehicle Profile
+                </h2>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 <label className="flex flex-col gap-1">
                   <span className="font-label text-label-sm text-on-surface-variant">Brand</span>
@@ -431,14 +436,14 @@ export const SettingsPage: React.FC = () => {
                     className="h-[34px] w-full rounded-lg bg-surface-container-lowest border border-input px-2.5 font-mono text-xs text-on-surface"
                   />
                 </label>
-                <div className="flex flex-col gap-2 sm:col-span-3">
+                <div className="flex flex-col gap-1.5 sm:col-span-3">
                   <span className="font-label text-label-sm text-on-surface-variant">
-                    Vehicle Photo (Preview, Upload or Image URL)
+                    Vehicle Photo
                   </span>
-                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 rounded-lg bg-surface-container-low border border-border p-2.5">
+                  <div className="flex items-center gap-3 rounded-lg bg-surface-container-low border border-border p-2">
                     <div
                       onClick={() => imageUrl && setPreviewPhotoOpen(true)}
-                      className={`relative w-full sm:w-44 h-36 sm:h-28 rounded-lg overflow-hidden bg-surface-container-lowest border border-border flex items-center justify-center shrink-0 ${
+                      className={`relative w-28 h-20 rounded-md overflow-hidden bg-surface-container-lowest border border-border flex items-center justify-center shrink-0 ${
                         imageUrl ? 'cursor-pointer group' : ''
                       }`}
                     >
@@ -449,22 +454,22 @@ export const SettingsPage: React.FC = () => {
                             alt={`${brand} ${model} preview`}
                             className="w-full h-full object-cover"
                           />
-                          <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1 text-white text-[11px] font-medium">
-                            <Eye className="w-3.5 h-3.5" />
-                            View Full
+                          <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1 text-white text-[10px] font-medium">
+                            <Eye className="w-3 h-3" />
+                            Full
                           </div>
                         </>
                       ) : (
-                        <div className="flex flex-col items-center gap-1 text-outline">
-                          <Bike className="w-8 h-8 text-primary/60" />
-                          <span className="text-[10px]">No photo uploaded</span>
+                        <div className="flex flex-col items-center gap-0.5 text-outline">
+                          <Bike className="w-6 h-6 text-primary/60" />
+                          <span className="text-[9.5px]">No photo</span>
                         </div>
                       )}
                     </div>
 
-                    <div className="flex-1 min-w-0 flex flex-col gap-2">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <label className="inline-flex items-center gap-1.5 h-[34px] px-3 rounded-lg bg-primary-container text-white text-xs font-semibold cursor-pointer shrink-0 hover:opacity-90">
+                    <div className="flex-1 min-w-0 flex flex-col gap-1.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <label className="inline-flex items-center gap-1.5 h-[32px] px-2.5 rounded-lg bg-primary-container text-white text-xs font-semibold cursor-pointer shrink-0 hover:opacity-90">
                           <Upload className="w-3.5 h-3.5" />
                           {imageUrl ? 'Change Photo' : 'Upload Photo'}
                           <input
@@ -487,7 +492,7 @@ export const SettingsPage: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => setPreviewPhotoOpen(true)}
-                              className="inline-flex items-center gap-1 h-[34px] px-3 rounded-lg bg-surface-container-high border border-border text-xs font-medium text-on-surface hover:text-primary shrink-0"
+                              className="inline-flex items-center gap-1 h-[32px] px-2.5 rounded-lg bg-surface-container-high border border-border text-xs font-medium text-on-surface hover:text-primary shrink-0"
                             >
                               <Eye className="w-3.5 h-3.5" />
                               View
@@ -499,7 +504,7 @@ export const SettingsPage: React.FC = () => {
                                 updateVehicle(activeVehicle.id, { imageUrl: undefined });
                                 toast.success('Vehicle photo removed');
                               }}
-                              className="inline-flex items-center gap-1 h-[34px] px-2.5 rounded-lg bg-error-container/25 border border-error/30 text-xs text-error shrink-0"
+                              className="inline-flex items-center gap-1 h-[32px] px-2.5 rounded-lg bg-red-50 dark:bg-error-container/25 border border-red-200 dark:border-error/30 text-xs font-medium text-red-600 dark:text-error hover:bg-red-100 dark:hover:bg-error-container/40 shrink-0"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                               Remove
@@ -507,9 +512,8 @@ export const SettingsPage: React.FC = () => {
                           </>
                         )}
                       </div>
-                      
-                      <p className="text-[10px] text-outline">
-                        Shown on Dashboard, My Vehicles, and Settings. Tap the image to view full size.
+                      <p className="text-[10px] text-outline truncate">
+                        Shown on Dashboard, My Vehicles, and Settings. Click image to zoom.
                       </p>
                     </div>
                   </div>
@@ -517,45 +521,51 @@ export const SettingsPage: React.FC = () => {
               </div>
             </section>
 
-            <section className="rounded-lg bg-card border border-border p-3.5 flex flex-col gap-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="font-headline text-headline-sm font-semibold text-on-surface">
-                  Cockpit Theme
-                </h2>
-                <button
-                  type="submit"
-                  className="px-4 py-1.5 rounded-lg bg-primary-container text-white text-xs font-medium hover:brightness-110"
-                >
-                  Save Vehicle
-                </button>
-              </div>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                {Object.values(VEHICLE_THEMES).map((t) => (
+            <section className="lg:col-span-5 rounded-lg bg-card border border-border p-3.5 flex flex-col justify-between gap-2.5">
+              <div className="flex flex-col gap-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="font-headline text-headline-sm font-semibold text-on-surface">
+                    Cockpit Theme
+                  </h2>
                   <button
-                    key={t.id}
-                    type="button"
-                    onClick={() => {
-                      setThemeId(t.id);
-                      updateVehicle(activeVehicle.id, { themeId: t.id });
-                    }}
-                    className={`p-2.5 rounded-lg border text-left flex items-center gap-2.5 transition-all ${
-                      themeId === t.id
-                        ? 'border-primary bg-surface-container-highest ring-1 ring-primary/40'
-                        : 'border-border bg-surface-container-lowest hover:border-outline-variant'
-                    }`}
+                    type="submit"
+                    className="h-[32px] px-3.5 rounded-lg bg-primary-container text-white text-xs font-semibold hover:brightness-110"
                   >
-                    <span
-                      data-theme-swatch={t.id}
-                      className="mt-swatch w-6 h-6 rounded-md shrink-0 border border-white/15"
-                    />
-                    <div className="min-w-0">
-                      <div className="text-xs font-semibold text-on-surface truncate">{t.name}</div>
-                      <div className="text-[11px] text-outline truncate">{t.subtitle}</div>
-                    </div>
+                    Save Vehicle
                   </button>
-                ))}
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  {Object.values(VEHICLE_THEMES).map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => {
+                        setThemeId(t.id);
+                        updateVehicle(activeVehicle.id, { themeId: t.id });
+                      }}
+                      className={`p-2 rounded-lg border text-left flex items-center gap-2 transition-all ${
+                        themeId === t.id
+                          ? 'border-primary bg-surface-container-highest ring-1 ring-primary/40'
+                          : 'border-border bg-surface-container-lowest hover:border-outline-variant'
+                      }`}
+                    >
+                      <span
+                        data-theme-swatch={t.id}
+                        className="mt-swatch w-5 h-5 rounded-md shrink-0 border border-white/15"
+                      />
+                      <div className="min-w-0">
+                        <div className="text-xs font-semibold text-on-surface truncate">{t.name}</div>
+                        <div className="text-[10px] text-outline truncate">{t.subtitle}</div>
+                      </div>
+                    </button>
+                  ))}
+                </div>
               </div>
+              <p className="text-[10px] text-outline pt-1 border-t border-border/60">
+                Theme applies instantly across charts, buttons, and timeline accents.
+              </p>
             </section>
+            </div>
           </TabsContent>
 
           {/* Tab 3: Service Intervals */}
