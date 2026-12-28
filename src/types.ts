@@ -87,6 +87,8 @@ export interface ServiceScheduleItem {
   maxOdometer?: number;
   minDays?: number;
   maxDays?: number;
+  /** When true, evaluate this service strictly by odometer KM and ignore day limits */
+  kmOnly?: boolean;
   anchorType: 'purchase' | 'previous_service';
   description: string;
   requiredParts?: string[];

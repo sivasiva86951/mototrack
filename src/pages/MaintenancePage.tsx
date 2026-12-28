@@ -68,6 +68,9 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({ onOpenAddMaint
   const [draftDesc, setDraftDesc] = useState('');
   const [draftMinKm, setDraftMinKm] = useState('');
   const [draftMaxKm, setDraftMaxKm] = useState('');
+  const [draftMinDays, setDraftMinDays] = useState('');
+  const [draftMaxDays, setDraftMaxDays] = useState('');
+  const [draftKmOnly, setDraftKmOnly] = useState(false);
   const [draftCost, setDraftCost] = useState('');
   const [serviceError, setServiceError] = useState('');
 
@@ -142,6 +145,9 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({ onOpenAddMaint
     setDraftDesc(item.description || '');
     setDraftMinKm(String(item.minOdometer ?? 0));
     setDraftMaxKm(String(item.maxOdometer ?? 0));
+    setDraftMinDays(item.minDays !== undefined ? String(item.minDays) : '');
+    setDraftMaxDays(item.maxDays !== undefined ? String(item.maxDays) : '');
+    setDraftKmOnly(Boolean(item.kmOnly));
     setDraftCost(item.cost !== undefined ? String(item.cost) : '0');
   };
 
@@ -153,11 +159,16 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({ onOpenAddMaint
   const saveServiceEdit = (id: string) => {
     const minOdo = Number(draftMinKm);
     const maxOdo = Number(draftMaxKm);
+    const minDaysVal = draftMinDays.trim() === '' ? undefined : Number(draftMinDays);
+    const maxDaysVal = draftMaxDays.trim() === '' ? undefined : Number(draftMaxDays);
     const nextCost = Number(draftCost || 0);
     const check = validateServiceScheduleItem({
       title: draftTitle,
       minOdometer: minOdo,
       maxOdometer: maxOdo,
+      minDays: minDaysVal,
+      maxDays: maxDaysVal,
+      kmOnly: draftKmOnly,
       cost: nextCost,
     });
     if (!check.ok) {
@@ -173,6 +184,9 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({ onOpenAddMaint
             description: draftDesc.trim(),
             minOdometer: minOdo,
             maxOdometer: maxOdo,
+            minDays: minDaysVal,
+            maxDays: maxDaysVal,
+            kmOnly: draftKmOnly,
             cost: nextCost,
             isFreeService: true,
           }
@@ -446,6 +460,60 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({ onOpenAddMaint
                     />
                   </label>
                 </div>
+                <div className="grid grid-cols-2 gap-1.5 items-end">
+                  <label className="flex flex-col gap-0.5">
+                    <span className="text-[10px] text-outline">Start Days</span>
+                    <input
+                      type="number"
+                      min="0"
+                      disabled={Boolean(item.kmOnly)}
+                      value={item.minDays ?? ''}
+                      placeholder="30"
+                      onChange={(e) =>
+                        setConfigDraft((prev) =>
+                          prev.map((s, i) =>
+                            i === idx
+                              ? { ...s, minDays: e.target.value === '' ? undefined : Number(e.target.value) }
+                              : s
+                          )
+                        )
+                      }
+                      className="rounded-lg bg-surface-container border border-input px-2 py-1 font-mono text-xs text-on-surface disabled:opacity-45"
+                    />
+                  </label>
+                  <label className="flex flex-col gap-0.5">
+                    <span className="text-[10px] text-outline">End Days</span>
+                    <input
+                      type="number"
+                      min="0"
+                      disabled={Boolean(item.kmOnly)}
+                      value={item.maxDays ?? ''}
+                      placeholder="45"
+                      onChange={(e) =>
+                        setConfigDraft((prev) =>
+                          prev.map((s, i) =>
+                            i === idx
+                              ? { ...s, maxDays: e.target.value === '' ? undefined : Number(e.target.value) }
+                              : s
+                          )
+                        )
+                      }
+                      className="rounded-lg bg-surface-container border border-input px-2 py-1 font-mono text-xs text-on-surface disabled:opacity-45"
+                    />
+                  </label>
+                </div>
+                <label className="inline-flex items-center gap-1.5 text-[11px] text-on-surface-variant cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(item.kmOnly)}
+                    onChange={(e) =>
+                      setConfigDraft((prev) =>
+                        prev.map((s, i) => (i === idx ? { ...s, kmOnly: e.target.checked } : s))
+                      )
+                    }
+                  />
+                  Track by KM only (ignore days)
+                </label>
               </div>
             ))}
           </div>
@@ -564,6 +632,40 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({ onOpenAddMaint
                       />
                     </label>
                   </div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <label className="flex flex-col gap-0.5">
+                      <span className="text-[10px] text-outline">Start Days</span>
+                      <input
+                        type="number"
+                        min="0"
+                        disabled={draftKmOnly}
+                        value={draftMinDays}
+                        placeholder="e.g. 30"
+                        onChange={(e) => setDraftMinDays(e.target.value)}
+                        className="rounded-lg bg-surface-container-lowest border border-input px-2 py-1 font-mono text-xs text-on-surface disabled:opacity-45"
+                      />
+                    </label>
+                    <label className="flex flex-col gap-0.5">
+                      <span className="text-[10px] text-outline">End Days</span>
+                      <input
+                        type="number"
+                        min="0"
+                        disabled={draftKmOnly}
+                        value={draftMaxDays}
+                        placeholder="e.g. 45"
+                        onChange={(e) => setDraftMaxDays(e.target.value)}
+                        className="rounded-lg bg-surface-container-lowest border border-input px-2 py-1 font-mono text-xs text-on-surface disabled:opacity-45"
+                      />
+                    </label>
+                  </div>
+                  <label className="inline-flex items-center gap-1.5 text-[11px] text-on-surface-variant cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={draftKmOnly}
+                      onChange={(e) => setDraftKmOnly(e.target.checked)}
+                    />
+                    Track by KM only (ignore days)
+                  </label>
                   {serviceError && <p className="text-[11px] text-error">{serviceError}</p>}
                   <div className="flex justify-end gap-1.5">
                     <button
@@ -650,15 +752,36 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({ onOpenAddMaint
                     </p>
                   )}
 
-                  <div className="flex items-center justify-between gap-2 border-t border-outline-variant/30 pt-1.5 text-xs">
-                    <span className="text-on-surface-variant font-mono truncate">
-                      {ev.item.minOdometer !== undefined
-                        ? `${ev.item.minOdometer.toLocaleString()}–${(ev.item.maxOdometer ?? ev.item.minOdometer).toLocaleString()} ${distUnit}`
-                        : ''}
-                    </span>
-                    <span className="font-mono font-semibold text-on-surface shrink-0">
-                      {formatCurrency(serviceCost, sym)}
-                    </span>
+                  <div className="flex flex-col gap-1 border-t border-outline-variant/30 pt-1.5 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-on-surface-variant font-mono truncate">
+                        {ev.item.minOdometer !== undefined
+                          ? `${ev.item.minOdometer.toLocaleString()}–${(ev.item.maxOdometer ?? ev.item.minOdometer).toLocaleString()} ${distUnit}`
+                          : ''}
+                        {' · '}
+                        {ev.item.kmOnly
+                          ? 'KM only'
+                          : ev.item.minDays !== undefined
+                            ? `${ev.item.minDays}–${ev.item.maxDays ?? ev.item.minDays} days`
+                            : 'No day limit'}
+                      </span>
+                      <span className="font-mono font-semibold text-on-surface shrink-0">
+                        {formatCurrency(serviceCost, sym)}
+                      </span>
+                    </div>
+                    {isEnabled && ev.status !== 'Completed' && (
+                      <span
+                        className={`text-[10.5px] truncate ${
+                          ev.status === 'Overdue'
+                            ? 'text-error'
+                            : ev.status === 'Due'
+                              ? 'text-warning'
+                              : 'text-outline'
+                        }`}
+                      >
+                        {ev.triggerReason}
+                      </span>
+                    )}
                   </div>
                 </>
               )}

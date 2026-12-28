@@ -147,9 +147,11 @@ export const ServiceScheduleManager: React.FC<ServiceScheduleManagerProps> = ({ 
                         ? `${item.minOdometer}–${item.maxOdometer ?? item.minOdometer} km`
                         : 'No km limit'}{' '}
                       ·{' '}
-                      {item.minDays !== undefined
-                        ? `${item.minDays}–${item.maxDays ?? item.minDays} days`
-                        : 'No day limit'}{' '}
+                      {item.kmOnly
+                        ? 'KM only'
+                        : item.minDays !== undefined
+                          ? `${item.minDays}–${item.maxDays ?? item.minDays} days`
+                          : 'No day limit'}{' '}
                       · From {item.anchorType === 'purchase' ? 'Purchase' : 'Prev Service'}
                     </div>
                   </div>

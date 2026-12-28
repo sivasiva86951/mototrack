@@ -41,6 +41,9 @@ export function validateServiceScheduleItem(item: {
   title: string;
   minOdometer?: number;
   maxOdometer?: number;
+  minDays?: number;
+  maxDays?: number;
+  kmOnly?: boolean;
   cost?: number;
 }): { ok: boolean; error?: string } {
   if (!item.title.trim()) {
@@ -53,6 +56,16 @@ export function validateServiceScheduleItem(item: {
   }
   if (Number.isNaN(maxKm) || maxKm <= minKm) {
     return { ok: false, error: 'Ending KM must be greater than Starting KM.' };
+  }
+  if (!item.kmOnly && (item.minDays !== undefined || item.maxDays !== undefined)) {
+    const minD = Number(item.minDays ?? 0);
+    const maxD = Number(item.maxDays ?? minD);
+    if (Number.isNaN(minD) || minD < 0) {
+      return { ok: false, error: 'Starting Days must be 0 or greater.' };
+    }
+    if (Number.isNaN(maxD) || maxD < minD) {
+      return { ok: false, error: 'Ending Days must be greater than or equal to Starting Days.' };
+    }
   }
   const cost = Number(item.cost ?? 0);
   if (Number.isNaN(cost) || cost < 0) {
@@ -222,19 +235,21 @@ export function evaluateServiceSchedule(
       targetMaxOdo !== null ? Math.max(0, targetMaxOdo - vehicle.odometer) : null;
 
     const targetMinDate =
-      item.minDays !== undefined && anchorDate ? addDaysToIsoDate(anchorDate, item.minDays) : null;
+      !item.kmOnly && item.minDays !== undefined && anchorDate
+        ? addDaysToIsoDate(anchorDate, item.minDays)
+        : null;
     const targetMaxDate =
-      item.maxDays !== undefined && anchorDate
+      !item.kmOnly && item.maxDays !== undefined && anchorDate
         ? addDaysToIsoDate(anchorDate, item.maxDays)
         : targetMinDate;
 
     const daysElapsed = anchorDate ? diffDaysBetweenIso(anchorDate, todayIso) : null;
     const remainingDaysToMin =
-      item.minDays !== undefined && daysElapsed !== null
+      !item.kmOnly && item.minDays !== undefined && daysElapsed !== null
         ? Math.max(0, item.minDays - daysElapsed)
         : null;
     const remainingDaysToMax =
-      item.maxDays !== undefined && daysElapsed !== null
+      !item.kmOnly && item.maxDays !== undefined && daysElapsed !== null
         ? Math.max(0, item.maxDays - daysElapsed)
         : remainingDaysToMin;
 
@@ -248,20 +263,26 @@ export function evaluateServiceSchedule(
       distStatus = 'Approaching';
     }
 
-    // Evaluate time condition independently
+    // Evaluate time condition independently (skipped when Track by KM Only is enabled)
     let timeStatus: ServiceStatus = 'Upcoming';
-    if (item.maxDays !== undefined && daysElapsed !== null && daysElapsed > item.maxDays) {
-      timeStatus = 'Overdue';
-    } else if (item.minDays !== undefined && daysElapsed !== null && daysElapsed >= item.minDays) {
-      timeStatus = 'Due';
-    } else if (remainingDaysToMin !== null && remainingDaysToMin <= 7) {
-      timeStatus = 'Approaching';
+    if (!item.kmOnly) {
+      if (item.maxDays !== undefined && daysElapsed !== null && daysElapsed > item.maxDays) {
+        timeStatus = 'Overdue';
+      } else if (item.minDays !== undefined && daysElapsed !== null && daysElapsed >= item.minDays) {
+        timeStatus = 'Due';
+      } else if (remainingDaysToMin !== null && remainingDaysToMin <= 7) {
+        timeStatus = 'Approaching';
+      }
     }
 
     const overallStatus =
       SEVERITY_RANK[distStatus] >= SEVERITY_RANK[timeStatus] ? distStatus : timeStatus;
 
-    let triggerReason = 'Scheduled within normal operating range';
+    let triggerReason = item.kmOnly
+      ? remainingKmToMin !== null
+        ? `KM-only tracking · ${remainingKmToMin.toLocaleString()} km to window`
+        : 'KM-only tracking active'
+      : 'Scheduled within normal operating range';
     if (overallStatus === 'Overdue' || overallStatus === 'Due') {
       if (SEVERITY_RANK[distStatus] >= 3 && SEVERITY_RANK[timeStatus] >= 3) {
         triggerReason = `Both distance & time thresholds reached (${overallStatus.toLowerCase()})`;
