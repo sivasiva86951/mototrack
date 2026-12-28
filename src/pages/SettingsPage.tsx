@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { Check, Cloud, Download, MessageCircle, Palette, RotateCcw, SlidersHorizontal, Upload, User } from 'lucide-react';
+import { Bike, Check, Cloud, Download, Eye, MessageCircle, Palette, RotateCcw, SlidersHorizontal, Trash2, Upload, User } from 'lucide-react';
+import { ModalWrapper } from '../components/QuickModals';
 import { Switch } from '../components/ui/switch';
 import { sendAutomatedWhatsApp } from '../utils/whatsapp';
 import { BackupSyncPanel } from '../components/BackupSyncPanel';
@@ -56,6 +57,7 @@ export const SettingsPage: React.FC = () => {
 
   const [savedBanner, setSavedBanner] = useState(false);
   const [regError, setRegError] = useState('');
+  const [previewPhotoOpen, setPreviewPhotoOpen] = useState(false);
 
   // Sync form when switching vehicles
   useEffect(() => {
@@ -429,47 +431,97 @@ export const SettingsPage: React.FC = () => {
                     className="h-[34px] w-full rounded-lg bg-surface-container-lowest border border-input px-2.5 font-mono text-xs text-on-surface"
                   />
                 </label>
-                <div className="flex flex-col gap-1 sm:col-span-3">
+                <div className="flex flex-col gap-2 sm:col-span-3">
                   <span className="font-label text-label-sm text-on-surface-variant">
-                    Vehicle Photo (Upload or Image URL)
+                    Vehicle Photo (Preview, Upload or Image URL)
                   </span>
-                  <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
-                    <label className="inline-flex items-center gap-1.5 h-[34px] px-3 rounded-lg bg-surface-container-high text-on-surface border border-border text-xs font-medium cursor-pointer shrink-0 hover:text-primary">
-                      <Upload className="w-3.5 h-3.5 text-primary" />
-                      Upload Photo
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 rounded-lg bg-surface-container-low border border-border p-2.5">
+                    <div
+                      onClick={() => imageUrl && setPreviewPhotoOpen(true)}
+                      className={`relative w-full sm:w-44 h-36 sm:h-28 rounded-lg overflow-hidden bg-surface-container-lowest border border-border flex items-center justify-center shrink-0 ${
+                        imageUrl ? 'cursor-pointer group' : ''
+                      }`}
+                    >
+                      {imageUrl ? (
+                        <>
+                          <img
+                            src={imageUrl}
+                            alt={`${brand} ${model} preview`}
+                            className="w-full h-full object-cover"
+                          />
+                          <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1 text-white text-[11px] font-medium">
+                            <Eye className="w-3.5 h-3.5" />
+                            View Full
+                          </div>
+                        </>
+                      ) : (
+                        <div className="flex flex-col items-center gap-1 text-outline">
+                          <Bike className="w-8 h-8 text-primary/60" />
+                          <span className="text-[10px]">No photo uploaded</span>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex-1 min-w-0 flex flex-col gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <label className="inline-flex items-center gap-1.5 h-[34px] px-3 rounded-lg bg-primary-container text-white text-xs font-semibold cursor-pointer shrink-0 hover:opacity-90">
+                          <Upload className="w-3.5 h-3.5" />
+                          {imageUrl ? 'Change Photo' : 'Upload Photo'}
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={async (e) => {
+                              const file = e.target.files?.[0];
+                              e.target.value = '';
+                              if (!file || !file.type.startsWith('image/')) return;
+                              const compressed = await compressImageFile(file);
+                              setImageUrl(compressed);
+                              updateVehicle(activeVehicle.id, { imageUrl: compressed });
+                              toast.success('Vehicle photo updated');
+                            }}
+                          />
+                        </label>
+                        {imageUrl && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => setPreviewPhotoOpen(true)}
+                              className="inline-flex items-center gap-1 h-[34px] px-3 rounded-lg bg-surface-container-high border border-border text-xs font-medium text-on-surface hover:text-primary shrink-0"
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                              View
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setImageUrl('');
+                                updateVehicle(activeVehicle.id, { imageUrl: undefined });
+                                toast.success('Vehicle photo removed');
+                              }}
+                              className="inline-flex items-center gap-1 h-[34px] px-2.5 rounded-lg bg-error-container/25 border border-error/30 text-xs text-error shrink-0"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                              Remove
+                            </button>
+                          </>
+                        )}
+                      </div>
                       <input
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={async (e) => {
-                          const file = e.target.files?.[0];
-                          e.target.value = '';
-                          if (!file || !file.type.startsWith('image/')) return;
-                          const compressed = await compressImageFile(file);
-                          setImageUrl(compressed);
-                          updateVehicle(activeVehicle.id, { imageUrl: compressed });
-                        }}
+                        type="text"
+                        value={imageUrl.startsWith('data:') ? '' : imageUrl}
+                        onChange={(e) => setImageUrl(e.target.value)}
+                        placeholder={
+                          imageUrl.startsWith('data:')
+                            ? 'Uploaded photo saved (paste URL to replace)'
+                            : 'Or paste image URL https://...'
+                        }
+                        className="h-[34px] w-full rounded-lg bg-surface-container-lowest border border-input px-2.5 text-xs text-on-surface"
                       />
-                    </label>
-                    <input
-                      type="text"
-                      value={imageUrl.startsWith('data:') ? '' : imageUrl}
-                      onChange={(e) => setImageUrl(e.target.value)}
-                      placeholder={imageUrl.startsWith('data:') ? 'Uploaded photo saved (paste URL to replace)' : 'Or paste image URL https://...'}
-                      className="h-[34px] flex-1 min-w-[160px] rounded-lg bg-surface-container-lowest border border-input px-2.5 text-xs text-on-surface"
-                    />
-                    {imageUrl && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setImageUrl('');
-                          updateVehicle(activeVehicle.id, { imageUrl: undefined });
-                        }}
-                        className="h-[34px] px-2.5 rounded-lg bg-surface-container-high border border-border text-xs text-outline hover:text-error shrink-0"
-                      >
-                        Remove
-                      </button>
-                    )}
+                      <p className="text-[10px] text-outline">
+                        Shown on Dashboard, My Vehicles, and Settings. Tap the image to view full size.
+                      </p>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -574,6 +626,21 @@ export const SettingsPage: React.FC = () => {
           <BackupSyncPanel />
         </TabsContent>
       </Tabs>
+
+      {previewPhotoOpen && imageUrl && (
+        <ModalWrapper
+          title={`${activeVehicle.year} ${brand} ${model}`}
+          onClose={() => setPreviewPhotoOpen(false)}
+        >
+          <div className="p-3">
+            <img
+              src={imageUrl}
+              alt={`${brand} ${model}`}
+              className="w-full max-h-[70vh] object-contain rounded-lg"
+            />
+          </div>
+        </ModalWrapper>
+      )}
     </div>
   );
 };
