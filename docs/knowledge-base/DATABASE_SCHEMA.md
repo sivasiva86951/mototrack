@@ -1,6 +1,6 @@
 # Database Schema
 
-Last reviewed: `2026-12-28` · Source of truth: [`src/types.ts`](../../src/types.ts).
+Last reviewed: `2026-12-30` · Source of truth: [`src/types.ts`](../../src/types.ts).
 
 ## Storage Containers
 
@@ -36,7 +36,7 @@ Last reviewed: `2026-12-28` · Source of truth: [`src/types.ts`](../../src/types
 
 ## Key Entities & Foreign Keys
 
-All child entities carry `id` (PK), `userId`, `vehicleId` (FK → `VehicleProfile.id`), and `createdAt` (plus optional `updatedAt` / `timestamp` used by `dbMerge.ts`).
+All child entities (plus `VehicleProfile`, `TimelineEvent`, `ReminderItem`) carry `id` (PK), `userId`, `vehicleId` (FK → `VehicleProfile.id`), `createdAt` (except `VehicleDocument` / `ExtractedVehicleSpecs`), and `updatedAt?` (stamped on every mutation in `MotoTrackContext` and used by `dbMerge.ts` for LWW cross-device convergence).
 
 | Entity | Notable Fields |
 |---|---|

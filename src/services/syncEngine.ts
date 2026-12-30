@@ -140,6 +140,8 @@ export class MotoTrackSyncController {
   private retryTimer: number | null = null;
   private unsubSnapshot: (() => void) | null = null;
   private inFlight = false;
+  private initInFlight = false;
+  private lastInitPullAt = 0;
   private destroyed = false;
   private queue: PersistedQueue;
   private state: SyncState = 'local';
@@ -210,8 +212,9 @@ export class MotoTrackSyncController {
     }, delay);
   }
 
-  public async initialize() {
-    if (this.destroyed) return;
+  public async initialize(force = false) {
+    if (this.destroyed || this.initInFlight) return;
+    if (!force && this.unsubSnapshot && Date.now() - this.lastInitPullAt < 2000) return;
     this.emit();
 
     const settings = loadFirebaseSettings(this.userId);
@@ -228,6 +231,7 @@ export class MotoTrackSyncController {
       return;
     }
 
+    this.initInFlight = true;
     try {
       const fbUser = await getCurrentFirebaseUser(cfg);
       const uid = fbUser?.uid || settings.linkedUid;
@@ -255,6 +259,7 @@ export class MotoTrackSyncController {
 
       const cloud = await restoreDatabaseWithMetaFromFirebaseStorage(cfg, uid);
       if (this.destroyed) return;
+      this.lastInitPullAt = Date.now();
 
       if (cloud && cloud.database.vehicles.length > 0) {
         await this.applyCloudPayload(cloud.database, uid);
@@ -275,6 +280,8 @@ export class MotoTrackSyncController {
       this.state = navigator.onLine ? 'error' : 'offline';
       this.emit();
       if (navigator.onLine) this.scheduleRetry();
+    } finally {
+      this.initInFlight = false;
     }
   }
 
@@ -317,12 +324,12 @@ export class MotoTrackSyncController {
         if (navigator.onLine) this.scheduleRetry();
       }
     } else if (!this.destroyed) {
-      if (this.queue.pendingCount > 0 && navigator.onLine) {
-        void this.flushNow();
-      } else {
-        this.state = navigator.onLine ? 'synced' : 'offline';
-        this.emit();
+      if (this.queue.pendingCount > 0) {
+        this.queue = { pendingCount: 0, lastQueuedAt: '', retries: 0 };
+        saveQueue(this.userId, this.queue);
       }
+      this.state = navigator.onLine ? 'synced' : 'offline';
+      this.emit();
     }
   }
 
@@ -379,20 +386,73 @@ export class MotoTrackSyncController {
     if (latestDb.vehicles.length === 0) return;
 
     this.inFlight = true;
+    const uploadQueueMark = this.queue.lastQueuedAt;
     this.state = this.lastSyncedAt ? 'syncing' : 'setting_up';
     this.emit();
 
     try {
       const uid = settings.linkedUid;
-      const res = await syncDatabaseToFirebaseStorage(cfg, uid, latestDb);
+      // Pull and merge with cloud before writing so a pending edit on one device
+      // never overwrites newer edits made on another device.
+      let payloadDb = this.callbacks.getLatestDb();
+      let shouldUpload = true;
+      let cloudExportedAt: string | null = null;
+      try {
+        const cloud = await restoreDatabaseWithMetaFromFirebaseStorage(cfg, uid);
+        if (this.destroyed) return;
+        if (cloud && cloud.database.vehicles.length > 0) {
+          cloudExportedAt = cloud.exportedAt;
+          const { merged, changedLocal, changedCloud } = mergeDatabases(
+            this.callbacks.getLatestDb(),
+            cloud.database,
+            this.userId
+          );
+          if (changedLocal) {
+            this.callbacks.onMergedFromCloud(merged);
+            localStorage.setItem(`mototrack_local_updated_${this.userId}`, new Date().toISOString());
+          }
+          payloadDb = merged;
+          shouldUpload = changedCloud;
+        }
+      } catch {
+        // Proceed with local upload if cloud read fails temporarily; write error triggers retry.
+      }
+
+      if (!shouldUpload) {
+        if (!this.destroyed) {
+          if (this.queue.lastQueuedAt === uploadQueueMark) {
+            this.queue = { pendingCount: 0, lastQueuedAt: '', retries: 0 };
+            saveQueue(this.userId, this.queue);
+          }
+          if (cloudExportedAt) {
+            this.lastSyncedAt = cloudExportedAt;
+            saveFirebaseSettings(this.userId, { ...settings, lastSyncedAt: cloudExportedAt }, true);
+          }
+          this.state = 'synced';
+          this.emit();
+        }
+        return;
+      }
+
+      const res = await syncDatabaseToFirebaseStorage(cfg, uid, payloadDb);
       if (!this.destroyed) {
         this.lastSyncedAt = res.updatedAt;
-        this.queue = { pendingCount: 0, lastQueuedAt: '', retries: 0 };
-        saveQueue(this.userId, this.queue);
+        const hasNewerEdits = this.queue.lastQueuedAt !== uploadQueueMark;
+        if (!hasNewerEdits) {
+          this.queue = { pendingCount: 0, lastQueuedAt: '', retries: 0 };
+          saveQueue(this.userId, this.queue);
+        }
         localStorage.setItem(`mototrack_local_updated_${this.userId}`, res.updatedAt);
         saveFirebaseSettings(this.userId, { ...settings, lastSyncedAt: res.updatedAt }, true);
-        this.state = 'synced';
+        this.state = hasNewerEdits ? 'pending' : 'synced';
         this.emit();
+        if (hasNewerEdits) {
+          if (this.debounceTimer !== null) window.clearTimeout(this.debounceTimer);
+          this.debounceTimer = window.setTimeout(() => {
+            this.debounceTimer = null;
+            void this.flushNow();
+          }, 800);
+        }
       }
     } catch {
       if (!this.destroyed) {
@@ -413,11 +473,7 @@ export class MotoTrackSyncController {
 
   public handleOnline() {
     if (this.destroyed) return;
-    if (this.queue.pendingCount > 0) {
-      void this.flushNow();
-    } else {
-      void this.initialize();
-    }
+    void this.initialize();
   }
 
   public handleOffline() {

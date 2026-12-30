@@ -154,6 +154,7 @@ export interface VehicleProfile {
   nextServiceOdometer: number;
   serviceSchedule?: ServiceScheduleItem[];
   createdAt: string;
+  updatedAt?: string;
 }
 
 export interface ExpenseRecord {
@@ -171,6 +172,7 @@ export interface ExpenseRecord {
   receiptUrl?: string;
   metadata?: Record<string, string | number | boolean>;
   createdAt: string;
+  updatedAt?: string;
 }
 
 export interface FuelRecord {
@@ -187,6 +189,7 @@ export interface FuelRecord {
   chargingType?: string;
   notes?: string;
   createdAt: string;
+  updatedAt?: string;
 }
 
 export interface OdometerRecord {
@@ -200,6 +203,7 @@ export interface OdometerRecord {
   meterImage?: string;
   isCorrection?: boolean;
   createdAt: string;
+  updatedAt?: string;
 }
 
 export interface MaintenanceRecord {
@@ -217,6 +221,7 @@ export interface MaintenanceRecord {
   nextDueOdometer: number;
   notes?: string;
   createdAt: string;
+  updatedAt?: string;
 }
 
 export interface AccessoryRecord {
@@ -233,6 +238,7 @@ export interface AccessoryRecord {
   notes?: string;
   imageUrl?: string;
   createdAt: string;
+  updatedAt?: string;
 }
 
 export type DocumentProcessingStatus =
@@ -261,6 +267,7 @@ export interface VehicleDocument {
   status: DocumentProcessingStatus;
   version: number;
   errorMessage?: string;
+  updatedAt?: string;
 }
 
 export interface DocumentProcessingJob {
@@ -276,6 +283,7 @@ export interface DocumentProcessingJob {
   errorInfo?: string;
   createdAt: string;
   completedAt?: string;
+  updatedAt?: string;
 }
 
 export interface ExtractedSpecField {
@@ -307,6 +315,7 @@ export interface ExtractedVehicleSpecs {
   scheduleDrafts: ServiceScheduleItem[];
   pageSnapshots?: Record<string, string>;
   approvedAt?: string;
+  updatedAt?: string;
 }
 
 export interface MaintenanceScheduleHistoryEntry {
@@ -328,6 +337,8 @@ export interface TimelineEvent {
   amount: number;
   title: string;
   description: string;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface ReminderItem {
@@ -340,6 +351,8 @@ export interface ReminderItem {
   status: 'Due Soon' | 'Upcoming' | 'Completed';
   detail: string;
   completed?: boolean;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export type AuditRecordType =

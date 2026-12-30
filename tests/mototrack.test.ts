@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { getCategoryConfigByIdOrName } from '../src/config/expenseCategories';
 import { computeFuelStats, computeVehicleMetrics, formatFuelQuantity } from '../src/utils/calculations';
+import { mergeDatabases } from '../src/utils/dbMerge';
+import type { UserDatabase } from '../src/types';
 import {
   formatIndianRegistrationInput,
   normalizeIndianRegistration,
@@ -472,4 +474,160 @@ test('Regression (Pulsar_NS200_JL31.pdf): reconstructs multi-column tables and m
   assert.equal(scheduleDrafts[15].serviceNumber, 16);
   assert.equal(scheduleDrafts[15].minOdometer, 74500);
   assert.equal(scheduleDrafts[15].maxOdometer, 75000);
+});
+
+function createTestDb(overrides: Partial<UserDatabase> = {}): UserDatabase {
+  return {
+    vehicles: [],
+    vehicleDocuments: [],
+    vaultDocuments: [],
+    documentJobs: [],
+    extractedSpecs: [],
+    scheduleHistory: [],
+    expenses: [],
+    fuelLogs: [],
+    odometerLogs: [],
+    maintenanceLogs: [],
+    accessories: [],
+    customEvents: [],
+    customReminders: [],
+    auditLogs: [],
+    deletedIds: {},
+    ...overrides,
+  };
+}
+
+test('Cloud Merge: updatedAt picks newer edit in both directions and preserves stripped media', () => {
+  const baseVeh = makeNs200({
+    purchaseDate: '2026-12-14',
+    imageUrl: 'data:image/png;base64,LOCAL_PHOTO',
+    createdAt: '2026-12-14T05:00:00.000Z',
+  });
+  const cloudVeh: VehicleProfile = {
+    ...baseVeh,
+    purchaseDate: '2026-11-09',
+    imageUrl: '',
+    updatedAt: '2026-12-28T09:00:00.000Z',
+  };
+
+  const r1 = mergeDatabases(
+    createTestDb({ vehicles: [baseVeh] }),
+    createTestDb({ vehicles: [cloudVeh] }),
+    'u_mobile'
+  );
+  assert.equal(r1.changedLocal, true);
+  assert.equal(r1.changedCloud, false);
+  assert.equal(r1.merged.vehicles[0].purchaseDate, '2026-11-09');
+  assert.equal(r1.merged.vehicles[0].imageUrl, 'data:image/png;base64,LOCAL_PHOTO');
+
+  // Second merge after converging must NOT trigger cloud echo even though cloud stripped imageUrl
+  const r2 = mergeDatabases(r1.merged, createTestDb({ vehicles: [cloudVeh] }), 'u_mobile');
+  assert.equal(r2.changedLocal, false);
+  assert.equal(r2.changedCloud, false);
+
+  // Newer local edit wins and flags changedCloud
+  const localNewer: VehicleProfile = {
+    ...r1.merged.vehicles[0],
+    purchaseDate: '2026-11-12',
+    updatedAt: '2026-12-30T10:00:00.000Z',
+  };
+  const r3 = mergeDatabases(
+    createTestDb({ vehicles: [localNewer] }),
+    createTestDb({ vehicles: [cloudVeh] }),
+    'u_mobile'
+  );
+  assert.equal(r3.changedLocal, false);
+  assert.equal(r3.changedCloud, true);
+  assert.equal(r3.merged.vehicles[0].purchaseDate, '2026-11-12');
+});
+
+test('Cloud Merge: heals legacy diverged records using auditLogs timestamps and cloud tie-breaker', () => {
+  const localStale = makeNs200({
+    purchaseDate: '2026-12-14',
+    createdAt: '2026-12-14T05:00:00.000Z',
+  });
+  const cloudEdited = makeNs200({
+    purchaseDate: '2026-11-09',
+    createdAt: '2026-12-14T05:00:00.000Z',
+  });
+  const editAudit = {
+    id: 'aud_1',
+    userId: 'u_web',
+    userName: 'Rider',
+    userEmail: 'r@example.com',
+    vehicleId: localStale.id,
+    vehicleLabel: 'Bajaj Pulsar NS200',
+    recordType: 'vehicle' as const,
+    recordId: localStale.id,
+    recordLabel: 'Bajaj Pulsar NS200',
+    action: 'Updated' as const,
+    previousValue: { brand: 'Bajaj' },
+    updatedValue: { brand: 'Bajaj' },
+    timestamp: '2026-12-28T08:00:00.000Z',
+  };
+
+  // Case 1: Only cloud has the edit audit entry
+  const r1 = mergeDatabases(
+    createTestDb({ vehicles: [localStale] }),
+    createTestDb({ vehicles: [cloudEdited], auditLogs: [editAudit] }),
+    'u_mobile'
+  );
+  assert.equal(r1.changedLocal, true);
+  assert.equal(r1.changedCloud, false);
+  assert.equal(r1.merged.vehicles[0].purchaseDate, '2026-11-09');
+
+  // Case 2: Both already received editAudit, still diverged without updatedAt -> converges to cloud
+  const r2 = mergeDatabases(
+    createTestDb({ vehicles: [localStale], auditLogs: [editAudit] }),
+    createTestDb({ vehicles: [cloudEdited], auditLogs: [editAudit] }),
+    'u_mobile'
+  );
+  assert.equal(r2.changedLocal, true);
+  assert.equal(r2.changedCloud, false);
+  assert.equal(r2.merged.vehicles[0].purchaseDate, '2026-11-09');
+});
+
+test('Cloud Merge: respects tombstones, resurrects newer edits, and never deletes auditLogs', () => {
+  const oldFuel: FuelRecord = {
+    id: 'fuel_1',
+    userId: 'u1',
+    vehicleId: 'v1',
+    date: '2026-12-01',
+    station: 'IOC',
+    odometer: 100,
+    quantity: 2,
+    pricePerUnit: 100,
+    fullTank: false,
+    createdAt: '2026-12-01T00:00:00.000Z',
+  };
+  const delAudit = {
+    id: 'aud_del',
+    userId: 'u1',
+    userName: 'Rider',
+    userEmail: 'r@example.com',
+    vehicleId: 'v1',
+    vehicleLabel: 'Bike',
+    recordType: 'fuel' as const,
+    recordId: 'fuel_1',
+    recordLabel: 'IOC',
+    action: 'Deleted' as const,
+    previousValue: null,
+    updatedValue: null,
+    timestamp: '2026-12-02T00:00:00.000Z',
+  };
+
+  const deleted = mergeDatabases(
+    createTestDb({ fuelLogs: [oldFuel], auditLogs: [delAudit], deletedIds: { aud_del: '2026-12-03T00:00:00.000Z' } }),
+    createTestDb({ deletedIds: { fuel_1: '2026-12-02T00:00:00.000Z' } }),
+    'u1'
+  );
+  assert.equal(deleted.merged.fuelLogs.length, 0);
+  assert.equal(deleted.merged.auditLogs?.length, 1);
+
+  const resurrected = mergeDatabases(
+    createTestDb({ fuelLogs: [{ ...oldFuel, updatedAt: '2026-12-04T00:00:00.000Z' }] }),
+    createTestDb({ deletedIds: { fuel_1: '2026-12-02T00:00:00.000Z' } }),
+    'u1'
+  );
+  assert.equal(resurrected.merged.fuelLogs.length, 1);
 });

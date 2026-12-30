@@ -1,4 +1,4 @@
-import type { UserDatabase } from '../types';
+import type { AuditLogEntry, UserDatabase } from '../types';
 
 type EntityWithId = {
   id: string;
@@ -12,15 +12,124 @@ type EntityWithId = {
   fileDataUrl?: string;
 };
 
-function getItemTimestamp(item: EntityWithId): string {
-  return item.updatedAt || item.timestamp || item.createdAt || '';
+const MEDIA_KEYS = ['imageUrl', 'meterImage', 'receiptUrl', 'fileDataUrl'] as const;
+const MEDIA_KEY_SET = new Set<string>(MEDIA_KEYS);
+
+function canonicalize(value: unknown): unknown {
+  if (Array.isArray(value)) {
+    return value.map((item) => canonicalize(item));
+  }
+  if (value && typeof value === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const key of Object.keys(value as Record<string, unknown>).sort()) {
+      const val = (value as Record<string, unknown>)[key];
+      if (val !== undefined) {
+        out[key] = canonicalize(val);
+      }
+    }
+    return out;
+  }
+  return value;
+}
+
+function canonicalStringify(value: unknown): string {
+  return JSON.stringify(canonicalize(value));
+}
+
+function areNonMediaFieldsEqual(a: EntityWithId, b: EntityWithId): boolean {
+  const strip = (item: EntityWithId) => {
+    const out: Record<string, unknown> = {};
+    for (const [key, val] of Object.entries(item)) {
+      if (key === 'userId' || MEDIA_KEY_SET.has(key) || val === undefined) continue;
+      out[key] = val;
+    }
+    return out;
+  };
+  return canonicalStringify(strip(a)) === canonicalStringify(strip(b));
+}
+
+function mergePreservingMedia<T extends EntityWithId>(
+  primary: T,
+  secondary: T,
+  userId: string
+): T {
+  const merged: T = { ...primary, userId };
+  for (const key of MEDIA_KEYS) {
+    const val = primary[key] || secondary[key];
+    if (val !== undefined) {
+      merged[key] = val;
+    }
+  }
+  return merged;
+}
+
+function buildAuditMaxMap(auditLogs: AuditLogEntry[] | undefined): Record<string, string> {
+  const maxById: Record<string, string> = {};
+  if (!Array.isArray(auditLogs)) return maxById;
+  for (const entry of auditLogs) {
+    if (!entry?.recordId || !entry.timestamp) continue;
+    if (!maxById[entry.recordId] || entry.timestamp > maxById[entry.recordId]) {
+      maxById[entry.recordId] = entry.timestamp;
+    }
+  }
+  return maxById;
+}
+
+function buildLatestUpdatedAuditMap(
+  auditLogs: AuditLogEntry[]
+): Map<string, AuditLogEntry> {
+  const map = new Map<string, AuditLogEntry>();
+  for (const entry of auditLogs) {
+    if (!entry?.recordId || entry.action !== 'Updated' || !entry.updatedValue) continue;
+    const prev = map.get(entry.recordId);
+    if (!prev || (entry.timestamp || '') > (prev.timestamp || '')) {
+      map.set(entry.recordId, entry);
+    }
+  }
+  return map;
+}
+
+function pickAuditTieWinner(
+  l: EntityWithId,
+  c: EntityWithId,
+  latestAudit: AuditLogEntry | undefined
+): 'local' | 'cloud' | null {
+  if (!latestAudit?.updatedValue) return null;
+  const lRec = l as unknown as Record<string, unknown>;
+  const cRec = c as unknown as Record<string, unknown>;
+  let lMatches = 0;
+  let cMatches = 0;
+  for (const [key, targetVal] of Object.entries(latestAudit.updatedValue)) {
+    const lJson = canonicalStringify(lRec[key]);
+    const cJson = canonicalStringify(cRec[key]);
+    if (lJson === cJson) continue;
+    const targetJson = canonicalStringify(targetVal);
+    if (lJson === targetJson) lMatches += 1;
+    if (cJson === targetJson) cMatches += 1;
+  }
+  if (lMatches > cMatches) return 'local';
+  if (cMatches > lMatches) return 'cloud';
+  return null;
+}
+
+function getEffectiveTimestamp(
+  item: EntityWithId,
+  auditMax?: Record<string, string>
+): string {
+  const direct = item.updatedAt || '';
+  const audited = auditMax?.[item.id] || '';
+  const bestEdit = direct > audited ? direct : audited;
+  return bestEdit || item.timestamp || item.createdAt || '';
 }
 
 function mergeArrayById<T extends EntityWithId>(
   localArr: T[] | undefined,
   cloudArr: T[] | undefined,
   deletedIds: Record<string, string>,
-  userId: string
+  userId: string,
+  localAuditMax?: Record<string, string>,
+  cloudAuditMax?: Record<string, string>,
+  latestUpdatedAudit?: Map<string, AuditLogEntry>
 ): { merged: T[]; changedLocal: boolean; changedCloud: boolean } {
   const local = Array.isArray(localArr) ? localArr : [];
   const cloud = Array.isArray(cloudArr) ? cloudArr : [];
@@ -48,9 +157,10 @@ function mergeArrayById<T extends EntityWithId>(
     const deletedAt = deletedIds[id];
 
     if (deletedAt) {
-      const latestItem =
-        l && c ? (getItemTimestamp(c) > getItemTimestamp(l) ? c : l) : l || c;
-      if (latestItem && getItemTimestamp(latestItem) <= deletedAt) {
+      const lTs = l ? getEffectiveTimestamp(l, localAuditMax) : '';
+      const cTs = c ? getEffectiveTimestamp(c, cloudAuditMax) : '';
+      const latestTs = cTs > lTs ? cTs : lTs;
+      if (latestTs <= deletedAt) {
         if (l) changedLocal = true;
         if (c) changedCloud = true;
         continue;
@@ -64,40 +174,27 @@ function mergeArrayById<T extends EntityWithId>(
       map.set(id, { ...c, userId });
       changedLocal = true;
     } else if (l && c) {
-      const lTime = getItemTimestamp(l);
-      const cTime = getItemTimestamp(c);
+      const lTime = getEffectiveTimestamp(l, localAuditMax);
+      const cTime = getEffectiveTimestamp(c, cloudAuditMax);
       if (cTime > lTime) {
-        const winner: T = {
-          ...c,
-          userId,
-          imageUrl: c.imageUrl || l.imageUrl,
-          meterImage: c.meterImage || l.meterImage,
-          receiptUrl: c.receiptUrl || l.receiptUrl,
-          fileDataUrl: c.fileDataUrl || l.fileDataUrl,
-        };
-        map.set(id, winner);
+        map.set(id, mergePreservingMedia(c, l, userId));
         changedLocal = true;
       } else if (lTime > cTime) {
-        map.set(id, { ...l, userId });
+        map.set(id, mergePreservingMedia(l, c, userId));
         changedCloud = true;
+      } else if (areNonMediaFieldsEqual(l, c)) {
+        // Identical non-media state: keep local media without triggering cloud echo
+        map.set(id, mergePreservingMedia(l, c, userId));
       } else {
-        // Same timestamp — preserve local media if cloud stripped it for 1MB limit
-        const mergedItem: T = {
-          ...c,
-          ...l,
-          userId,
-          imageUrl: l.imageUrl || c.imageUrl,
-          meterImage: l.meterImage || c.meterImage,
-          receiptUrl: l.receiptUrl || c.receiptUrl,
-          fileDataUrl: l.fileDataUrl || c.fileDataUrl,
-        };
-        map.set(id, mergedItem);
-        if (JSON.stringify(l) !== JSON.stringify(c)) {
-          // Only mark changedLocal if cloud actually had non-media data missing locally
-          const lKeys = Object.keys(l).length;
-          const cKeys = Object.keys(c).length;
-          if (cKeys > lKeys) changedLocal = true;
-          if (lKeys > cKeys) changedCloud = true;
+        // Historical tie with diverged non-media fields: resolve via latest audit updatedValue,
+        // otherwise converge deterministically to the cloud copy so all devices match.
+        const auditWinner = pickAuditTieWinner(l, c, latestUpdatedAudit?.get(id));
+        if (auditWinner === 'local') {
+          map.set(id, mergePreservingMedia(l, c, userId));
+          changedCloud = true;
+        } else {
+          map.set(id, mergePreservingMedia(c, l, userId));
+          changedLocal = true;
         }
       }
     }
@@ -133,20 +230,24 @@ export function mergeDatabases(
     }
   }
 
-  const vehicles = mergeArrayById(local.vehicles, cloud.vehicles, deletedIds, userId);
-  const vehicleDocuments = mergeArrayById(local.vehicleDocuments, cloud.vehicleDocuments, deletedIds, userId);
-  const vaultDocuments = mergeArrayById(local.vaultDocuments, cloud.vaultDocuments, deletedIds, userId);
-  const documentJobs = mergeArrayById(local.documentJobs, cloud.documentJobs, deletedIds, userId);
-  const extractedSpecs = mergeArrayById(local.extractedSpecs, cloud.extractedSpecs, deletedIds, userId);
-  const scheduleHistory = mergeArrayById(local.scheduleHistory, cloud.scheduleHistory, deletedIds, userId);
-  const expenses = mergeArrayById(local.expenses, cloud.expenses, deletedIds, userId);
-  const fuelLogs = mergeArrayById(local.fuelLogs, cloud.fuelLogs, deletedIds, userId);
-  const odometerLogs = mergeArrayById(local.odometerLogs, cloud.odometerLogs, deletedIds, userId);
-  const maintenanceLogs = mergeArrayById(local.maintenanceLogs, cloud.maintenanceLogs, deletedIds, userId);
-  const accessories = mergeArrayById(local.accessories, cloud.accessories, deletedIds, userId);
-  const customEvents = mergeArrayById(local.customEvents, cloud.customEvents, deletedIds, userId);
-  const customReminders = mergeArrayById(local.customReminders, cloud.customReminders, deletedIds, userId);
+  const localAuditMax = buildAuditMaxMap(local.auditLogs);
+  const cloudAuditMax = buildAuditMaxMap(cloud.auditLogs);
   const auditLogs = mergeArrayById(local.auditLogs, cloud.auditLogs, {}, userId);
+  const latestUpdatedAudit = buildLatestUpdatedAuditMap(auditLogs.merged);
+
+  const vehicles = mergeArrayById(local.vehicles, cloud.vehicles, deletedIds, userId, localAuditMax, cloudAuditMax, latestUpdatedAudit);
+  const vehicleDocuments = mergeArrayById(local.vehicleDocuments, cloud.vehicleDocuments, deletedIds, userId, localAuditMax, cloudAuditMax, latestUpdatedAudit);
+  const vaultDocuments = mergeArrayById(local.vaultDocuments, cloud.vaultDocuments, deletedIds, userId, localAuditMax, cloudAuditMax, latestUpdatedAudit);
+  const documentJobs = mergeArrayById(local.documentJobs, cloud.documentJobs, deletedIds, userId, localAuditMax, cloudAuditMax, latestUpdatedAudit);
+  const extractedSpecs = mergeArrayById(local.extractedSpecs, cloud.extractedSpecs, deletedIds, userId, localAuditMax, cloudAuditMax, latestUpdatedAudit);
+  const scheduleHistory = mergeArrayById(local.scheduleHistory, cloud.scheduleHistory, deletedIds, userId, localAuditMax, cloudAuditMax, latestUpdatedAudit);
+  const expenses = mergeArrayById(local.expenses, cloud.expenses, deletedIds, userId, localAuditMax, cloudAuditMax, latestUpdatedAudit);
+  const fuelLogs = mergeArrayById(local.fuelLogs, cloud.fuelLogs, deletedIds, userId, localAuditMax, cloudAuditMax, latestUpdatedAudit);
+  const odometerLogs = mergeArrayById(local.odometerLogs, cloud.odometerLogs, deletedIds, userId, localAuditMax, cloudAuditMax, latestUpdatedAudit);
+  const maintenanceLogs = mergeArrayById(local.maintenanceLogs, cloud.maintenanceLogs, deletedIds, userId, localAuditMax, cloudAuditMax, latestUpdatedAudit);
+  const accessories = mergeArrayById(local.accessories, cloud.accessories, deletedIds, userId, localAuditMax, cloudAuditMax, latestUpdatedAudit);
+  const customEvents = mergeArrayById(local.customEvents, cloud.customEvents, deletedIds, userId, localAuditMax, cloudAuditMax, latestUpdatedAudit);
+  const customReminders = mergeArrayById(local.customReminders, cloud.customReminders, deletedIds, userId, localAuditMax, cloudAuditMax, latestUpdatedAudit);
 
   const anyLocal =
     changedLocal ||

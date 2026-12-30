@@ -4,21 +4,22 @@ Last updated: `2026-12-30`
 
 ## Active Task
 
-Encrypt all MotoTrack URL paths (`/r/<base64url>`) with per-browser AES-256-GCM (`crypto.subtle`), verify reload/Back/legacy-hash/tamper behavior, update KB docs, push to GitHub, and publish to Vercel.
+Fix cross-device Web vs Mobile value divergence so all edited/deleted records converge identically across devices (`updatedAt` timestamps, `dbMerge.ts` audit-log healing & canonical non-media tie-breaker, pull-before-write `syncEngine.ts`, local `todayIso` in `vehicleHealth.ts`), update KB docs, push to GitHub, and deploy to Vercel.
 
 ## Relevant Files
 
-- `src/utils/urlCrypto.ts`, `src/App.tsx`, `public/sw.js`
-- `docs/knowledge-base/{ROUTING,DECISIONS,COMPONENT_GUIDE,CHANGELOG}.md`, `docs/development/{CURRENT_TASK,PROGRESS}.md`
+- `src/types.ts`, `src/store/MotoTrackContext.tsx`, `src/utils/dbMerge.ts`, `src/services/syncEngine.ts`, `src/utils/vehicleHealth.ts`, `tests/mototrack.test.ts`
+- `docs/knowledge-base/{FIREBASE_SYNC,DATABASE_SCHEMA,CHANGELOG}.md`, `docs/development/{CURRENT_TASK,PROGRESS}.md`
 
 ## Expected Behavior
 
-- Every route displays `/r/<encrypted>` with no plaintext page names or query actions; hard reload & Back/Forward work; legacy `#hash` upgrades in-place; invalid/foreign tokens fall back safely to `dashboard`.
+- Editing or deleting any vehicle, schedule, fuel, odometer, expense, maintenance, accessory, manual doc, or reminder on Web or Mobile converges to the exact same values on both devices with zero Firestore echo loop and zero routine sync UI.
+- Previously diverged records without `updatedAt` (e.g., `purchaseDate` affecting Vehicle Health percentages) converge via `auditLogs` timestamps/values or deterministic cloud tie-breaking.
 
 ## Implementation Status
 
-- Completed: `urlCrypto.ts`, `App.tsx`, `sw.js` (`mototrack-pwa-v5`), `npm run build` & `npm run lint` (`0` errors), all 7 headless Chromium encrypted-URL tests passed, KB updated.
-- Pending: none.
+- Completed: `types.ts`, `MotoTrackContext.tsx`, `dbMerge.ts`, `syncEngine.ts`, `vehicleHealth.ts`, `tests/mototrack.test.ts`, `npm run build` (`0` errors), `npm run lint` (`0` errors), standalone `jiti` merge & health verification (`ALL_MERGE_CHECKS_PASSED`), KB updated.
+- Pending: user refresh on both Web and Mobile after deploy (and one-time re-save of `Purchase Date` only if the stale pre-fix device happened to overwrite cloud before this deploy).
 
 ## Next Likely User Tasks (Backlog)
 

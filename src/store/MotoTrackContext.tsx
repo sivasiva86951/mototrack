@@ -664,6 +664,7 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       nextServiceOdometer: (partial.condition === 'Already Used' ? odo : 0) + firstMinOdo,
       serviceSchedule: schedule,
       createdAt: nowIso,
+      updatedAt: nowIso,
     };
 
     const initialOdoLog: OdometerRecord = {
@@ -675,6 +676,7 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       source: 'initial',
       notes: `${newV.condition || 'Initial'} vehicle meter reading`,
       createdAt: nowIso,
+      updatedAt: nowIso,
     };
 
     const initialMilestone: TimelineEvent = {
@@ -687,6 +689,8 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       amount: newV.onRoadPrice || newV.purchasePrice || 0,
       title: `${newV.year} ${newV.brand} ${newV.model} Registered`,
       description: `${newV.condition} · ${newV.fuelType}${newV.registration ? ` · ${newV.registration}` : ''}`,
+      createdAt: nowIso,
+      updatedAt: nowIso,
     };
 
     setDb((prev) => ({
@@ -742,8 +746,31 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setDb((prev) => {
       const existing = prev.vehicles.find((v) => v.id === id);
       if (!existing) return prev;
-      const updated = { ...existing, ...patch };
+      const nowIso = new Date().toISOString();
+      const updated = { ...existing, ...patch, updatedAt: nowIso };
       const isScheduleOnly = Object.keys(patch).length === 1 && 'serviceSchedule' in patch;
+      const coreKeys = new Set(['brand', 'model', 'year', 'registration', 'odometer']);
+      const prevAuditVal: Record<string, unknown> = {
+        brand: existing.brand,
+        model: existing.model,
+        year: existing.year,
+        registration: existing.registration,
+        odometer: existing.odometer,
+      };
+      const nextAuditVal: Record<string, unknown> = {
+        brand: updated.brand,
+        model: updated.model,
+        year: updated.year,
+        registration: updated.registration,
+        odometer: updated.odometer,
+      };
+      for (const key of Object.keys(patch)) {
+        if (coreKeys.has(key) || key === 'imageUrl' || key === 'serviceSchedule' || key === 'updatedAt') {
+          continue;
+        }
+        prevAuditVal[key] = (existing as unknown as Record<string, unknown>)[key];
+        nextAuditVal[key] = (updated as unknown as Record<string, unknown>)[key];
+      }
       const audit = isScheduleOnly
         ? null
         : makeAuditEntry(
@@ -752,20 +779,8 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             id,
             `${existing.brand} ${existing.model}`,
             'Updated',
-            {
-              brand: existing.brand,
-              model: existing.model,
-              year: existing.year,
-              registration: existing.registration,
-              odometer: existing.odometer,
-            },
-            {
-              brand: updated.brand,
-              model: updated.model,
-              year: updated.year,
-              registration: updated.registration,
-              odometer: updated.odometer,
-            },
+            prevAuditVal,
+            nextAuditVal,
             prev.vehicles
           );
       return {
@@ -780,6 +795,7 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
                 amount: updated.onRoadPrice || updated.purchasePrice || ev.amount,
                 title: `${updated.year} ${updated.brand} ${updated.model} Registered`,
                 description: `${updated.condition} · ${updated.fuelType}${updated.registration ? ` · ${updated.registration}` : ''}`,
+                updatedAt: nowIso,
               }
             : ev
         ),
@@ -791,6 +807,7 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const updateVehicleSchedule = (id: string, schedule: ServiceScheduleItem[]) => {
     if (!currentUser) return;
     setDb((prev) => {
+      const nowIso = new Date().toISOString();
       const existing = prev.vehicles.find((v) => v.id === id);
       const prevSched = existing?.serviceSchedule || [];
       const audit = makeAuditEntry(
@@ -825,13 +842,15 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       );
       return {
         ...prev,
-        vehicles: prev.vehicles.map((v) => (v.id === id ? { ...v, serviceSchedule: schedule } : v)),
+        vehicles: prev.vehicles.map((v) =>
+          v.id === id ? { ...v, serviceSchedule: schedule, updatedAt: nowIso } : v
+        ),
         scheduleHistory: [
           {
             id: 'sh_' + Date.now(),
             vehicleId: id,
             userId: currentUser.id,
-            timestamp: new Date().toISOString(),
+            timestamp: nowIso,
             source: 'Service Configuration Editor',
             summary: `Updated ${schedule.length} service schedule step(s).`,
           },
@@ -884,6 +903,7 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       uploadDate: nowIso.slice(0, 10),
       status: 'Uploading',
       version: existingVersions + 1,
+      updatedAt: nowIso,
     };
 
     const newJob: DocumentProcessingJob = {
@@ -897,6 +917,7 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       progressPct: 5,
       status: 'Uploading',
       createdAt: nowIso,
+      updatedAt: nowIso,
     };
 
     setDb((prev) => ({
@@ -906,10 +927,13 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }));
 
     const result = await processManualFile(file, (ev) => {
+      const evIso = new Date().toISOString();
       setDb((prev) => ({
         ...prev,
         vehicleDocuments: prev.vehicleDocuments.map((d) =>
-          d.id === docId ? { ...d, status: ev.stageIndex >= 3 ? 'Extracting' : 'Processing' } : d
+          d.id === docId
+            ? { ...d, status: ev.stageIndex >= 3 ? 'Extracting' : 'Processing', updatedAt: evIso }
+            : d
         ),
         documentJobs: prev.documentJobs.map((j) =>
           j.id === jobId
@@ -919,6 +943,7 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
                 stageIndex: ev.stageIndex,
                 progressPct: ev.progressPct,
                 status: ev.stageIndex >= 3 ? 'Extracting' : 'Processing',
+                updatedAt: evIso,
               }
             : j
         ),
@@ -930,7 +955,9 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       setDb((prev) => ({
         ...prev,
         vehicleDocuments: prev.vehicleDocuments.map((d) =>
-          d.id === docId ? { ...d, status: 'Failed', errorMessage: result.error } : d
+          d.id === docId
+            ? { ...d, status: 'Failed', errorMessage: result.error, updatedAt: completedIso }
+            : d
         ),
         documentJobs: prev.documentJobs.map((j) =>
           j.id === jobId
@@ -939,6 +966,7 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
                 status: 'Failed',
                 errorInfo: result.error,
                 completedAt: completedIso,
+                updatedAt: completedIso,
               }
             : j
         ),
@@ -954,12 +982,13 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       fields: result.fields,
       scheduleDrafts: result.scheduleDrafts,
       pageSnapshots: result.pageSnapshots,
+      updatedAt: completedIso,
     };
 
     setDb((prev) => ({
       ...prev,
       vehicleDocuments: prev.vehicleDocuments.map((d) =>
-        d.id === docId ? { ...d, status: 'Review Required' } : d
+        d.id === docId ? { ...d, status: 'Review Required', updatedAt: completedIso } : d
       ),
       documentJobs: prev.documentJobs.map((j) =>
         j.id === jobId
@@ -970,6 +999,7 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
               progressPct: 100,
               status: 'Review Required',
               completedAt: completedIso,
+              updatedAt: completedIso,
             }
           : j
       ),
@@ -991,19 +1021,28 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setDb((prev) => ({
       ...prev,
       extractedSpecs: prev.extractedSpecs.map((s) =>
-        s.id === specId ? { ...s, fields, scheduleDrafts: verifiedSchedule, approvedAt: nowIso } : s
+        s.id === specId
+          ? { ...s, fields, scheduleDrafts: verifiedSchedule, approvedAt: nowIso, updatedAt: nowIso }
+          : s
       ),
       vehicleDocuments: prev.vehicleDocuments.map((d) =>
-        d.id === spec.documentId ? { ...d, status: 'Approved' } : d
+        d.id === spec.documentId ? { ...d, status: 'Approved', updatedAt: nowIso } : d
       ),
       documentJobs: prev.documentJobs.map((j) =>
         j.documentId === spec.documentId
-          ? { ...j, stage: 'Completed', stageIndex: 9, status: 'Approved', completedAt: nowIso }
+          ? {
+              ...j,
+              stage: 'Completed',
+              stageIndex: 9,
+              status: 'Approved',
+              completedAt: nowIso,
+              updatedAt: nowIso,
+            }
           : j
       ),
       vehicles: prev.vehicles.map((v) =>
         v.id === activeVehicle.id && verifiedSchedule.length > 0
-          ? { ...v, serviceSchedule: verifiedSchedule }
+          ? { ...v, serviceSchedule: verifiedSchedule, updatedAt: nowIso }
           : v
       ),
       scheduleHistory:
@@ -1024,12 +1063,27 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   };
 
   const deleteVehicleDocument = (docId: string) => {
-    setDb((prev) => ({
-      ...prev,
-      vehicleDocuments: prev.vehicleDocuments.filter((d) => d.id !== docId),
-      documentJobs: prev.documentJobs.filter((j) => j.documentId !== docId),
-      extractedSpecs: prev.extractedSpecs.filter((s) => s.documentId !== docId),
-    }));
+    const nowIso = new Date().toISOString();
+    setDb((prev) => {
+      const deletedMap: Record<string, string> = { [docId]: nowIso };
+      prev.documentJobs
+        .filter((j) => j.documentId === docId)
+        .forEach((j) => {
+          deletedMap[j.id] = nowIso;
+        });
+      prev.extractedSpecs
+        .filter((s) => s.documentId === docId)
+        .forEach((s) => {
+          deletedMap[s.id] = nowIso;
+        });
+      return {
+        ...prev,
+        vehicleDocuments: prev.vehicleDocuments.filter((d) => d.id !== docId),
+        documentJobs: prev.documentJobs.filter((j) => j.documentId !== docId),
+        extractedSpecs: prev.extractedSpecs.filter((s) => s.documentId !== docId),
+        deletedIds: { ...(prev.deletedIds || {}), ...deletedMap },
+      };
+    });
   };
 
   const archiveVehicle = (id: string, archived: boolean) => {
@@ -1038,17 +1092,45 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const deleteVehicle = (id: string) => {
     if (!currentUser) return;
-    setDb((prev) => ({
-      ...prev,
-      vehicles: prev.vehicles.filter((v) => v.id !== id),
-      expenses: prev.expenses.filter((e) => e.vehicleId !== id),
-      fuelLogs: prev.fuelLogs.filter((f) => f.vehicleId !== id),
-      odometerLogs: prev.odometerLogs.filter((o) => o.vehicleId !== id),
-      maintenanceLogs: prev.maintenanceLogs.filter((m) => m.vehicleId !== id),
-      accessories: prev.accessories.filter((a) => a.vehicleId !== id),
-      customEvents: prev.customEvents.filter((t) => t.vehicleId !== id),
-      customReminders: prev.customReminders.filter((r) => r.vehicleId !== id),
-    }));
+    const nowIso = new Date().toISOString();
+    setDb((prev) => {
+      const deletedMap: Record<string, string> = { [id]: nowIso };
+      const collect = (items: { id: string; vehicleId: string }[] | undefined) => {
+        if (!items) return;
+        for (const item of items) {
+          if (item.vehicleId === id) deletedMap[item.id] = nowIso;
+        }
+      };
+      collect(prev.vehicleDocuments);
+      collect(prev.vaultDocuments);
+      collect(prev.documentJobs);
+      collect(prev.extractedSpecs);
+      collect(prev.scheduleHistory);
+      collect(prev.expenses);
+      collect(prev.fuelLogs);
+      collect(prev.odometerLogs);
+      collect(prev.maintenanceLogs);
+      collect(prev.accessories);
+      collect(prev.customEvents);
+      collect(prev.customReminders);
+      return {
+        ...prev,
+        vehicles: prev.vehicles.filter((v) => v.id !== id),
+        vehicleDocuments: prev.vehicleDocuments.filter((d) => d.vehicleId !== id),
+        vaultDocuments: (prev.vaultDocuments || []).filter((d) => d.vehicleId !== id),
+        documentJobs: prev.documentJobs.filter((j) => j.vehicleId !== id),
+        extractedSpecs: prev.extractedSpecs.filter((s) => s.vehicleId !== id),
+        scheduleHistory: prev.scheduleHistory.filter((h) => h.vehicleId !== id),
+        expenses: prev.expenses.filter((e) => e.vehicleId !== id),
+        fuelLogs: prev.fuelLogs.filter((f) => f.vehicleId !== id),
+        odometerLogs: prev.odometerLogs.filter((o) => o.vehicleId !== id),
+        maintenanceLogs: prev.maintenanceLogs.filter((m) => m.vehicleId !== id),
+        accessories: prev.accessories.filter((a) => a.vehicleId !== id),
+        customEvents: prev.customEvents.filter((t) => t.vehicleId !== id),
+        customReminders: prev.customReminders.filter((r) => r.vehicleId !== id),
+        deletedIds: { ...(prev.deletedIds || {}), ...deletedMap },
+      };
+    });
   };
 
   const setVehicleTheme = (id: string, themeId: ThemeId) => {
@@ -1071,12 +1153,14 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       };
     }
 
+    const nowIso = new Date().toISOString();
     const newLog: OdometerRecord = {
       ...reading,
       id: 'odo_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
       userId: currentUser.id,
       vehicleId: activeVehicle.id,
-      createdAt: new Date().toISOString(),
+      createdAt: nowIso,
+      updatedAt: nowIso,
     };
 
     setDb((prev) => {
@@ -1092,14 +1176,11 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       );
       return {
         ...prev,
-        vehicles: prev.vehicles.map((v) =>
-          v.id === activeVehicle.id
-            ? {
-                ...v,
-                odometer: reading.isCorrection ? reading.value : Math.max(v.odometer, reading.value),
-              }
-            : v
-        ),
+        vehicles: prev.vehicles.map((v) => {
+          if (v.id !== activeVehicle.id) return v;
+          const nextOdo = reading.isCorrection ? reading.value : Math.max(v.odometer, reading.value);
+          return nextOdo !== v.odometer ? { ...v, odometer: nextOdo, updatedAt: nowIso } : v;
+        }),
         odometerLogs: [newLog, ...prev.odometerLogs],
         auditLogs: [audit, ...(prev.auditLogs || [])],
       };
@@ -1118,7 +1199,8 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setDb((prev) => {
       const existing = prev.odometerLogs.find((o) => o.id === id);
       if (!existing) return prev;
-      const updated = { ...existing, ...patch };
+      const nowIso = new Date().toISOString();
+      const updated = { ...existing, ...patch, updatedAt: nowIso };
       const audit = makeAuditEntry(
         existing.vehicleId,
         'odometer',
@@ -1170,6 +1252,7 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       userId: currentUser.id,
       vehicleId: activeVehicle.id,
       createdAt: nowIso,
+      updatedAt: nowIso,
     };
     setDb((prev) => {
       const audit = makeAuditEntry(
@@ -1184,9 +1267,11 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       );
       return {
         ...prev,
-        vehicles: prev.vehicles.map((v) =>
-          v.id === activeVehicle.id ? { ...v, odometer: Math.max(v.odometer, exp.odometer || 0) } : v
-        ),
+        vehicles: prev.vehicles.map((v) => {
+          if (v.id !== activeVehicle.id) return v;
+          const nextOdo = Math.max(v.odometer, exp.odometer || 0);
+          return nextOdo !== v.odometer ? { ...v, odometer: nextOdo, updatedAt: nowIso } : v;
+        }),
         expenses: [newExp, ...prev.expenses],
         auditLogs: [audit, ...(prev.auditLogs || [])],
       };
@@ -1197,7 +1282,8 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setDb((prev) => {
       const existing = prev.expenses.find((e) => e.id === id);
       if (!existing) return prev;
-      const updated = { ...existing, ...patch };
+      const nowIso = new Date().toISOString();
+      const updated = { ...existing, ...patch, updatedAt: nowIso };
       const audit = makeAuditEntry(
         existing.vehicleId,
         'expense',
@@ -1291,6 +1377,7 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       userId: currentUser.id,
       vehicleId: activeVehicle.id,
       createdAt: nowIso,
+      updatedAt: nowIso,
     };
     const totalCost = log.totalAmount ?? Math.round(log.quantity * log.pricePerUnit);
     const linkedExp: ExpenseRecord = {
@@ -1310,6 +1397,7 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         fullTank: log.fullTank,
       },
       createdAt: nowIso,
+      updatedAt: nowIso,
     };
     const odoLog: OdometerRecord = {
       id: 'odo_f_' + stamp,
@@ -1320,6 +1408,7 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       source: 'fuel',
       notes: `${log.station} (${log.fullTank ? 'Full' : 'Partial'})`,
       createdAt: nowIso,
+      updatedAt: nowIso,
     };
 
     setDb((prev) => {
@@ -1343,9 +1432,11 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       );
       return {
         ...prev,
-        vehicles: prev.vehicles.map((v) =>
-          v.id === activeVehicle.id ? { ...v, odometer: Math.max(v.odometer, log.odometer) } : v
-        ),
+        vehicles: prev.vehicles.map((v) => {
+          if (v.id !== activeVehicle.id) return v;
+          const nextOdo = Math.max(v.odometer, log.odometer);
+          return nextOdo !== v.odometer ? { ...v, odometer: nextOdo, updatedAt: nowIso } : v;
+        }),
         fuelLogs: [newLog, ...prev.fuelLogs],
         expenses: [linkedExp, ...prev.expenses],
         odometerLogs: [odoLog, ...prev.odometerLogs],
@@ -1365,7 +1456,8 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setDb((prev) => {
       const existing = prev.fuelLogs.find((f) => f.id === id);
       if (!existing) return prev;
-      const updated = { ...existing, ...patch };
+      const nowIso = new Date().toISOString();
+      const updated = { ...existing, ...patch, updatedAt: nowIso };
       const existingTotal =
         existing.totalAmount ?? Math.round(existing.quantity * existing.pricePerUnit);
       const nextTotal =
@@ -1424,6 +1516,7 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
               quantity: updated.quantity,
               fullTank: updated.fullTank,
             },
+            updatedAt: nowIso,
           };
         }),
         odometerLogs: prev.odometerLogs.map((o) =>
@@ -1433,6 +1526,7 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
                 date: updated.date,
                 value: updated.odometer,
                 notes: `${updated.station} (${updated.fullTank ? 'Full' : 'Partial'})`,
+                updatedAt: nowIso,
               }
             : o
         ),
@@ -1512,6 +1606,7 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       userId: currentUser.id,
       vehicleId: activeVehicle.id,
       createdAt: nowIso,
+      updatedAt: nowIso,
     };
     const total =
       (freeLabourLog.oilCost || 0) +
@@ -1529,6 +1624,7 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       odometer: freeLabourLog.odometer,
       paymentMethod: 'UPI',
       createdAt: nowIso,
+      updatedAt: nowIso,
     };
     const odoLog: OdometerRecord = {
       id: 'odo_m_' + stamp,
@@ -1539,6 +1635,7 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       source: 'maintenance',
       notes: freeLabourLog.serviceType,
       createdAt: nowIso,
+      updatedAt: nowIso,
     };
 
     setDb((prev) => {
@@ -1587,6 +1684,7 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             lastServiceOdometer: freeLabourLog.odometer,
             nextServiceOdometer: nextOdo,
             serviceSchedule: updatedSched,
+            updatedAt: nowIso,
           };
         }),
         maintenanceLogs: [freeLabourLog, ...prev.maintenanceLogs],
@@ -1608,10 +1706,12 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setDb((prev) => {
       const existing = prev.maintenanceLogs.find((m) => m.id === id);
       if (!existing) return prev;
+      const nowIso = new Date().toISOString();
       const updated: MaintenanceRecord = {
         ...existing,
         ...patch,
         labourCost: 0,
+        updatedAt: nowIso,
       };
       const total =
         (updated.oilCost || 0) + updated.partsCost + (updated.otherMaterialCost || 0);
@@ -1651,6 +1751,7 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
                 amount: total,
                 date: updated.date,
                 odometer: updated.odometer,
+                updatedAt: nowIso,
               }
             : e
         ),
@@ -1726,6 +1827,7 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       userId: currentUser.id,
       vehicleId: activeVehicle.id,
       createdAt: nowIso,
+      updatedAt: nowIso,
     };
     const linkedExp: ExpenseRecord = {
       id: 'exp_acc_' + stamp,
@@ -1738,6 +1840,7 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       date: acc.date,
       paymentMethod: 'UPI',
       createdAt: nowIso,
+      updatedAt: nowIso,
     };
     setDb((prev) => {
       const audit = makeAuditEntry(
@@ -1771,7 +1874,8 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setDb((prev) => {
       const existing = prev.accessories.find((a) => a.id === id);
       if (!existing) return prev;
-      const updated = { ...existing, ...patch };
+      const nowIso = new Date().toISOString();
+      const updated = { ...existing, ...patch, updatedAt: nowIso };
       const audit = makeAuditEntry(
         existing.vehicleId,
         'accessory',
@@ -1804,6 +1908,7 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
                 title: `${updated.name} (${updated.brand})`,
                 amount: updated.cost,
                 date: updated.date,
+                updatedAt: nowIso,
               }
             : e
         ),
@@ -1865,11 +1970,14 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const addReminder = (rem: Omit<ReminderItem, 'id' | 'userId' | 'vehicleId'>) => {
     if (!currentUser || !activeVehicle) return;
+    const nowIso = new Date().toISOString();
     const newRem: ReminderItem = {
       ...rem,
       id: 'rem_' + Date.now(),
       userId: currentUser.id,
       vehicleId: activeVehicle.id,
+      createdAt: nowIso,
+      updatedAt: nowIso,
     };
     setDb((prev) => {
       const audit = makeAuditEntry(
@@ -1901,7 +2009,8 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setDb((prev) => {
       const existing = prev.customReminders.find((r) => r.id === id);
       if (!existing) return prev;
-      const updated = { ...existing, ...patch };
+      const nowIso = new Date().toISOString();
+      const updated = { ...existing, ...patch, updatedAt: nowIso };
       const audit = makeAuditEntry(
         existing.vehicleId,
         'reminder',
@@ -1947,6 +2056,7 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setDb((prev) => {
       const existing = prev.customReminders.find((r) => r.id === id);
       if (!existing) return prev;
+      const nowIso = new Date().toISOString();
       const nextCompleted = !existing.completed;
       const audit = makeAuditEntry(
         existing.vehicleId,
@@ -1962,7 +2072,12 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         ...prev,
         customReminders: prev.customReminders.map((r) =>
           r.id === id
-            ? { ...r, completed: nextCompleted, status: nextCompleted ? 'Completed' : 'Upcoming' }
+            ? {
+                ...r,
+                completed: nextCompleted,
+                status: nextCompleted ? 'Completed' : 'Upcoming',
+                updatedAt: nowIso,
+              }
             : r
         ),
         auditLogs: [audit, ...(prev.auditLogs || [])],
