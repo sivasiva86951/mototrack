@@ -14,6 +14,7 @@ Entry point for AI coding agents working on MotoTrack (`https://mototrack360.ver
 8. **Never commit or document secrets** (`.env.local`, API keys, passwords, tokens, private keys).
 9. **Update relevant docs** when changing architecture, schema, sync, business rules, API endpoints, UI rules, or resolving/introducing bugs (`CHANGELOG.md`, `KNOWN_ISSUES.md`, `CURRENT_TASK.md`, `PROGRESS.md`).
 10. **Verify before finishing**: run `npm run build` and `npm run lint` (`0` errors required). Never claim docs or tests ran unless actually executed.
+11. **Commit, push, and publish after every change**: stage modified files (never secrets), commit, push to `origin main`, and deploy app changes to Vercel production (`npx --yes vercel --prod --yes` — GitHub auto-deploy is not connected).
 
 ## Quick Routing Map
 
