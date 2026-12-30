@@ -1,6 +1,6 @@
 # Component Guide
 
-Last reviewed: `2026-12-28`
+Last reviewed: `2026-12-30`
 
 ## UI Primitives (`src/components/ui/`)
 
@@ -22,7 +22,7 @@ Last reviewed: `2026-12-28`
 | `AppShell.tsx` | Fixed `100dvh` sidebar/header/mobile-bottom-nav shell, vehicle switcher, search, theme toggle |
 | `QuickModals.tsx` | `ModalWrapper` (portaled `z-[100]`, no outside-click close), `AddExpenseModal`, `AddFuelModal`, `AddMaintenanceModal`, `AddVehicleModal`, `InstallPwaModal` |
 | `DynamicExpenseForm.tsx` | Metadata-driven form from `src/config/expenseCategories.ts`; includes station dropdown + mandatory location for fuel/EV and bidirectional fuel↔expense syncing |
-| `VehicleHealthCard.tsx` | Speedometer SVG radial cluster (`master` + `mini` dials using `useId()`); displays both KM and overdue/soon days (`19d over · 50 km left`) |
+| `VehicleHealthCard.tsx` | Speedometer SVG radial cluster (`master` + `mini` dials using `useId()`, `0–100` numeric scale); displays both KM and overdue/soon days (`19d over · 50 km left`) |
 | `AuditHistoryModal.tsx` | Portaled read-only immutable audit log viewer with vehicle/type/action/date filters |
 | `ServiceScheduleManager.tsx` | Modal editor/importer for manufacturer service schedules (respects `kmOnly`) |
 | `ManualReviewModal.tsx` | Portaled two-column review UI comparing extracted PDF manual specs vs page snapshots |

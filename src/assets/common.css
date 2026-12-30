@@ -199,8 +199,13 @@
   transition: stroke-dasharray 0.55s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.3s ease;
 }
 
-.mt-gauge-label-ef {
+.mt-gauge-label-scale {
   font-size: 7.5px;
+  font-weight: 700;
+}
+
+.mt-gauge-label-scale-sm {
+  font-size: 6.5px;
   font-weight: 700;
 }
 

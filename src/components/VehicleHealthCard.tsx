@@ -103,8 +103,8 @@ const SpeedometerGauge: React.FC<SpeedometerGaugeProps> = ({
 
   const isMaster = size === 'master';
   const cx = isMaster ? 52 : 60;
-  const cy = isMaster ? 46 : 56;
-  const r = isMaster ? 36 : 42;
+  const cy = isMaster ? 46 : 54;
+  const r = isMaster ? 36 : 40;
   const strokeW = isMaster ? 7 : 6.5;
 
   // Semi-circle arc from left (180 deg) to right (0 deg)
@@ -136,7 +136,7 @@ const SpeedometerGauge: React.FC<SpeedometerGaugeProps> = ({
     };
   });
 
-  const viewBox = isMaster ? '0 0 104 66' : '0 0 120 68';
+  const viewBox = isMaster ? '0 0 104 66' : '0 0 120 70';
   const needleLen = r - (isMaster ? 7 : 8);
 
   return (
@@ -206,24 +206,24 @@ const SpeedometerGauge: React.FC<SpeedometerGaugeProps> = ({
         />
       ))}
 
-      {/* E / F micro labels for mini pods */}
+      {/* 0 / 100 numeric scale labels */}
       {!isMaster && (
         <>
           <text
-            x={startX - 10}
-            y={cy + 3}
+            x={startX}
+            y={cy + 12.5}
             textAnchor="middle"
-            className="mt-gauge-label-ef fill-error/80 font-mono"
+            className="mt-gauge-label-scale fill-error/85 font-mono tabular-nums"
           >
-            E
+            0
           </text>
           <text
-            x={endX + 10}
-            y={cy + 3}
+            x={endX}
+            y={cy + 12.5}
             textAnchor="middle"
-            className="mt-gauge-label-ef fill-success/85 font-mono"
+            className="mt-gauge-label-scale fill-success/90 font-mono tabular-nums"
           >
-            F
+            100
           </text>
         </>
       )}
@@ -242,14 +242,32 @@ const SpeedometerGauge: React.FC<SpeedometerGaugeProps> = ({
 
       {/* Digital readout cleanly below pivot hub (never overlaps needle) */}
       {isMaster && (
-        <text
-          x={cx}
-          y={cy + 16}
-          textAnchor="middle"
-          className="mt-gauge-center-label fill-foreground font-headline tabular-nums"
-        >
-          {centerLabel ?? `${clamped}%`}
-        </text>
+        <>
+          <text
+            x={startX}
+            y={cy + 15.5}
+            textAnchor="middle"
+            className="mt-gauge-label-scale-sm fill-error/80 font-mono tabular-nums"
+          >
+            0
+          </text>
+          <text
+            x={cx}
+            y={cy + 16}
+            textAnchor="middle"
+            className="mt-gauge-center-label fill-foreground font-headline tabular-nums"
+          >
+            {centerLabel ?? `${clamped}%`}
+          </text>
+          <text
+            x={endX}
+            y={cy + 15.5}
+            textAnchor="middle"
+            className="mt-gauge-label-scale-sm fill-success/85 font-mono tabular-nums"
+          >
+            100
+          </text>
+        </>
       )}
     </svg>
   );
