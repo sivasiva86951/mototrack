@@ -14,7 +14,7 @@ Last reviewed: `2026-12-30`
 | Vehicle Documents | `documents` | `src/pages/DocumentsPage.tsx` | Independent vault scroll | `6 / 12 / 24` |
 | Ownership Timeline | `timeline` | `src/pages/TimelinePage.tsx` | Single-page serpentine | None (all events) |
 | Analytics & Reports | `analytics` | `src/pages/AnalyticsReportsPage.tsx` | Page scroll | N/A |
-| Reminders | `reminders` | `src/pages/RemindersPage.tsx` | Independent card grid | `6 / 9 / 18` |
+| Reminders | `reminders` | `src/pages/RemindersPage.tsx` | Independent card grid | `6 / 8 / 12 / 24` |
 | Settings | `settings` | `src/pages/SettingsPage.tsx` | Side-by-side tabbed | N/A |
 
 ## Module Highlights
@@ -29,5 +29,5 @@ Last reviewed: `2026-12-30`
 - **Documents**: Expiry KPI cards (Active / Expiring Soon / Expired), Core Compliance Status (RC, OD, independent TP without OD fallback, PUC), uploaded vault docs with image/PDF preview, `expiryDate >= issueDate` check, `Remove` attachment button (4 MB PDF limit check).
 - **Ownership Timeline**: Blueprint dotted single-page 5-column serpentine S-curve on `md+` (vertical node rail on `< sm`), KPI strip (`Days Owned`, `Fuel`, `Gear & Service`, `Journey Spend`), count-badged filter pills, `START`/`LATEST` endcaps, gradient icon nodes, click-to-open detail modal, accurate meter readings only (`Gear` omits km).
 - **Analytics & Reports**: 8-card financial breakdown, adaptive Light/Dark Recharts category horizontal bar chart, yearly summary, featured Tamil PDF banner + balanced 3×2 report card grid (real aggregated Monthly Expense CSV).
-- **Reminders**: Automated (`rem_sched_`, `rem_puc_`, `rem_ins_*` — read-only, no Edit/Delete controls) + custom reminders, `Overdue` red badges/accent stripes, Light/Dark accessible WhatsApp one-tap message builders.
+- **Reminders**: Interactive 4-KPI summary strip (`Active Alerts`, `Action Needed`, `Upcoming`, `Completed`), count-badged filter pills (`All`, `Action Needed`, `Service`, `Compliance`, `Custom`, `Completed`), modern balanced 2-column cards with calm semantic left status rails (red Overdue, amber Due Soon, blue Upcoming, emerald Completed), category icon chips, real elapsed progress percentages for PUC/OD/TP insurance (`buildVehicleReminders`), compact WhatsApp `Send` action, and read-only guard for automated IDs (`rem_sched_`, `rem_puc_`, `rem_ins_*`).
 - **Settings**: 4 tabs (`Profile`, `Vehicle` with canonical `VEHICLE_CATEGORIES`, `Intervals` with min constraints, `Backup` with quiet `BackupSyncPanel`). Backup JSON import shows success/error toasts.

@@ -495,57 +495,77 @@ export function buildVehicleReminders(
 
   if (vehicle.pucExpiry && vehicle.fuelType !== 'Electric') {
     const days = Math.ceil((new Date(vehicle.pucExpiry).getTime() - Date.now()) / 86400000);
+    const totalWindow = 365;
+    const pct =
+      days <= 0
+        ? 100
+        : Math.min(99, Math.max(3, Math.round(((totalWindow - Math.min(totalWindow, days)) / totalWindow) * 100)));
     items.push({
       id: `rem_puc_${vehicle.id}`,
       userId: vehicle.userId,
       vehicleId: vehicle.id,
       title: 'PUC Certificate Renewal',
       targetLabel: `Target: ${vehicle.pucExpiry}`,
-      progressPct: days <= 30 ? 88 : 45,
+      progressPct: pct,
       status: days <= 30 ? 'Due Soon' : 'Upcoming',
-      detail: days >= 0 ? `${days} days remaining before renewal.` : `Expired ${Math.abs(days)} days ago.`,
+      detail: days >= 0 ? `${days.toLocaleString()} days remaining before renewal.` : `Expired ${Math.abs(days)} days ago.`,
     });
   }
 
   if (vehicle.odInsuranceExpiry) {
     const days = Math.ceil((new Date(vehicle.odInsuranceExpiry).getTime() - Date.now()) / 86400000);
+    const totalWindow = 365;
+    const pct =
+      days <= 0
+        ? 100
+        : Math.min(99, Math.max(3, Math.round(((totalWindow - Math.min(totalWindow, days)) / totalWindow) * 100)));
     items.push({
       id: `rem_ins_od_${vehicle.id}`,
       userId: vehicle.userId,
       vehicleId: vehicle.id,
       title: 'Own-Damage (OD) Insurance Renewal',
       targetLabel: `Target: ${vehicle.odInsuranceExpiry}`,
-      progressPct: days <= 30 ? 90 : 65,
+      progressPct: pct,
       status: days <= 30 ? 'Due Soon' : 'Upcoming',
-      detail: `${days >= 0 ? `${days} days remaining` : 'Expired'} · ${vehicle.odInsuranceProvider || vehicle.insuranceProvider || 'OD Policy'}`,
+      detail: `${days >= 0 ? `${days.toLocaleString()} days remaining` : 'Expired'} · ${vehicle.odInsuranceProvider || vehicle.insuranceProvider || 'OD Policy'}`,
     });
   }
 
   if (vehicle.tpInsuranceExpiry) {
     const days = Math.ceil((new Date(vehicle.tpInsuranceExpiry).getTime() - Date.now()) / 86400000);
+    const totalWindow = days > 400 ? 1825 : 365;
+    const pct =
+      days <= 0
+        ? 100
+        : Math.min(99, Math.max(3, Math.round(((totalWindow - Math.min(totalWindow, days)) / totalWindow) * 100)));
     items.push({
       id: `rem_ins_tp_${vehicle.id}`,
       userId: vehicle.userId,
       vehicleId: vehicle.id,
       title: 'Third-Party (TP) Insurance Renewal',
       targetLabel: `Target: ${vehicle.tpInsuranceExpiry}`,
-      progressPct: days <= 30 ? 90 : 45,
+      progressPct: pct,
       status: days <= 30 ? 'Due Soon' : 'Upcoming',
-      detail: `${days >= 0 ? `${days} days remaining` : 'Expired'} · ${vehicle.tpInsuranceProvider || vehicle.insuranceProvider || 'TP Policy'}`,
+      detail: `${days >= 0 ? `${days.toLocaleString()} days remaining` : 'Expired'} · ${vehicle.tpInsuranceProvider || vehicle.insuranceProvider || 'TP Policy'}`,
     });
   }
 
   if (!vehicle.odInsuranceExpiry && !vehicle.tpInsuranceExpiry && vehicle.insuranceExpiry) {
     const days = Math.ceil((new Date(vehicle.insuranceExpiry).getTime() - Date.now()) / 86400000);
+    const totalWindow = days > 400 ? 1825 : 365;
+    const pct =
+      days <= 0
+        ? 100
+        : Math.min(99, Math.max(3, Math.round(((totalWindow - Math.min(totalWindow, days)) / totalWindow) * 100)));
     items.push({
       id: `rem_ins_${vehicle.id}`,
       userId: vehicle.userId,
       vehicleId: vehicle.id,
       title: 'Insurance Renewal',
       targetLabel: `Target: ${vehicle.insuranceExpiry}`,
-      progressPct: days <= 30 ? 90 : 65,
+      progressPct: pct,
       status: days <= 30 ? 'Due Soon' : 'Upcoming',
-      detail: `${days >= 0 ? `${days} days remaining` : 'Expired'} · ${vehicle.insuranceProvider || 'Policy'}`,
+      detail: `${days >= 0 ? `${days.toLocaleString()} days remaining` : 'Expired'} · ${vehicle.insuranceProvider || 'Policy'}`,
     });
   }
 

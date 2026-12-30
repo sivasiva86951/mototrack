@@ -85,6 +85,60 @@
   background-color: var(--color-error);
 }
 
+.mt-progress-secondary::-webkit-progress-value,
+.mt-progress-secondary::-moz-progress-bar {
+  background-color: var(--color-secondary);
+}
+
+/* Modern Reminder Cards (subtle status rail, calm surface contrast) */
+.mt-rem-card {
+  position: relative;
+  border-radius: 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--rl-outline-variant) 75%, transparent);
+  background-color: var(--rl-surface-low);
+  overflow: hidden;
+  transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+
+.mt-rem-card::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background-color: var(--color-secondary);
+  opacity: 0.85;
+}
+
+.mt-rem-card:hover {
+  border-color: color-mix(in srgb, var(--rl-outline-variant) 100%, transparent);
+  background-color: var(--rl-surface-container);
+  box-shadow: 0 6px 18px -12px rgba(0, 0, 0, 0.45);
+}
+
+.mt-rem-card-error::before {
+  background-color: var(--color-error);
+}
+
+.mt-rem-card-warning::before {
+  background-color: var(--color-warning);
+}
+
+.mt-rem-card-success::before {
+  background-color: var(--color-success);
+}
+
+.mt-rem-card-secondary::before {
+  background-color: var(--color-secondary);
+}
+
+.mt-rem-card-error {
+  border-color: color-mix(in srgb, var(--color-error) 35%, var(--rl-outline-variant));
+}
+
+.mt-rem-card-warning {
+  border-color: color-mix(in srgb, var(--color-warning) 35%, var(--rl-outline-variant));
+}
+
 /* Recharts Tooltip Normalization (replaces repeated inline contentStyle props) */
 .mt-chart-tooltip .recharts-default-tooltip {
   background: transparent !important;
