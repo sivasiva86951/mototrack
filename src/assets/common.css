@@ -90,6 +90,31 @@
   background-color: var(--color-secondary);
 }
 
+.mt-progress-fuel::-webkit-progress-value,
+.mt-progress-fuel::-moz-progress-bar {
+  background-color: #ff5a1f;
+}
+
+.mt-progress-accessories::-webkit-progress-value,
+.mt-progress-accessories::-moz-progress-bar {
+  background-color: #60a5fa;
+}
+
+.mt-progress-xs {
+  height: 0.25rem;
+}
+
+/* Modern Recharts Floating Tooltip Card */
+.mt-chart-popover {
+  border-radius: 0.625rem;
+  border: 1px solid color-mix(in srgb, var(--rl-outline-variant) 80%, transparent);
+  background-color: var(--rl-surface-high);
+  color: var(--rl-on-surface);
+  padding: 0.45rem 0.65rem;
+  box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.55);
+  font-size: 11px;
+}
+
 /* Modern Reminder Cards (subtle status rail, calm surface contrast) */
 .mt-rem-card {
   position: relative;

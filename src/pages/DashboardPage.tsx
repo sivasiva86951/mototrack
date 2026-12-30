@@ -12,15 +12,18 @@ import {
   YAxis,
 } from 'recharts';
 import {
+  Activity,
   BellRing,
   Bike,
   Car,
   ChevronRight,
+  FileCheck2,
   Fuel,
   Gauge,
   IndianRupee,
   Plus,
   Shield,
+  ShieldCheck,
   Sparkles,
   Truck,
   Wallet,
@@ -50,6 +53,72 @@ const CHART_COLORS = {
   fuel: '#ff5a1f',
   maintenance: '#f59e0b',
   other: '#10b981',
+};
+
+function formatShortDate(iso: string): string {
+  const parts = iso.split('-');
+  if (parts.length !== 3) return iso;
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const m = months[Number(parts[1]) - 1];
+  if (!m) return iso;
+  return `${Number(parts[2])} ${m} ${parts[0]}`;
+}
+
+function getShortCategory(category: string): string {
+  const lower = (category || '').toLowerCase();
+  if (lower.includes('fuel') || lower.includes('petrol') || lower.includes('diesel')) return 'Fuel';
+  if (lower.includes('ev') || lower.includes('charg')) return 'Charging';
+  if (lower.includes('accessor') || lower.includes('gear')) return 'Accessories';
+  if (lower.includes('maint') || lower.includes('service')) return 'Service';
+  if (lower.includes('insur')) return 'Insurance';
+  if (lower.includes('reg') || lower.includes('rto') || lower.includes('puc')) return 'Registration';
+  return category.split('/')[0]?.trim() || category;
+}
+
+function getDashboardReminderKind(id: string): {
+  icon: React.FC<{ className?: string }>;
+  chipClass: string;
+} {
+  if (id.startsWith('rem_ins_')) {
+    return { icon: ShieldCheck, chipClass: 'bg-secondary/12 text-secondary border-secondary/25' };
+  }
+  if (id.startsWith('rem_puc_')) {
+    return { icon: FileCheck2, chipClass: 'bg-success/12 text-success border-success/25' };
+  }
+  if (id.startsWith('rem_sched_') || id.startsWith('rem_svc_') || id.startsWith('rem_oil_')) {
+    return { icon: Wrench, chipClass: 'bg-warning/12 text-warning border-warning/25' };
+  }
+  return { icon: BellRing, chipClass: 'bg-primary/12 text-primary border-primary/25' };
+}
+
+interface ChartTooltipPayloadItem {
+  name?: string;
+  value?: number;
+  color?: string;
+}
+
+const ChartTooltipCard: React.FC<{
+  active?: boolean;
+  payload?: ChartTooltipPayloadItem[];
+  label?: string;
+  sym: string;
+}> = ({ active, payload, label, sym }) => {
+  if (!active || !payload || payload.length === 0) return null;
+  const visible = payload.filter((p) => Number(p.value || 0) > 0);
+  if (visible.length === 0) return null;
+  return (
+    <div className="mt-chart-popover flex flex-col gap-1">
+      {label && <p className="font-semibold text-on-surface text-[11px]">{label}</p>}
+      {visible.map((entry, idx) => (
+        <div key={idx} className="flex items-center justify-between gap-3">
+          <span className="text-on-surface-variant text-[10.5px]">{entry.name}</span>
+          <span className="font-mono font-semibold text-on-surface tabular-nums text-[11px]">
+            {formatCurrency(Number(entry.value ?? 0), sym)}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
 };
 
 export const DashboardPage: React.FC<DashboardPageProps> = ({
@@ -473,24 +542,45 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
         <>
           {/* Interactive Recharts Analytics Row */}
           <section className="grid grid-cols-1 lg:grid-cols-12 gap-2.5 sm:gap-3 items-stretch">
-            <article className="lg:col-span-7 rounded-xl bg-card border border-border p-3 flex flex-col gap-2">
-              <header className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h2 className="text-sm font-semibold text-on-surface">Monthly Vehicle Expenses</h2>
-                  <p className="text-[11px] text-muted-foreground">
-                    {isEV ? 'Charging' : 'Fuel'} &amp; maintenance spend ({sym})
-                  </p>
+            <article className="lg:col-span-7 rounded-xl bg-card border border-border p-3.5 flex flex-col gap-3">
+              <header className="flex flex-wrap items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h2 className="font-headline text-sm font-semibold text-on-surface">
+                      Monthly Vehicle Expenses
+                    </h2>
+                    <span className="px-2 py-0.5 rounded-full bg-primary/12 text-primary font-mono text-[10px] font-semibold tabular-nums">
+                      {formatCurrency(
+                        monthlyData.reduce((s, d) => s + d.total, 0),
+                        sym
+                      )}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-3 mt-1 text-[10.5px] text-muted-foreground">
+                    <span className="inline-flex items-center gap-1.5">
+                      <span data-series="fuel" className="mt-legend-dot" />
+                      {isEV ? 'Charging' : 'Fuel'}
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <span data-series="maintenance" className="mt-legend-dot" />
+                      Maintenance
+                    </span>
+                  </div>
                 </div>
-                <div className="flex items-center gap-1" role="group" aria-label="Timeframe filter">
+                <div
+                  className="inline-flex items-center gap-0.5 p-0.5 rounded-lg bg-surface-container-low border border-border"
+                  role="group"
+                  aria-label="Timeframe filter"
+                >
                   {(['30d', '6m', '1y', 'all'] as const).map((tf) => (
                     <button
                       key={tf}
                       type="button"
                       onClick={() => setActiveRange(tf)}
-                      className={`px-2 py-0.5 rounded-md text-[10px] font-medium transition-colors uppercase ${
+                      className={`px-2.5 py-1 rounded-md text-[10px] font-semibold transition-colors uppercase cursor-pointer ${
                         activeRange === tf
-                          ? 'bg-primary-container text-on-primary'
-                          : 'bg-surface-container-high text-on-surface-variant hover:text-on-surface'
+                          ? 'bg-primary-container text-on-primary shadow-xs'
+                          : 'text-on-surface-variant hover:text-on-surface'
                       }`}
                     >
                       {tf}
@@ -499,56 +589,104 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                 </div>
               </header>
 
-              <div className="w-full h-52 min-w-0">
+              <div className="w-full h-56 min-w-0">
                 {monthlyData.length === 0 ? (
-                  <div className="w-full h-full flex items-center justify-center text-xs text-outline">
+                  <div className="w-full h-full flex items-center justify-center rounded-lg border border-dashed border-border text-xs text-outline">
                     Add fuel or service records to render monthly trends.
                   </div>
                 ) : (
                   <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={monthlyData} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.16)" vertical={false} />
-                      <XAxis dataKey="label" tick={{ fill: '#94a3b8', fontSize: 11 }} axisLine={false} tickLine={false} />
-                      <YAxis tick={{ fill: '#94a3b8', fontSize: 10 }} axisLine={false} tickLine={false} />
-                      <Tooltip
-                        formatter={(val) => [formatCurrency(Number(val ?? 0), sym), '']}
-                        wrapperClassName="mt-chart-tooltip"
+                    <BarChart
+                      data={monthlyData}
+                      barCategoryGap="32%"
+                      margin={{ top: 10, right: 12, left: -4, bottom: 2 }}
+                    >
+                      <defs>
+                        <linearGradient id="mtFuelBarGrad" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="#ff7a45" stopOpacity={1} />
+                          <stop offset="100%" stopColor="#ff5a1f" stopOpacity={0.82} />
+                        </linearGradient>
+                        <linearGradient id="mtMaintBarGrad" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="#fbbf24" stopOpacity={1} />
+                          <stop offset="100%" stopColor="#f59e0b" stopOpacity={0.85} />
+                        </linearGradient>
+                      </defs>
+                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.14)" vertical={false} />
+                      <XAxis
+                        dataKey="label"
+                        tick={{ fill: '#94a3b8', fontSize: 11, fontWeight: 500 }}
+                        axisLine={false}
+                        tickLine={false}
+                        dy={6}
                       />
-                      <Bar dataKey="fuel" name={isEV ? 'Charging' : 'Fuel'} stackId="a" fill={CHART_COLORS.fuel} radius={[0, 0, 3, 3]} />
-                      <Bar dataKey="service" name="Maintenance" stackId="a" fill={CHART_COLORS.maintenance} radius={[4, 4, 0, 0]} />
+                      <YAxis
+                        tick={{ fill: '#94a3b8', fontSize: 10 }}
+                        axisLine={false}
+                        tickLine={false}
+                        width={46}
+                        tickFormatter={(val: number) =>
+                          val >= 1000
+                            ? `${sym}${(val / 1000).toFixed(val % 1000 === 0 ? 0 : 1)}k`
+                            : `${sym}${val}`
+                        }
+                      />
+                      <Tooltip
+                        cursor={{ fill: 'rgba(148,163,184,0.08)', radius: 8 }}
+                        wrapperClassName="mt-chart-tooltip"
+                        content={<ChartTooltipCard sym={sym} />}
+                      />
+                      <Bar
+                        dataKey="fuel"
+                        name={isEV ? 'Charging' : 'Fuel'}
+                        stackId="a"
+                        fill="url(#mtFuelBarGrad)"
+                        maxBarSize={44}
+                        radius={[6, 6, 0, 0]}
+                      />
+                      <Bar
+                        dataKey="service"
+                        name="Maintenance"
+                        stackId="a"
+                        fill="url(#mtMaintBarGrad)"
+                        maxBarSize={44}
+                        radius={[6, 6, 0, 0]}
+                      />
                     </BarChart>
                   </ResponsiveContainer>
                 )}
               </div>
             </article>
 
-            <article className="lg:col-span-5 rounded-xl bg-card border border-border p-3 flex flex-col gap-2">
-              <header className="flex items-center justify-between gap-2">
+            <article className="lg:col-span-5 rounded-xl bg-card border border-border p-3.5 flex flex-col gap-3">
+              <header className="flex items-start justify-between gap-2">
                 <div>
-                  <h2 className="text-sm font-semibold text-on-surface">Category-wise Spending</h2>
-                  <p className="text-[11px] text-muted-foreground">Exact Rupee breakdown</p>
+                  <h2 className="font-headline text-sm font-semibold text-on-surface">
+                    Category-wise Spending
+                  </h2>
+                  <p className="text-[11px] text-muted-foreground mt-0.5">Exact Rupee breakdown</p>
                 </div>
-                <span className="font-mono text-xs font-semibold text-primary tabular-nums">
+                <span className="px-2 py-0.5 rounded-full bg-surface-container-high border border-border font-mono text-xs font-bold text-primary tabular-nums">
                   {formatCurrency(categoryData.total, sym)}
                 </span>
               </header>
 
               {categoryData.total === 0 ? (
-                <div className="py-10 text-center text-xs text-outline">
+                <div className="flex-1 min-h-[180px] flex items-center justify-center rounded-lg border border-dashed border-border text-xs text-outline">
                   No category spending data yet.
                 </div>
               ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 items-center gap-2 flex-1">
-                  <div className="w-full h-40 min-w-0">
+                <div className="grid grid-cols-1 sm:grid-cols-12 items-center gap-3 flex-1">
+                  <div className="sm:col-span-5 relative w-full h-44 min-w-0">
                     <ResponsiveContainer width="100%" height="100%">
                       <PieChart>
                         <Pie
                           data={categoryData.items}
                           dataKey="value"
                           nameKey="name"
-                          innerRadius={42}
-                          outerRadius={64}
-                          paddingAngle={2}
+                          innerRadius={50}
+                          outerRadius={68}
+                          paddingAngle={3}
+                          cornerRadius={4}
                           stroke="none"
                         >
                           {categoryData.items.map((entry) => (
@@ -556,27 +694,56 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                           ))}
                         </Pie>
                         <Tooltip
-                          formatter={(val) => [formatCurrency(Number(val ?? 0), sym), '']}
                           wrapperClassName="mt-chart-tooltip"
+                          content={<ChartTooltipCard sym={sym} />}
                         />
                       </PieChart>
                     </ResponsiveContainer>
+                    <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-2">
+                      <span className="text-[9.5px] uppercase tracking-wider text-outline font-medium">
+                        Total
+                      </span>
+                      <span className="font-headline text-sm font-bold text-on-surface tabular-nums leading-tight">
+                        {formatCurrency(categoryData.total, sym)}
+                      </span>
+                    </div>
                   </div>
-                  <div className="flex flex-col gap-1.5">
-                    {categoryData.items.map((c) => (
-                      <div key={c.name} className="flex items-center justify-between gap-2 text-xs">
-                        <span className="flex items-center gap-1.5 text-on-surface-variant truncate">
-                          <span data-series={c.key} className="mt-legend-dot" />
-                          {c.name}
-                        </span>
-                        <span className="font-mono text-[11px] text-on-surface tabular-nums whitespace-nowrap">
-                          {formatCurrency(c.value, sym)}{' '}
-                          <span className="text-outline">
-                            ({Math.round((c.value / categoryData.total) * 100)}%)
-                          </span>
-                        </span>
-                      </div>
-                    ))}
+                  <div className="sm:col-span-7 flex flex-col gap-2.5">
+                    {categoryData.items.map((c) => {
+                      const pct = Math.round((c.value / categoryData.total) * 100);
+                      const barClass =
+                        c.key === 'accessories'
+                          ? 'mt-progress-accessories'
+                          : c.key === 'fuel'
+                            ? 'mt-progress-fuel'
+                            : c.key === 'maintenance'
+                              ? 'mt-progress-warning'
+                              : 'mt-progress-success';
+                      return (
+                        <div key={c.name} className="flex flex-col gap-1">
+                          <div className="flex items-center justify-between gap-2 text-xs">
+                            <span className="flex items-center gap-1.5 font-medium text-on-surface truncate">
+                              <span data-series={c.key} className="mt-legend-dot" />
+                              {c.name}
+                            </span>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <span className="font-mono text-[11px] font-semibold text-on-surface tabular-nums">
+                                {formatCurrency(c.value, sym)}
+                              </span>
+                              <span className="px-1.5 py-0.5 rounded bg-surface-container-high font-mono text-[9.5px] font-semibold text-outline tabular-nums leading-none">
+                                {pct}%
+                              </span>
+                            </div>
+                          </div>
+                          <progress
+                            max={100}
+                            value={Math.max(2, pct)}
+                            aria-label={`${c.name} share`}
+                            className={`mt-progress mt-progress-xs ${barClass}`}
+                          />
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
               )}
@@ -585,90 +752,183 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
 
           {/* Recent Activities & Upcoming Reminders */}
           <section className="grid grid-cols-1 lg:grid-cols-12 gap-2.5 sm:gap-3 items-stretch">
-            <article className="lg:col-span-7 rounded-xl bg-card border border-border p-3 flex flex-col gap-2">
+            <article className="lg:col-span-7 rounded-xl bg-card border border-border p-3.5 flex flex-col gap-2.5">
               <header className="flex items-center justify-between gap-2">
-                <h2 className="text-sm font-semibold text-on-surface">Recent Activities</h2>
+                <div className="flex items-center gap-2 min-w-0">
+                  <div className="mt-icon-chip w-7 h-7 rounded-lg shrink-0 flex items-center justify-center">
+                    <Activity className="w-3.5 h-3.5" />
+                  </div>
+                  <h2 className="font-headline text-sm font-semibold text-on-surface truncate">
+                    Recent Activities
+                  </h2>
+                  <span className="px-1.5 py-0.5 rounded-md bg-surface-container-high text-outline font-mono text-[10px] font-medium tabular-nums">
+                    {recentFiltered.length}
+                  </span>
+                </div>
                 <button
                   type="button"
                   onClick={() => onNavigate('expenses')}
-                  className="text-[11px] text-primary hover:underline font-medium"
+                  className="inline-flex items-center gap-0.5 text-[11px] text-primary hover:underline font-medium cursor-pointer shrink-0"
                 >
-                  View all →
+                  View all
+                  <ChevronRight className="w-3.5 h-3.5" />
                 </button>
               </header>
-              <div className="divide-y divide-border/60">
+
+              <div className="flex flex-col gap-1">
                 {recentFiltered.length === 0 ? (
-                  <p className="py-4 text-center text-xs text-outline">No matching activities.</p>
+                  <p className="py-6 text-center text-xs text-outline rounded-lg border border-dashed border-border">
+                    No matching activities.
+                  </p>
                 ) : (
                   recentFiltered.map((r) => (
-                    <div key={r.id} className="py-1.5 flex items-center justify-between gap-2">
+                    <button
+                      key={r.id}
+                      type="button"
+                      onClick={() => onNavigate('expenses')}
+                      className="group w-full text-left px-2 py-2 rounded-lg border border-transparent hover:border-border/70 hover:bg-surface-container-low/90 flex items-center justify-between gap-2.5 transition-colors cursor-pointer"
+                    >
                       <div className="flex items-center gap-2.5 min-w-0">
                         <SmartCategoryThumbnail
                           imageUrl={r.receiptUrl}
                           categoryOrTitle={`${r.category} ${r.title}`}
                           alt={r.title}
-                          className="w-8 h-8 rounded-md shrink-0"
+                          className="w-9 h-9 rounded-lg shrink-0"
                           compact
                         />
                         <div className="min-w-0">
-                          <p className="text-xs font-medium text-on-surface truncate">{r.title}</p>
-                          <p className="text-[10px] text-outline truncate">
-                            {r.category} · {r.date}
-                            {r.odometer !== undefined ? ` · ${r.odometer.toLocaleString()} ${distUnit}` : ''}
+                          <p className="text-[12.5px] font-semibold text-on-surface truncate leading-snug group-hover:text-primary transition-colors">
+                            {r.title}
                           </p>
+                          <div className="flex flex-wrap items-center gap-1.5 mt-0.5 text-[10px] text-outline">
+                            <span className="px-1.5 py-0.5 rounded bg-surface-container-high text-on-surface-variant font-medium leading-none">
+                              {getShortCategory(r.category)}
+                            </span>
+                            <span className="font-mono tabular-nums">{formatShortDate(r.date)}</span>
+                            {r.odometer !== undefined && (
+                              <span className="font-mono tabular-nums text-on-surface-variant">
+                                · {r.odometer.toLocaleString()} {distUnit}
+                              </span>
+                            )}
+                          </div>
                         </div>
                       </div>
-                      <span className="font-mono text-xs font-semibold text-on-surface tabular-nums shrink-0">
-                        {formatCurrency(r.amount, sym)}
-                      </span>
-                    </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <span className="font-mono text-[13px] font-bold text-on-surface tabular-nums">
+                          {formatCurrency(r.amount, sym)}
+                        </span>
+                        <ChevronRight className="w-3.5 h-3.5 text-outline opacity-0 group-hover:opacity-100 transition-opacity hidden sm:block" />
+                      </div>
+                    </button>
                   ))
                 )}
               </div>
             </article>
 
-            <article className="lg:col-span-5 rounded-xl bg-card border border-border p-3 flex flex-col gap-2">
+            <article className="lg:col-span-5 rounded-xl bg-card border border-border p-3.5 flex flex-col gap-2.5">
               <header className="flex items-center justify-between gap-2">
-                <h2 className="text-sm font-semibold text-on-surface inline-flex items-center gap-1.5">
-                  <BellRing className="w-3.5 h-3.5 text-warning" />
-                  Upcoming Reminders
-                </h2>
+                <div className="flex items-center gap-2 min-w-0">
+                  <div className="mt-icon-chip mt-icon-chip-warning w-7 h-7 rounded-lg shrink-0 flex items-center justify-center">
+                    <BellRing className="w-3.5 h-3.5" />
+                  </div>
+                  <h2 className="font-headline text-sm font-semibold text-on-surface truncate">
+                    Upcoming Reminders
+                  </h2>
+                  <span className="px-1.5 py-0.5 rounded-md bg-surface-container-high text-outline font-mono text-[10px] font-medium tabular-nums">
+                    {reminders.length}
+                  </span>
+                </div>
                 <button
                   type="button"
                   onClick={() => onNavigate('reminders')}
-                  className="text-[11px] text-primary hover:underline font-medium"
+                  className="inline-flex items-center gap-0.5 text-[11px] text-primary hover:underline font-medium cursor-pointer shrink-0"
                 >
-                  Manage →
+                  Manage
+                  <ChevronRight className="w-3.5 h-3.5" />
                 </button>
               </header>
-              <div className="flex flex-col gap-1.5">
+
+              <div className="flex flex-col gap-2 flex-1">
                 {reminders.length === 0 ? (
-                  <p className="py-4 text-center text-xs text-outline">All reminders up to date.</p>
+                  <p className="py-6 text-center text-xs text-outline rounded-lg border border-dashed border-border">
+                    All reminders up to date.
+                  </p>
                 ) : (
                   reminders.map((r) => {
                     const isOver = /overdue|expired/i.test(r.detail);
+                    const pct = Math.min(100, Math.max(0, r.progressPct));
+                    const meta = getDashboardReminderKind(r.id);
+                    const Icon = meta.icon;
+                    const cardTone = isOver
+                      ? 'mt-rem-card-error'
+                      : r.status === 'Due Soon'
+                        ? 'mt-rem-card-warning'
+                        : 'mt-rem-card-secondary';
+                    const badgeTone = isOver
+                      ? 'bg-error-container/45 text-error'
+                      : r.status === 'Due Soon'
+                        ? 'bg-warning/15 text-warning'
+                        : 'bg-secondary/12 text-secondary';
+                    const dotTone = isOver
+                      ? 'bg-error'
+                      : r.status === 'Due Soon'
+                        ? 'bg-warning'
+                        : 'bg-secondary';
+                    const barTone = isOver
+                      ? 'mt-progress-error'
+                      : r.status === 'Due Soon'
+                        ? 'mt-progress-warning'
+                        : 'mt-progress-secondary';
                     return (
-                      <div
+                      <button
                         key={r.id}
+                        type="button"
                         onClick={() => onNavigate('reminders')}
-                        className="p-2 rounded-lg bg-surface-container-low border border-border/70 flex items-center justify-between gap-2 cursor-pointer hover:border-primary/40 transition-colors"
+                        className={`mt-rem-card ${cardTone} w-full text-left p-2.5 pl-3 flex flex-col gap-1.5 cursor-pointer`}
                       >
-                        <div className="min-w-0">
-                          <p className="text-xs font-medium text-on-surface truncate">{r.title}</p>
-                          <p className="text-[10px] text-outline truncate">{r.detail}</p>
+                        <div className="flex items-start justify-between gap-2 min-w-0">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <div
+                              className={`w-7 h-7 rounded-lg border flex items-center justify-center shrink-0 ${meta.chipClass}`}
+                            >
+                              <Icon className="w-3.5 h-3.5" />
+                            </div>
+                            <div className="min-w-0">
+                              <p className="font-headline text-xs font-semibold text-on-surface truncate leading-tight">
+                                {r.title}
+                              </p>
+                              <p
+                                className={`text-[10px] truncate mt-0.5 ${
+                                  isOver
+                                    ? 'text-error font-medium'
+                                    : r.status === 'Due Soon'
+                                      ? 'text-warning font-medium'
+                                      : 'text-outline'
+                                }`}
+                              >
+                                {r.detail}
+                              </p>
+                            </div>
+                          </div>
+                          <div className="flex flex-col items-end gap-0.5 shrink-0">
+                            <span
+                              className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9.5px] font-semibold leading-none whitespace-nowrap ${badgeTone}`}
+                            >
+                              <span className={`w-1.5 h-1.5 rounded-full ${dotTone}`} />
+                              {isOver ? 'Overdue' : r.status}
+                            </span>
+                            <span className="font-mono text-[9.5px] text-outline tabular-nums">
+                              {pct}%
+                            </span>
+                          </div>
                         </div>
-                        <span
-                          className={`px-1.5 py-0.5 rounded-md text-[10px] font-medium shrink-0 ${
-                            isOver
-                              ? 'bg-error-container/40 text-error'
-                              : r.status === 'Due Soon'
-                                ? 'bg-warning/15 text-warning'
-                                : 'bg-surface-container-high text-secondary'
-                          }`}
-                        >
-                          {isOver ? 'Overdue' : r.status}
-                        </span>
-                      </div>
+                        <progress
+                          max={100}
+                          value={pct}
+                          aria-label={`${r.title} progress`}
+                          className={`mt-progress mt-progress-xs ${barTone}`}
+                        />
+                      </button>
                     );
                   })
                 )}
