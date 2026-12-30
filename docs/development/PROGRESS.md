@@ -20,6 +20,7 @@ Last updated: `2026-12-28` · Live URL: `https://mototrack360.vercel.app` · Las
 - [x] Centralized AI Knowledge Base (`AGENTS.md`, `docs/knowledge-base/*`, `docs/development/*`).
 - [x] Full end-to-end desktop/mobile & Light/Dark QA audit with fixes for `AddVehicleModal` backdrop, `RemindersPage` `rem_sched_` guard & `Overdue` display, OD/TP insurance leak, `MyBikePage` archived vehicle restore, `ExpensesPage` vehicle date sync & `All`/`3M` toggle, `FuelMileagePage`/`OdometerPage` alignment & inline edit validation toasts, `MotoTrackContext` accessory audit logs & `DynamicExpenseForm` bidirectional sync, mobile bottom-nav center `+` quick-add, theme-aware `bottom-right` Sonner `<Toaster />`, `ShadcnSelect` consistency, image compression, `AnalyticsReportsPage` light-mode chart contrast + balanced 3×2 report grid + real monthly CSV, and `ProductTour`/`AuthScreen` branding polish.
 - [x] Exact 2-decimal fuel quantity reconciliation (`formatFuelQuantity()` integer-hundredths summation fixing `16.3 L` vs `16.1 L` drift), integer-rounded `totalCost`, true distance-weighted `avgEfficiency`, and consistent `fuelCostPerKm` (`null` → `—`).
+- [x] AES-256-GCM encrypted URL path routing (`/r/<base64url>` via `src/utils/urlCrypto.ts`, `public/sw.js` `mototrack-pwa-v5`).
 
 ## Outstanding Issues
 

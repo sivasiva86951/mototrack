@@ -4,24 +4,21 @@ Last updated: `2026-12-30`
 
 ## Active Task
 
-Reconcile fuel quantity rounding (`16.3 L` vs `16.1 L` drift) and related fuel/mileage/cost-per-km calculations across MotoTrack.
+Encrypt all MotoTrack URL paths (`/r/<base64url>`) with per-browser AES-256-GCM (`crypto.subtle`), verify reload/Back/legacy-hash/tamper behavior, update KB docs, push to GitHub, and publish to Vercel.
 
 ## Relevant Files
 
-- `src/utils/calculations.ts` (`formatFuelQuantity`, `computeFuelStats`, `computeVehicleMetrics`, `buildTimelineEvents`)
-- `src/pages/{FuelMileage,Dashboard,Expenses}Page.tsx`
-- `src/components/DynamicExpenseForm.tsx`, `src/store/MotoTrackContext.tsx`, `src/utils/whatsapp.ts`
-- `tests/mototrack.test.ts`
-- `docs/knowledge-base/{BUSINESS_RULES,COMPONENT_GUIDE,CHANGELOG}.md`, `docs/development/{CURRENT_TASK,PROGRESS}.md`
+- `src/utils/urlCrypto.ts`, `src/App.tsx`, `public/sw.js`
+- `docs/knowledge-base/{ROUTING,DECISIONS,COMPONENT_GUIDE,CHANGELOG}.md`, `docs/development/{CURRENT_TASK,PROGRESS}.md`
 
 ## Expected Behavior
 
-- Displayed fuel/EV quantities (`2` decimals) sum identically to summary card `totalQuantity`; `totalCost` rounds identically to `ExpenseRecord.amount`; `avgEfficiency` is distance-weighted; `fuelCostPerKm` displays `—` consistently when no cycle exists.
+- Every route displays `/r/<encrypted>` with no plaintext page names or query actions; hard reload & Back/Forward work; legacy `#hash` upgrades in-place; invalid/foreign tokens fall back safely to `dashboard`.
 
 ## Implementation Status
 
-- Completed: `formatFuelQuantity()` & hundredths summation, integer-rounded `totalCost`, distance-weighted `avgEfficiency`, unified `fuelCostPerKm` (`null` → `—`), unit test added, KB updated.
-- Pending: commit/push/deploy if requested by user.
+- Completed: `urlCrypto.ts`, `App.tsx`, `sw.js` (`mototrack-pwa-v5`), `npm run build` & `npm run lint` (`0` errors), all 7 headless Chromium encrypted-URL tests passed, KB updated.
+- Pending: none.
 
 ## Next Likely User Tasks (Backlog)
 

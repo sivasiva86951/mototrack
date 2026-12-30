@@ -18,4 +18,4 @@ Do **not** reverse these decisions without explicit user review.
 | D10 | **Single-page serpentine Ownership Timeline & list-only Accessories** | Explicitly requested UX decisions (`1403847`, `b1468ee`, `bd43114`). |
 | D11 | **Separate Own-Damage & Third-Party insurance fields** | Matches Indian motor insurance structure (standalone OD + TP policies held separately). |
 | D12 | **CallMeBot primary / Meta Cloud fallback in `api/whatsapp-notify.ts`** | Meta Business WhatsApp access was unavailable for the user; CallMeBot needs only `CALLMEBOT_API_KEY`. |
-| D13 | **Hash routing (`#page`) instead of React Router** | Zero extra routing dependency, works cleanly on static hosts & PWA launches. |
+| D13 | **Encrypted `/r/<token>` URL routing via Web Crypto AES-256-GCM** (`src/utils/urlCrypto.ts`) | Hides plaintext page/action names from address bars, screenshots, and browser history with a per-browser key (`mototrack_route_key_v1`) and fresh 12-byte IVs, while staying zero-dependency and supporting legacy `#hash` upgrades + offline reloads. |

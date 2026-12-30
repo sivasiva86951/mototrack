@@ -4,7 +4,8 @@ Last reviewed: `2026-12-28` (derived from `git log`).
 
 ## 2026-12-30
 
-- `fuel-calc` (working tree) — Fixed fuel quantity rounding drift (`16.3 L` vs `16.1 L`) and reconciled all fuel calculations: added `formatFuelQuantity()` (exact 2-decimal integer-hundredths formatting) across `FuelMileagePage`, `DashboardPage`, `ExpensesPage`, `DynamicExpenseForm`, `MotoTrackContext`, `buildTimelineEvents`, and `whatsapp.ts`; summed `totalQuantity` in integer hundredths; rounded `totalCost` identically to `ExpenseRecord.amount`; switched `avgEfficiency` to true distance-weighted `totalCycleDist / totalCycleQty`; aligned `fuelCostPerKm` (`null` → `—`) between `DashboardPage` and `FuelMileagePage`; added regression test in `tests/mototrack.test.ts`.
+- `url-crypto` — Added AES-256-GCM encrypted URL path routing (`src/utils/urlCrypto.ts`) using Web Crypto API (`crypto.subtle`), per-browser key (`mototrack_route_key_v1`), fresh 12-byte IV per navigation (`/r/<base64url>`), legacy `#hash` auto-upgrade, `popstate` Back/Forward support, safe tampered-token fallback to `dashboard`, and `public/sw.js` `mototrack-pwa-v5` (skips caching unique `/r/*` paths).
+- `74acd46` — Committed & pushed full QA audit fixes, mobile nav center `+` quick-add, exact 2-decimal fuel quantity reconciliation (`formatFuelQuantity()`), distance-weighted `avgEfficiency`, unified `cost/km`, and KB doc updates (deployed to `https://mototrack360.vercel.app`).
 
 ## 2026-12-28
 

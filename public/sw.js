@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mototrack-pwa-v4';
+const CACHE_NAME = 'mototrack-pwa-v5';
 const APP_SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/icon-192.svg', '/icon-512.svg'];
 
 self.addEventListener('install', (event) => {
@@ -25,10 +25,16 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     fetch(event.request)
       .then((response) => {
-        const clone = response.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone)).catch(() => undefined);
+        if (!url.pathname.startsWith('/r/')) {
+          const clone = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone)).catch(() => undefined);
+        }
         return response;
       })
-      .catch(() => caches.match(event.request).then((cached) => cached || caches.match('/index.html')))
+      .catch(() =>
+        url.pathname.startsWith('/r/')
+          ? caches.match('/index.html')
+          : caches.match(event.request).then((cached) => cached || caches.match('/index.html'))
+      )
   );
 });

@@ -28,54 +28,97 @@ import { SettingsPage } from './pages/SettingsPage';
 import { TimelinePage } from './pages/TimelinePage';
 import { MotoTrackProvider, useMotoTrack } from './store/MotoTrackContext';
 import type { PageId } from './types';
+import {
+  decryptRoutePath,
+  encryptRoutePath,
+  isEncryptedPathname,
+  parseLegacyHashRoute,
+} from './utils/urlCrypto';
 
-const VALID_PAGES: PageId[] = [
-  'dashboard',
-  'my-bike',
-  'expenses',
-  'fuel',
-  'odometer',
-  'maintenance',
-  'accessories',
-  'documents',
-  'timeline',
-  'analytics',
-  'reminders',
-  'settings',
-];
-
-function parseHashPage(): { page: PageId; action?: string } {
-  const raw = window.location.hash.replace(/^#/, '');
-  const [pagePart, queryPart] = raw.split('?');
-  const page = VALID_PAGES.includes(pagePart as PageId) ? (pagePart as PageId) : 'dashboard';
-  const params = new URLSearchParams(queryPart || '');
-  return { page, action: params.get('action') || undefined };
+function actionToQuickModal(
+  page: PageId,
+  action?: string
+): 'expense' | 'fuel' | 'maintenance' | null {
+  if (action !== 'add') return null;
+  if (page === 'expenses') return 'expense';
+  if (page === 'fuel' || page === 'maintenance') return page;
+  return null;
 }
 
 const MotoTrackAppInner: React.FC = () => {
   const { visitorTourDone, completeVisitorTour, currentUser, activeVehicle } = useMotoTrack();
-  const initial = parseHashPage();
-  const [activePage, setActivePage] = useState<PageId>(initial.page);
+  const initialLegacy = parseLegacyHashRoute(window.location.hash);
+  const needsAsyncDecrypt = isEncryptedPathname(window.location.pathname) && !initialLegacy;
+  const [routeResolved, setRouteResolved] = useState(!needsAsyncDecrypt);
+  const [activePage, setActivePage] = useState<PageId>(initialLegacy?.page ?? 'dashboard');
   const [searchQuery, setSearchQuery] = useState('');
   const [quickModal, setQuickModal] = useState<
     'expense' | 'fuel' | 'maintenance' | 'vehicle' | 'install' | null
-  >(
-    initial.action === 'add' &&
-      (initial.page === 'expenses' || initial.page === 'fuel' || initial.page === 'maintenance')
-      ? initial.page === 'expenses'
-        ? 'expense'
-        : initial.page
-      : null
-  );
+  >(actionToQuickModal(initialLegacy?.page ?? 'dashboard', initialLegacy?.action));
 
   useEffect(() => {
-    const onHashChange = () => {
-      const parsed = parseHashPage();
-      setActivePage(parsed.page);
+    let active = true;
+
+    const resolveCurrentUrl = async (replaceIfPlain: boolean) => {
+      const legacy = parseLegacyHashRoute(window.location.hash);
+      if (legacy) {
+        if (!active) return;
+        setActivePage(legacy.page);
+        const modal = actionToQuickModal(legacy.page, legacy.action);
+        if (modal) setQuickModal(modal);
+        const encrypted = await encryptRoutePath(legacy);
+        if (active) {
+          window.history.replaceState(null, '', encrypted);
+          setRouteResolved(true);
+        }
+        return;
+      }
+
+      if (isEncryptedPathname(window.location.pathname)) {
+        const decrypted = await decryptRoutePath(window.location.pathname);
+        if (!active) return;
+        if (decrypted) {
+          setActivePage(decrypted.page);
+          const modal = actionToQuickModal(decrypted.page, decrypted.action);
+          if (modal) setQuickModal(modal);
+        } else {
+          setActivePage('dashboard');
+          const encrypted = await encryptRoutePath({ page: 'dashboard' });
+          if (active) window.history.replaceState(null, '', encrypted);
+        }
+        setRouteResolved(true);
+        return;
+      }
+
+      if (replaceIfPlain) {
+        const encrypted = await encryptRoutePath({ page: 'dashboard' });
+        if (active) window.history.replaceState(null, '', encrypted);
+      } else {
+        setActivePage('dashboard');
+      }
+      if (active) setRouteResolved(true);
     };
+
+    void resolveCurrentUrl(true);
+
+    const onPopState = () => {
+      void resolveCurrentUrl(false);
+    };
+    const onHashChange = () => {
+      void resolveCurrentUrl(true);
+    };
+    window.addEventListener('popstate', onPopState);
     window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
+    return () => {
+      active = false;
+      window.removeEventListener('popstate', onPopState);
+      window.removeEventListener('hashchange', onHashChange);
+    };
   }, []);
+
+  if (!routeResolved) {
+    return null;
+  }
 
   // 1. First Visit: Product Introduction & Tour
   if (!visitorTourDone) {
@@ -105,7 +148,9 @@ const MotoTrackAppInner: React.FC = () => {
   // 6. Personalized Dashboard & Full App
   const navigate = (page: PageId) => {
     setActivePage(page);
-    window.location.hash = page;
+    void encryptRoutePath({ page }).then((encryptedPath) => {
+      window.history.pushState(null, '', encryptedPath);
+    });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 

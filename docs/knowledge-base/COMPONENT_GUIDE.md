@@ -44,6 +44,7 @@ Last reviewed: `2026-12-28`
 | File | Responsibility |
 |---|---|
 | `calculations.ts` | `formatCurrency`, `formatFuelQuantity`, `computeFuelStats`, `computeDistanceTravelled`, `computeVehicleMetrics`, `computeExpenseSummaries`, `buildVehicleReminders`, `buildTimelineEvents`, `downloadCSV` |
+| `urlCrypto.ts` | `encryptRoutePath`, `decryptRoutePath`, `parseLegacyHashRoute`, `isEncryptedPathname` (Web Crypto AES-256-GCM URL route encryption) |
 | `maintenanceEngine.ts` | `getDefaultScheduleForVehicle`, `validateServiceScheduleItem`, `evaluateServiceSchedule`, `parseManualScheduleText`, date diff/add helpers |
 | `vehicleHealth.ts` | `computeVehicleHealth` (8 component specs; KM & time worst-ratio evaluation) |
 | `dbMerge.ts` | `mergeDatabases` (bidirectional per-record + tombstone merge) |

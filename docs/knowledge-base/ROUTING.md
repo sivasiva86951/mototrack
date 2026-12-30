@@ -1,8 +1,13 @@
 # Routing & Onboarding Gates
 
-Last reviewed: `2026-12-28` · Source: [`src/App.tsx`](../../src/App.tsx).
+Last reviewed: `2026-12-30` · Sources: [`src/App.tsx`](../../src/App.tsx), [`src/utils/urlCrypto.ts`](../../src/utils/urlCrypto.ts), [`public/sw.js`](../../public/sw.js).
 
-MotoTrack uses **lightweight hash routing** (`window.location.hash`), not React Router. Vercel serves `index.html` for all paths via `vercel.json`.
+MotoTrack uses **AES-256-GCM encrypted URL paths** (`/r/<base64url(iv + ciphertext+tag)>`) managed with the History API (`pushState` / `replaceState` / `popstate`), without React Router. Vercel serves `index.html` for all paths via `vercel.json`.
+
+- **Per-browser key**: Generated via Web Crypto (`crypto.subtle`) and persisted in `localStorage` under `mototrack_route_key_v1` (no hardcoded secret in client bundles). Each navigation uses a fresh random 12-byte IV, so URLs reveal no plaintext page names or actions in the address bar, screenshots, or browser history.
+- **Backward compatibility**: Legacy plaintext hashes (`#expenses`, `#fuel?action=add`) are still parsed on load and immediately replaced with encrypted `/r/<token>` paths via `history.replaceState`.
+- **Cross-device / tampered tokens**: Undecryptable tokens safely fall back to `dashboard` with a fresh encrypted URL. (Encrypted links are device/browser-scoped; shareable deep links across devices are not supported by design.)
+- **Service Worker caching**: `public/sw.js` (`mototrack-pwa-v5`) skips caching individual `/r/*` responses to prevent CacheStorage bloat and serves cached `/index.html` offline.
 
 ## Pre-App Gates (Evaluated in Order)
 
@@ -13,9 +18,9 @@ MotoTrack uses **lightweight hash routing** (`window.location.hash`), not React 
 5. `currentUser.onboardingState === 'FUEL_SETUP_PENDING'` → `<InitialFuelSetup />`
 6. Otherwise → `<AppShell>` + active page + quick-add modals (`expense`, `fuel`, `maintenance`, `vehicle`, `install`).
 
-## Hash Routes (`PageId`)
+## Logical Route IDs (`PageId`, Encrypted as `/r/<token>`)
 
-| Hash | `PageId` | Screen |
+| Legacy Hash | `PageId` | Screen |
 |---|---|---|
 | `#dashboard` (default) | `dashboard` | `DashboardPage` |
 | `#my-bike` | `my-bike` | `MyBikePage` |
@@ -30,8 +35,8 @@ MotoTrack uses **lightweight hash routing** (`window.location.hash`), not React 
 | `#reminders` | `reminders` | `RemindersPage` |
 | `#settings` | `settings` | `SettingsPage` |
 
-Invalid hashes fall back to `dashboard`. `hashchange` updates `activePage`.
+Invalid hashes or undecryptable `/r/<token>` paths fall back safely to `dashboard` with a fresh encrypted URL.
 
 ## Mobile Bottom Navigation
 
-Primary quick tabs rendered in `AppShell.tsx` (with center quick-add `+` button); remaining routes open via the responsive drawer (`Sheet`/slide-out menu).
+6-slot fixed bottom bar in `AppShell.tsx`: `Home` | `Fuel` | `Spend` | `+` (elevated quick-add) | `Service` | `Docs`; remaining routes open via the responsive drawer.
