@@ -355,6 +355,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({ onOpenAddMaint
             <button
               type="button"
               onClick={() => setConfigOpen(false)}
+              aria-label="Close service config"
               className="p-1 rounded-lg text-outline hover:text-on-surface"
             >
               <X className="w-4 h-4" />
@@ -1234,7 +1235,12 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({ onOpenAddMaint
                     )}
                     <button
                       type="button"
-                      onClick={() => deleteVehicleDocument(doc.id)}
+                      onClick={() =>
+                        setConfirmDelete({
+                          label: `Delete manual "${doc.fileName}"?`,
+                          onConfirm: () => deleteVehicleDocument(doc.id),
+                        })
+                      }
                       aria-label="Delete manual"
                       className="p-1 rounded-lg text-outline hover:text-error hover:bg-error-container/20"
                     >

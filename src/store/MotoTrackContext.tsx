@@ -37,6 +37,7 @@ import type {
   VehicleDocument,
   VehicleProfile,
 } from '../types';
+import { formatFuelQuantity } from '../utils/calculations';
 import { getDefaultScheduleForVehicle } from '../utils/maintenanceEngine';
 import { processManualFile } from '../utils/manualExtractor';
 
@@ -1296,7 +1297,7 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       id: 'exp_fuel_' + stamp,
       userId: currentUser.id,
       vehicleId: activeVehicle.id,
-      title: `${log.station} (${log.quantity.toFixed(1)} ${activeVehicle.fuelType === 'Electric' ? 'kWh' : 'L'})`,
+      title: `${log.station} (${formatFuelQuantity(log.quantity)} ${activeVehicle.fuelType === 'Electric' ? 'kWh' : 'L'})`,
       category: activeVehicle.fuelType === 'Electric' ? 'EV Charging' : 'Fuel / Petrol / Diesel',
       categoryId: activeVehicle.fuelType === 'Electric' ? 'ev_charging' : 'fuel',
       amount: totalCost,
@@ -1373,7 +1374,7 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       const linkedOdoId = id.replace(/^fuel_/, 'odo_f_');
       const vehicle = prev.vehicles.find((v) => v.id === existing.vehicleId);
       const qtyUnit = vehicle?.fuelType === 'Electric' ? 'kWh' : 'L';
-      const nextExpTitle = `${updated.station} (${updated.quantity.toFixed(1)} ${qtyUnit})`;
+      const nextExpTitle = `${updated.station} (${formatFuelQuantity(updated.quantity)} ${qtyUnit})`;
       const hasExactExpMatch = prev.expenses.some((e) => e.id === linkedExpId);
       const audit = makeAuditEntry(
         existing.vehicleId,
@@ -1738,32 +1739,75 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       paymentMethod: 'UPI',
       createdAt: nowIso,
     };
-    setDb((prev) => ({
-      ...prev,
-      accessories: [newAcc, ...prev.accessories],
-      expenses: [linkedExp, ...prev.expenses],
-    }));
+    setDb((prev) => {
+      const audit = makeAuditEntry(
+        activeVehicle.id,
+        'accessory',
+        newAcc.id,
+        `${newAcc.name} (${newAcc.brand})`,
+        'Created',
+        null,
+        {
+          name: newAcc.name,
+          brand: newAcc.brand,
+          cost: newAcc.cost,
+          date: newAcc.date,
+          shop: newAcc.shop,
+          warranty: newAcc.warranty,
+        },
+        prev.vehicles
+      );
+      return {
+        ...prev,
+        accessories: [newAcc, ...prev.accessories],
+        expenses: [linkedExp, ...prev.expenses],
+        auditLogs: audit ? [audit, ...(prev.auditLogs || [])] : prev.auditLogs || [],
+      };
+    });
   };
 
   const updateAccessory = (id: string, patch: Partial<AccessoryRecord>) => {
     const linkedExpId = id.replace(/^acc_/, 'exp_acc_');
     setDb((prev) => {
       const existing = prev.accessories.find((a) => a.id === id);
-      const nextName = patch.name ?? existing?.name ?? '';
-      const nextBrand = patch.brand ?? existing?.brand ?? '';
+      if (!existing) return prev;
+      const updated = { ...existing, ...patch };
+      const audit = makeAuditEntry(
+        existing.vehicleId,
+        'accessory',
+        id,
+        `${updated.name} (${updated.brand})`,
+        'Updated',
+        {
+          name: existing.name,
+          brand: existing.brand,
+          cost: existing.cost,
+          date: existing.date,
+          warranty: existing.warranty,
+        },
+        {
+          name: updated.name,
+          brand: updated.brand,
+          cost: updated.cost,
+          date: updated.date,
+          warranty: updated.warranty,
+        },
+        prev.vehicles
+      );
       return {
         ...prev,
-        accessories: prev.accessories.map((a) => (a.id === id ? { ...a, ...patch } : a)),
+        accessories: prev.accessories.map((a) => (a.id === id ? updated : a)),
         expenses: prev.expenses.map((e) =>
           e.id === linkedExpId
             ? {
                 ...e,
-                title: `${nextName} (${nextBrand})`,
-                amount: patch.cost ?? e.amount,
-                date: patch.date ?? e.date,
+                title: `${updated.name} (${updated.brand})`,
+                amount: updated.cost,
+                date: updated.date,
               }
             : e
         ),
+        auditLogs: audit ? [audit, ...(prev.auditLogs || [])] : prev.auditLogs || [],
       };
     });
   };

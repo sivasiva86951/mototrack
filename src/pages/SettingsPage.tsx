@@ -8,7 +8,7 @@ import { BackupSyncPanel } from '../components/BackupSyncPanel';
 import { ShadcnSelect } from '../components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
 import { useActiveVehicle } from '../store/MotoTrackContext';
-import { getDefaultThemeForVehicleType, VEHICLE_THEMES } from '../themes';
+import { getDefaultThemeForVehicleType, VEHICLE_CATEGORIES, VEHICLE_THEMES } from '../themes';
 import type { FuelType, ThemeId, VehicleType } from '../types';
 import { compressImageFile } from '../utils/imageUtils';
 import {
@@ -96,6 +96,7 @@ export const SettingsPage: React.FC = () => {
       const check = validateIndianRegistration(formattedReg, { existingNormalized: otherNorms });
       if (!check.valid) {
         setRegError(check.error || 'Invalid registration number.');
+        toast.error(check.error || 'Invalid registration number (check Vehicle tab).');
         return;
       }
       formattedReg = check.formatted;
@@ -150,8 +151,11 @@ export const SettingsPage: React.FC = () => {
       if (typeof reader.result === 'string') {
         const ok = importStateJson(reader.result);
         if (ok) {
+          toast.success('Backup restored successfully');
           setSavedBanner(true);
           setTimeout(() => setSavedBanner(false), 2500);
+        } else {
+          toast.error('Invalid or corrupted backup file.');
         }
       }
     };
@@ -364,20 +368,15 @@ export const SettingsPage: React.FC = () => {
                       setVehicleType(vt);
                       setThemeId(getDefaultThemeForVehicleType(vt));
                     }}
-                    options={[
-                      { value: 'motorcycle', label: 'Naked / Street Bike' },
-                      { value: 'superbike', label: 'Superbike / Racing' },
-                      { value: 'cruiser', label: 'Cruiser / Touring' },
-                      { value: 'scooter', label: 'Scooter / Commuter' },
-                      { value: 'ev', label: 'Electric Vehicle (EV)' },
-                      { value: 'car', label: 'Car / SUV' },
-                    ]}
+                    options={VEHICLE_CATEGORIES.map((c) => ({ value: c.id, label: c.label }))}
                   />
                 </div>
                 <label className="flex flex-col gap-1">
                   <span className="font-label text-label-sm text-on-surface-variant">Model Year</span>
                   <input
                     type="number"
+                    min="1900"
+                    max="2100"
                     value={year}
                     onChange={(e) => setYear(e.target.value)}
                     className="h-[34px] w-full rounded-lg bg-surface-container-lowest border border-input px-2.5 font-mono text-xs text-on-surface"
@@ -420,6 +419,7 @@ export const SettingsPage: React.FC = () => {
                   </span>
                   <input
                     type="number"
+                    min="0"
                     value={purchasePrice}
                     onChange={(e) => setPurchasePrice(e.target.value)}
                     className="h-[34px] w-full rounded-lg bg-surface-container-lowest border border-input px-2.5 font-mono text-xs text-on-surface"
@@ -431,6 +431,7 @@ export const SettingsPage: React.FC = () => {
                   </span>
                   <input
                     type="number"
+                    min="0"
                     value={odometer}
                     onChange={(e) => setOdometer(e.target.value)}
                     className="h-[34px] w-full rounded-lg bg-surface-container-lowest border border-input px-2.5 font-mono text-xs text-on-surface"
@@ -581,6 +582,7 @@ export const SettingsPage: React.FC = () => {
                   </span>
                   <input
                     type="number"
+                    min="100"
                     value={periodicServiceKm}
                     onChange={(e) => setPeriodicServiceKm(e.target.value)}
                     className="h-[34px] w-full rounded-lg bg-surface-container-lowest border border-input px-2.5 font-mono text-xs text-on-surface"
@@ -592,6 +594,7 @@ export const SettingsPage: React.FC = () => {
                   </span>
                   <input
                     type="number"
+                    min="100"
                     value={engineOilKm}
                     onChange={(e) => setEngineOilKm(e.target.value)}
                     className="h-[34px] w-full rounded-lg bg-surface-container-lowest border border-input px-2.5 font-mono text-xs text-on-surface"
@@ -603,6 +606,7 @@ export const SettingsPage: React.FC = () => {
                   </span>
                   <input
                     type="number"
+                    min="50"
                     value={chainLubeKm}
                     onChange={(e) => setChainLubeKm(e.target.value)}
                     className="h-[34px] w-full rounded-lg bg-surface-container-lowest border border-input px-2.5 font-mono text-xs text-on-surface"

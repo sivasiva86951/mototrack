@@ -22,7 +22,7 @@ import {
   parseStationName,
 } from '../config/fuelStations';
 import { useActiveVehicle } from '../store/MotoTrackContext';
-import { computeFuelStats, formatCurrency } from '../utils/calculations';
+import { computeFuelStats, formatCurrency, formatFuelQuantity } from '../utils/calculations';
 import { buildFuelWhatsAppMessage, openWhatsAppNotification } from '../utils/whatsapp';
 
 interface FuelMileagePageProps {
@@ -81,7 +81,7 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
         .map((r) => ({
           date: r.date.slice(5),
           spent: Math.round(r.totalCost),
-          qty: Number(r.quantity.toFixed(1)),
+          qty: Number(formatFuelQuantity(r.quantity)),
           efficiency: r.computedEfficiency ?? 0,
         })),
     [stats.rows]
@@ -122,7 +122,7 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
               </span>
             </div>
             <span className="font-mono text-[10px] text-outline tabular-nums shrink-0">
-              {stats.totalQuantity.toFixed(1)}{qtyUnit}
+              {formatFuelQuantity(stats.totalQuantity)} {qtyUnit}
             </span>
           </div>
           <div className="rounded-lg bg-card border border-border px-2.5 py-2 flex items-center justify-between gap-1.5 min-w-0">
@@ -180,7 +180,7 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
             {formatCurrency(stats.totalSpent, sym)}
           </h3>
           <p className="text-[10px] sm:text-body-sm text-outline mt-0.5 truncate">
-            {stats.totalQuantity.toFixed(1)} {qtyUnit} · {formatCurrency(monthSpent, sym)} this mo
+            {formatFuelQuantity(stats.totalQuantity)} {qtyUnit} · {formatCurrency(monthSpent, sym)} this mo
           </p>
         </article>
         <article className="mt-kpi-card p-2.5 sm:p-3">
@@ -225,10 +225,10 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
             Cost / {distUnit}
           </span>
           <h3 className="font-headline text-sm sm:text-headline-md font-bold text-on-surface tabular-nums mt-0.5">
-            {costPerKm !== null ? `${sym}${costPerKm.toFixed(2)}/${distUnit}` : `${sym}0/${distUnit}`}
+            {costPerKm !== null ? `${sym}${costPerKm.toFixed(2)}/${distUnit}` : '—'}
           </h3>
           <p className="text-[10px] sm:text-body-sm text-outline mt-0.5 truncate">
-            {stats.avgPricePerUnit !== null ? `Avg ${sym}${stats.avgPricePerUnit.toFixed(2)}/${qtyUnit}` : `${sym}0/${qtyUnit}`}
+            {stats.avgPricePerUnit !== null ? `Avg ${sym}${stats.avgPricePerUnit.toFixed(2)}/${qtyUnit}` : 'Needs 2 refills'}
           </p>
         </article>
         <article className="mt-kpi-card p-2.5 sm:p-3">
@@ -241,7 +241,7 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
               : `${sym}0`}
           </h3>
           <p className="text-[10px] sm:text-body-sm text-outline mt-0.5 truncate">
-            {lastRefill ? `${lastRefill.quantity.toFixed(1)} ${qtyUnit} · ${lastRefill.date}` : 'Log first refill'}
+            {lastRefill ? `${formatFuelQuantity(lastRefill.quantity)} ${qtyUnit} · ${lastRefill.date}` : 'Log first refill'}
           </p>
         </article>
       </section>
@@ -301,19 +301,19 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
                   <linearGradient id="fuelSpendGrad" x1="0" y1="0" x2="0" y2="1">
                     <stop
                       offset="5%"
-                      stopColor={chartMetric === 'spent' ? '#ff5a1f' : '#4ade80'}
-                      stopOpacity={0.35}
+                      stopColor={chartMetric === 'spent' ? 'var(--rl-primary-container)' : 'var(--mt-success)'}
+                      stopOpacity={0.32}
                     />
                     <stop
                       offset="95%"
-                      stopColor={chartMetric === 'spent' ? '#ff5a1f' : '#4ade80'}
+                      stopColor={chartMetric === 'spent' ? 'var(--rl-primary-container)' : 'var(--mt-success)'}
                       stopOpacity={0.0}
                     />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.15)" vertical={false} />
-                <XAxis dataKey="date" tick={{ fill: '#94a3b8', fontSize: 10 }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fill: '#94a3b8', fontSize: 10 }} axisLine={false} tickLine={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.18)" vertical={false} />
+                <XAxis dataKey="date" tick={{ fill: 'var(--rl-outline)', fontSize: 10 }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fill: 'var(--rl-outline)', fontSize: 10 }} axisLine={false} tickLine={false} />
                 <Tooltip
                   formatter={(val) =>
                     chartMetric === 'spent'
@@ -325,7 +325,7 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
                 <Area
                   type="monotone"
                   dataKey={chartMetric === 'spent' ? 'spent' : 'efficiency'}
-                  stroke={chartMetric === 'spent' ? '#ff5a1f' : '#4ade80'}
+                  stroke={chartMetric === 'spent' ? 'var(--rl-primary-container)' : 'var(--mt-success)'}
                   strokeWidth={2}
                   fill="url(#fuelSpendGrad)"
                 />
@@ -386,7 +386,7 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
                     <span>·</span>
                     <span>{l.odometer.toLocaleString()} {distUnit}</span>
                     <span>·</span>
-                    <span>{l.quantity.toFixed(1)} {qtyUnit} @ {sym}{l.pricePerUnit.toFixed(1)}</span>
+                    <span>{formatFuelQuantity(l.quantity)} {qtyUnit} @ {sym}{l.pricePerUnit.toFixed(2)}</span>
                   </div>
                 </div>
                 <span className="font-headline text-sm font-bold text-primary tabular-nums shrink-0">
@@ -478,15 +478,15 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
         <table className="w-full text-left border-collapse min-w-[640px]">
           <thead className="sticky top-0 z-10 bg-surface-container-high shadow-xs">
             <tr className="border-b border-border text-label-sm text-outline">
-              <th className="py-2 px-5 font-medium">Date</th>
-              <th className="py-2 px-4 font-medium">Station</th>
-              <th className="py-2 px-4 font-medium">Odometer</th>
-              <th className="py-2 px-4 font-medium">Quantity</th>
-              <th className="py-2 px-4 font-medium">Rate</th>
-              <th className="py-2 px-4 font-medium">Type</th>
-              <th className="py-2 px-4 font-medium">Efficiency</th>
-              <th className="py-2 px-5 font-medium text-right">Total</th>
-              <th className="py-2 px-4 font-medium text-right">Action</th>
+              <th className="py-2 px-3 font-medium">Date</th>
+              <th className="py-2 px-3 font-medium">Station</th>
+              <th className="py-2 px-3 font-medium">Odometer</th>
+              <th className="py-2 px-3 font-medium">Quantity</th>
+              <th className="py-2 px-3 font-medium">Rate</th>
+              <th className="py-2 px-3 font-medium">Type</th>
+              <th className="py-2 px-3 font-medium">Efficiency</th>
+              <th className="py-2 px-3 font-medium text-right">Total</th>
+              <th className="py-2 px-3 font-medium text-right">Action</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-outline-variant/30 text-body-sm">
@@ -586,7 +586,10 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
                               toast.error('Location is required.');
                               return;
                             }
-                            if (!draft.date || q <= 0 || r <= 0 || o < 0) return;
+                            if (!draft.date || Number.isNaN(q) || q <= 0 || Number.isNaN(r) || r <= 0 || Number.isNaN(o) || o < 0) {
+                              toast.error('Enter valid date, odometer (≥ 0), quantity (> 0), and rate (> 0).');
+                              return;
+                            }
                             updateFuelLog(l.id, {
                               date: draft.date,
                               station: composeStationName(draft.stationBrand, draft.stationLocation),
@@ -624,7 +627,7 @@ export const FuelMileagePage: React.FC<FuelMileagePageProps> = ({ onOpenAddFuel 
                       {l.odometer.toLocaleString()} {distUnit}
                     </td>
                     <td className="py-2.5 px-3 font-mono text-mono-sm text-on-surface tabular-nums">
-                      {l.quantity.toFixed(1)} {qtyUnit}
+                      {formatFuelQuantity(l.quantity)} {qtyUnit}
                     </td>
                     <td className="py-2.5 px-3 font-mono text-mono-sm text-on-surface-variant tabular-nums">
                       {sym}{l.pricePerUnit.toFixed(2)}

@@ -21,6 +21,15 @@ export function formatCurrency(amount: number, symbol = '₹'): string {
   return `${symbol}${Math.round(amount).toLocaleString(locale)}`;
 }
 
+/**
+ * Formats fuel/EV quantity to exact 2 decimals using integer hundredths
+ * so summed displayed rows always reconcile identically with summary cards.
+ */
+export function formatFuelQuantity(quantity: number): string {
+  const hundredths = Math.round((Number(quantity) || 0) * 100);
+  return (hundredths / 100).toFixed(2);
+}
+
 export function computeFuelStats(
   fuelLogs: FuelRecord[],
   isEV: boolean,
@@ -40,10 +49,13 @@ export function computeFuelStats(
 
   const asc = [...fuelLogs].sort((a, b) => a.odometer - b.odometer || a.date.localeCompare(b.date));
   let lastFullOdo: number | null = null;
-  let pooledQty = 0;
+  let pooledQtyHundredths = 0;
+  let totalCycleDist = 0;
+  let totalCycleQty = 0;
   const effMap = new Map<string, number | null>();
 
   for (const log of asc) {
+    const qtyHundredths = Math.round((Number(log.quantity) || 0) * 100);
     if (lastFullOdo === null) {
       if (log.fullTank) {
         lastFullOdo = log.odometer;
@@ -52,16 +64,19 @@ export function computeFuelStats(
       continue;
     }
 
-    pooledQty += log.quantity;
+    pooledQtyHundredths += qtyHundredths;
     if (log.fullTank) {
       const dist = log.odometer - lastFullOdo;
+      const pooledQty = pooledQtyHundredths / 100;
       if (dist > 0 && pooledQty > 0) {
         effMap.set(log.id, Number((dist / pooledQty).toFixed(2)));
+        totalCycleDist += dist;
+        totalCycleQty += pooledQty;
       } else {
         effMap.set(log.id, null);
       }
       lastFullOdo = log.odometer;
-      pooledQty = 0;
+      pooledQtyHundredths = 0;
     } else {
       effMap.set(log.id, null);
     }
@@ -76,7 +91,10 @@ export function computeFuelStats(
     } else if (eff !== null) {
       efficiencyLabel = `${eff.toFixed(1)} ${effUnit}`;
     }
-    const cost = log.totalAmount ?? log.quantity * log.pricePerUnit;
+    const cost =
+      log.totalAmount !== undefined
+        ? Math.round(log.totalAmount)
+        : Math.round(log.quantity * log.pricePerUnit);
     return {
       ...log,
       totalCost: cost,
@@ -86,7 +104,8 @@ export function computeFuelStats(
   });
 
   const totalSpent = rows.reduce((s, r) => s + r.totalCost, 0);
-  const totalQuantity = rows.reduce((s, r) => s + r.quantity, 0);
+  const totalQuantity =
+    rows.reduce((s, r) => s + Math.round((Number(r.quantity) || 0) * 100), 0) / 100;
   const avgPricePerUnit = totalQuantity > 0 ? totalSpent / totalQuantity : null;
 
   const validEffs = rows
@@ -95,6 +114,8 @@ export function computeFuelStats(
 
   let isEstimated = false;
   let fallbackEffs: number[] = [];
+  let fallbackDist = 0;
+  let fallbackQty = 0;
 
   // Fallback for partial-only logs (2+ refills with increasing odometer, no full-tank pair yet)
   if (validEffs.length === 0 && asc.length >= 2) {
@@ -102,9 +123,12 @@ export function computeFuelStats(
       const prev = asc[i - 1];
       const curr = asc[i];
       const dist = curr.odometer - prev.odometer;
-      if (dist > 0 && prev.quantity > 0) {
-        const est = Number((dist / prev.quantity).toFixed(2));
+      const prevQty = Math.round((Number(prev.quantity) || 0) * 100) / 100;
+      if (dist > 0 && prevQty > 0) {
+        const est = Number((dist / prevQty).toFixed(2));
         fallbackEffs.push(est);
+        fallbackDist += dist;
+        fallbackQty += prevQty;
         const row = rows.find((r) => r.id === curr.id);
         if (row) {
           row.computedEfficiency = est;
@@ -119,7 +143,11 @@ export function computeFuelStats(
 
   const effPool = validEffs.length > 0 ? validEffs : fallbackEffs;
   const avgEfficiency =
-    effPool.length > 0 ? effPool.reduce((a, b) => a + b, 0) / effPool.length : null;
+    validEffs.length > 0 && totalCycleQty > 0
+      ? Number((totalCycleDist / totalCycleQty).toFixed(2))
+      : fallbackQty > 0
+        ? Number((fallbackDist / fallbackQty).toFixed(2))
+        : null;
   const bestEfficiency = effPool.length > 0 ? Math.max(...effPool) : null;
   const lowestEfficiency = effPool.length > 0 ? Math.min(...effPool) : null;
 
@@ -306,9 +334,7 @@ export function computeVehicleMetrics(
     fuelStats.avgEfficiency > 0 &&
     fuelStats.avgPricePerUnit !== null
       ? fuelStats.avgPricePerUnit / fuelStats.avgEfficiency
-      : distanceTravelled !== null && distanceTravelled > 0 && energySpent > 0
-        ? energySpent / distanceTravelled
-        : null;
+      : null;
 
   const fuelPlusMaintCostPerKm =
     distanceTravelled !== null && distanceTravelled > 0 && energySpent + maintTotal > 0
@@ -587,7 +613,7 @@ export function buildTimelineEvents(
       odometer: f.odometer,
       amount: f.totalAmount ?? Math.round(f.quantity * f.pricePerUnit),
       title: `${vehicle.fuelType === 'Electric' ? 'Charged' : 'Refilled'} at ${f.station}`,
-      description: `${f.quantity.toFixed(1)} ${vehicle.fuelType === 'Electric' ? 'kWh' : 'L'} · ${f.fullTank ? 'Full tank' : 'Partial'}`,
+      description: `${formatFuelQuantity(f.quantity)} ${vehicle.fuelType === 'Electric' ? 'kWh' : 'L'} · ${f.fullTank ? 'Full tank' : 'Partial'}`,
     });
   });
 

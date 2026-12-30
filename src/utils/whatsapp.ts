@@ -4,7 +4,7 @@ import type {
   ReminderItem,
   VehicleProfile,
 } from '../types';
-import { formatCurrency } from './calculations';
+import { formatCurrency, formatFuelQuantity } from './calculations';
 
 export function normalizeWhatsAppNumber(raw?: string): string {
   const digits = (raw || '').replace(/\D/g, '');
@@ -112,7 +112,7 @@ export function buildFuelWhatsAppMessage(
     `Date: ${fuel.date}`,
     `Station: ${fuel.station}`,
     `Odometer: ${fuel.odometer.toLocaleString('en-IN')} ${distUnit}`,
-    `Quantity: ${fuel.quantity.toFixed(1)} ${unit} (${fuel.fullTank ? 'Full' : 'Partial'})`,
+    `Quantity: ${formatFuelQuantity(fuel.quantity)} ${unit} (${fuel.fullTank ? 'Full' : 'Partial'})`,
     `Rate: ${sym}${fuel.pricePerUnit.toFixed(2)}/${unit}`,
     `*Total Paid: ${formatCurrency(total, sym)}*`,
   ].join('\n');

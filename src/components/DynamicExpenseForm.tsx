@@ -15,6 +15,8 @@ import {
 } from '../config/fuelStations';
 import { useActiveVehicle } from '../store/MotoTrackContext';
 import type { ExpenseRecord } from '../types';
+import { formatFuelQuantity } from '../utils/calculations';
+import { compressImageFile } from '../utils/imageUtils';
 import { formatIndianRegistrationInput } from '../utils/indianRegistration';
 
 interface DynamicExpenseFormProps {
@@ -36,12 +38,16 @@ export const DynamicExpenseForm: React.FC<DynamicExpenseFormProps> = ({
     currentUser,
     activeVehicle,
     vehicleFuelLogs,
+    vehicleMaintenanceLogs,
+    vehicleAccessories,
     addExpense,
     updateExpense,
     addFuelLog,
     updateFuelLog,
     addMaintenanceLog,
+    updateMaintenanceLog,
     addAccessory,
+    updateAccessory,
     updateVehicle,
   } = useActiveVehicle();
 
@@ -191,14 +197,12 @@ export const DynamicExpenseForm: React.FC<DynamicExpenseFormProps> = ({
     });
   };
 
-  const handleReceipt = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleReceipt = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') setReceiptUrl(reader.result);
-    };
-    reader.readAsDataURL(file);
+    e.target.value = '';
+    if (!file || !file.type.startsWith('image/')) return;
+    const compressed = await compressImageFile(file, 1080, 0.78);
+    setReceiptUrl(compressed);
   };
 
   const autoRate = useMemo(() => {
@@ -266,7 +270,7 @@ export const DynamicExpenseForm: React.FC<DynamicExpenseFormProps> = ({
 
     let derivedTitle = String(values.title || '').trim();
     if (isFuelCategory) {
-      derivedTitle = `${composedStation} (${Number(values.quantity).toFixed(1)} ${config.id === 'ev_charging' ? 'kWh' : 'L'})`;
+      derivedTitle = `${composedStation} (${formatFuelQuantity(Number(values.quantity))} ${config.id === 'ev_charging' ? 'kWh' : 'L'})`;
     } else if (!derivedTitle) {
       if (config.id === 'insurance') {
         derivedTitle = `${values.insuranceCompany} · ${values.policyType}`;
@@ -321,6 +325,29 @@ export const DynamicExpenseForm: React.FC<DynamicExpenseFormProps> = ({
             pricePerUnit: Number((effectiveAmount / qty).toFixed(2)),
             totalAmount: effectiveAmount,
             fullTank: Boolean(values.fullTank),
+          });
+        }
+      } else if (initialExpense.id.startsWith('exp_maint_')) {
+        const maintId = initialExpense.id.replace(/^exp_maint_/, 'maint_');
+        if (vehicleMaintenanceLogs.some((m) => m.id === maintId)) {
+          updateMaintenanceLog(maintId, {
+            serviceType: derivedTitle,
+            date: effectiveDate,
+            odometer: effectiveOdo ?? activeVehicle.odometer,
+            partsCost: effectiveAmount,
+            labourCost: 0,
+            ...(values.serviceCenter ? { serviceCenter: String(values.serviceCenter) } : {}),
+          });
+        }
+      } else if (initialExpense.id.startsWith('exp_acc_')) {
+        const accId = initialExpense.id.replace(/^exp_acc_/, 'acc_');
+        if (vehicleAccessories.some((a) => a.id === accId)) {
+          const cleanName = derivedTitle.replace(/\s*\([^)]*\)$/, '').trim() || derivedTitle;
+          updateAccessory(accId, {
+            name: cleanName,
+            cost: effectiveAmount,
+            date: effectiveDate,
+            ...(values.brand ? { brand: String(values.brand) } : {}),
           });
         }
       }
@@ -427,14 +454,17 @@ export const DynamicExpenseForm: React.FC<DynamicExpenseFormProps> = ({
 
           if (def.type === 'checkbox') {
             return (
-              <label key={key} className="sm:col-span-2 flex items-center gap-2 pt-1 cursor-pointer">
+              <label
+                key={key}
+                className="flex items-center gap-2 self-end h-[34px] px-2.5 rounded-lg bg-surface-container-low border border-border cursor-pointer"
+              >
                 <input
                   type="checkbox"
                   checked={Boolean(values[key])}
                   onChange={(e) => setField(key, e.target.checked)}
                   className="rounded-sm bg-surface-container-lowest border-outline-variant text-primary-container"
                 />
-                <span className="text-xs text-on-surface">{displayLabel}</span>
+                <span className="text-xs text-on-surface truncate">{displayLabel}</span>
               </label>
             );
           }
@@ -500,12 +530,13 @@ export const DynamicExpenseForm: React.FC<DynamicExpenseFormProps> = ({
                 <input
                   type={def.type}
                   step={def.step}
+                  min={def.type === 'number' ? '0' : undefined}
                   value={String(values[key] ?? '')}
                   onChange={(e) => setField(key, e.target.value)}
                   placeholder={def.placeholder}
-                  className={`w-full rounded-xl bg-surface-container-lowest border px-3 py-2 text-sm text-on-surface focus:outline-none ${
+                  className={`w-full h-[34px] rounded-lg bg-surface-container-lowest border px-2.5 text-xs text-on-surface focus:outline-none ${
                     def.type === 'number' || def.type === 'date' ? 'font-mono' : ''
-                  } ${err ? 'border-error' : 'border-outline-variant/60 focus:border-primary'}`}
+                  } ${err ? 'border-error' : 'border-input focus:border-primary'}`}
                 />
               )}
               {err && <span className="text-[11px] text-error">{err}</span>}

@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { AlertTriangle, Camera, Check, Gauge, History, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { toast } from 'sonner';
 import { AuditHistoryModal } from '../components/AuditHistoryModal';
 import { ConfirmDialog } from '../components/ui/confirm-dialog';
 import { Pagination, usePagination } from '../components/ui/pagination';
@@ -186,6 +187,7 @@ export const OdometerPage: React.FC = () => {
                         notes: editDraft.notes.trim() || undefined,
                       });
                       if (res.ok) setEditingId(null);
+                      else toast.error(res.error || 'Could not update reading.');
                     }}
                     className="px-3 py-1 rounded-lg bg-primary-container text-white text-xs font-medium"
                   >
@@ -266,12 +268,12 @@ export const OdometerPage: React.FC = () => {
         <table className="w-full text-left border-collapse min-w-[600px]">
           <thead className="sticky top-0 z-10 bg-surface-container-high shadow-xs">
             <tr className="border-b border-border text-label-sm text-outline">
-              <th className="py-2 px-5 font-medium">Date</th>
-              <th className="py-2 px-4 font-medium">Odometer Value</th>
-              <th className="py-2 px-4 font-medium">Source</th>
-              <th className="py-2.5 px-3 font-medium">Notes</th>
-              <th className="py-2.5 px-3 font-medium text-right">Meter</th>
-              <th className="py-2.5 px-3 font-medium text-right">Actions</th>
+              <th className="py-2 px-3 font-medium">Date</th>
+              <th className="py-2 px-3 font-medium">Odometer Value</th>
+              <th className="py-2 px-3 font-medium">Source</th>
+              <th className="py-2 px-3 font-medium">Notes</th>
+              <th className="py-2 px-3 font-medium text-right">Meter</th>
+              <th className="py-2 px-3 font-medium text-right">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-outline-variant/30 text-body-sm">
@@ -323,6 +325,7 @@ export const OdometerPage: React.FC = () => {
                               notes: editDraft.notes.trim() || undefined,
                             });
                             if (res.ok) setEditingId(null);
+                            else toast.error(res.error || 'Could not update reading.');
                           }}
                           aria-label="Save odometer reading"
                           className="p-1 rounded text-success hover:bg-success/15 mr-1"
@@ -491,11 +494,22 @@ export const OdometerPage: React.FC = () => {
                 />
               </label>
 
-              <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-surface-container-lowest border border-outline-variant/50 text-xs cursor-pointer self-start">
-                <Camera className="w-4 h-4 text-primary" />
-                {meterImage ? 'Meter Photo Attached' : 'Attach Meter Photo (Optional)'}
-                <input type="file" accept="image/*" onChange={handleImage} className="hidden" />
-              </label>
+              <div className="flex items-center gap-3 self-start">
+                <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-surface-container-lowest border border-outline-variant/50 text-xs cursor-pointer">
+                  <Camera className="w-4 h-4 text-primary" />
+                  {meterImage ? 'Meter Photo Attached' : 'Attach Meter Photo (Optional)'}
+                  <input type="file" accept="image/*" onChange={handleImage} className="hidden" />
+                </label>
+                {meterImage && (
+                  <button
+                    type="button"
+                    onClick={() => setMeterImage('')}
+                    className="text-xs text-outline hover:text-error"
+                  >
+                    Remove
+                  </button>
+                )}
+              </div>
 
               <label className="flex items-center gap-2.5 pt-1">
                 <input

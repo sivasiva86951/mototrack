@@ -16,7 +16,7 @@ Last reviewed: `2026-12-28`
 
 ## Lint Warnings (0 Errors)
 
-`oxlint` reports `26` pre-existing non-blocking warnings (`react(purity)` for `new Date()`/`Date.now()` defaults, `react(only-export-components)` on `button.tsx`/`badge.tsx`/`pagination.tsx`/`categoryVisuals.tsx`/`MotoTrackContext.tsx`, `react(set-state-in-effect)` in `AppShell`/`AuthScreen`/`SettingsPage`/`FirebaseStoragePanel`, `react(immutability)`/`react(refs)` in `MotoTrackContext.tsx`).
+`oxlint` reports `28` pre-existing non-blocking warnings (`react(purity)` for `new Date()`/`Date.now()` defaults, `react(only-export-components)` on `button.tsx`/`badge.tsx`/`pagination.tsx`/`categoryVisuals.tsx`/`MotoTrackContext.tsx`, `react(set-state-in-effect)` in `AppShell`/`AuthScreen`/`ExpensesPage`/`SettingsPage`/`FirebaseStoragePanel`, `react(immutability)`/`react(refs)` in `MotoTrackContext.tsx`).
 
 ## Unused / Legacy Files
 

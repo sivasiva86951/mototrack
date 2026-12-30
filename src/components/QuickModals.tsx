@@ -118,57 +118,60 @@ export const AddFuelModal: React.FC<{ onClose: () => void }> = ({ onClose }) => 
     >
       <form onSubmit={handleSubmit} className="flex flex-col">
         <div className="p-5 sm:p-6 flex flex-col gap-4">
-          <div className="grid grid-cols-2 gap-4">
-            <label className="flex flex-col gap-1.5">
+          <div className="grid grid-cols-2 gap-3">
+            <label className="flex flex-col gap-1">
               <span className="text-label-sm text-on-surface-variant">
                 Odometer ({currentUser.distanceUnit})
               </span>
               <input
                 type="number"
+                min="0"
                 required
                 value={odometer}
                 onChange={(e) => setOdometer(e.target.value)}
-                className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3.5 py-2 font-mono text-body-md text-on-surface"
+                className="w-full h-[34px] rounded-lg bg-surface-container-lowest border border-input px-2.5 font-mono text-xs text-on-surface"
               />
             </label>
-            <label className="flex flex-col gap-1.5">
+            <label className="flex flex-col gap-1">
               <span className="text-label-sm text-on-surface-variant">
                 {isEV ? 'Energy (kWh)' : 'Litres'}
               </span>
               <input
                 type="number"
+                min="0.01"
                 step="0.01"
                 required
                 value={quantity}
                 onChange={(e) => setQuantity(e.target.value)}
                 placeholder={isEV ? '12.5' : '10.0'}
-                className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3.5 py-2 font-mono text-body-md text-on-surface"
+                className="w-full h-[34px] rounded-lg bg-surface-container-lowest border border-input px-2.5 font-mono text-xs text-on-surface"
               />
             </label>
           </div>
-          <div className="grid grid-cols-2 gap-4">
-            <label className="flex flex-col gap-1.5">
+          <div className="grid grid-cols-2 gap-3">
+            <label className="flex flex-col gap-1">
               <span className="text-label-sm text-on-surface-variant">
                 Price / {isEV ? 'kWh' : 'L'} ({currentUser.currencySymbol})
               </span>
               <input
                 type="number"
+                min="0.01"
                 step="0.01"
                 required
                 value={pricePerUnit}
                 onChange={(e) => setPricePerUnit(e.target.value)}
                 placeholder={isEV ? '14.00' : '104.50'}
-                className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3.5 py-2 font-mono text-body-md text-on-surface"
+                className="w-full h-[34px] rounded-lg bg-surface-container-lowest border border-input px-2.5 font-mono text-xs text-on-surface"
               />
             </label>
-            <label className="flex flex-col gap-1.5">
+            <label className="flex flex-col gap-1">
               <span className="text-label-sm text-on-surface-variant">Date</span>
               <input
                 type="date"
                 required
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3.5 py-2 font-mono text-body-md text-on-surface"
+                className="w-full h-[34px] rounded-lg bg-surface-container-lowest border border-input px-2.5 font-mono text-xs text-on-surface"
               />
             </label>
           </div>
@@ -285,29 +288,31 @@ export const AddMaintenanceModal: React.FC<{ onClose: () => void }> = ({ onClose
               options={MAINTENANCE_TYPES}
             />
           </div>
-          <div className="grid grid-cols-2 gap-4">
-            <label className="flex flex-col gap-1.5">
+          <div className="grid grid-cols-2 gap-3">
+            <label className="flex flex-col gap-1">
               <span className="text-label-sm text-on-surface-variant">
                 Odometer ({currentUser.distanceUnit})
               </span>
               <input
                 type="number"
+                min="0"
                 required
                 value={odometer}
                 onChange={(e) => setOdometer(e.target.value)}
-                className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3.5 py-2 font-mono text-body-md text-on-surface"
+                className="w-full h-[34px] rounded-lg bg-surface-container-lowest border border-input px-2.5 font-mono text-xs text-on-surface"
               />
             </label>
-            <label className="flex flex-col gap-1.5">
+            <label className="flex flex-col gap-1">
               <span className="text-label-sm text-on-surface-variant">
                 Next Due ({currentUser.distanceUnit})
               </span>
               <input
                 type="number"
+                min="0"
                 required
                 value={nextDueOdometer}
                 onChange={(e) => setNextDueOdometer(e.target.value)}
-                className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3.5 py-2 font-mono text-body-md text-on-surface"
+                className="w-full h-[34px] rounded-lg bg-surface-container-lowest border border-input px-2.5 font-mono text-xs text-on-surface"
               />
             </label>
           </div>
@@ -322,35 +327,35 @@ export const AddMaintenanceModal: React.FC<{ onClose: () => void }> = ({ onClose
                 value={partsCost}
                 onChange={(e) => setPartsCost(e.target.value)}
                 placeholder="0"
-                className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3 py-1.5 font-mono text-body-md text-on-surface"
+                className="w-full h-[34px] rounded-lg bg-surface-container-lowest border border-input px-2.5 font-mono text-xs text-on-surface"
               />
             </label>
             <div className="flex flex-col gap-1">
               <span className="text-label-sm text-on-surface-variant">Labour Charges</span>
-              <div className="w-full rounded-xl bg-success/10 border border-success/30 px-3 py-1.5 font-mono text-body-md text-success flex items-center justify-between">
+              <div className="w-full h-[34px] rounded-lg bg-success/10 border border-success/30 px-2.5 font-mono text-xs text-success flex items-center justify-between">
                 <span>{currentUser.currencySymbol}0</span>
                 <span className="text-[11px] font-sans font-medium">Free Service</span>
               </div>
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-4">
-            <label className="flex flex-col gap-1.5">
+          <div className="grid grid-cols-2 gap-3">
+            <label className="flex flex-col gap-1">
               <span className="text-label-sm text-on-surface-variant">Service Center</span>
               <input
                 type="text"
                 value={serviceCenter}
                 onChange={(e) => setServiceCenter(e.target.value)}
                 placeholder="e.g. Authorized Workshop"
-                className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3.5 py-2 text-body-md text-on-surface"
+                className="w-full h-[34px] rounded-lg bg-surface-container-lowest border border-input px-2.5 text-xs text-on-surface"
               />
             </label>
-            <label className="flex flex-col gap-1.5">
+            <label className="flex flex-col gap-1">
               <span className="text-label-sm text-on-surface-variant">Date</span>
               <input
                 type="date"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3.5 py-2 font-mono text-body-md text-on-surface"
+                className="w-full h-[34px] rounded-lg bg-surface-container-lowest border border-input px-2.5 font-mono text-xs text-on-surface"
               />
             </label>
           </div>
@@ -377,9 +382,9 @@ export const AddMaintenanceModal: React.FC<{ onClose: () => void }> = ({ onClose
 
 export const AddVehicleModal: React.FC<{ onClose: () => void }> = ({ onClose }) =>
   createPortal(
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-2 sm:p-4 overflow-y-auto overscroll-contain">
-      <div className="fixed inset-0 bg-scrim/75 backdrop-blur-xs" onClick={onClose} />
-      <div className="relative z-10 w-full max-w-3xl my-auto">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-2 sm:p-4 overflow-hidden">
+      <div className="fixed inset-0 bg-scrim/75 backdrop-blur-xs" />
+      <div className="relative z-10 w-full max-w-3xl max-h-[90dvh] flex flex-col">
         <VehicleWizard isModal onDone={onClose} onCancel={onClose} />
       </div>
     </div>,

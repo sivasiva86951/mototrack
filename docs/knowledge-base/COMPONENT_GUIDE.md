@@ -43,7 +43,7 @@ Last reviewed: `2026-12-28`
 
 | File | Responsibility |
 |---|---|
-| `calculations.ts` | `formatCurrency`, `computeFuelStats`, `computeDistanceTravelled`, `computeVehicleMetrics`, `computeExpenseSummaries`, `buildVehicleReminders`, `buildTimelineEvents`, `downloadCSV` |
+| `calculations.ts` | `formatCurrency`, `formatFuelQuantity`, `computeFuelStats`, `computeDistanceTravelled`, `computeVehicleMetrics`, `computeExpenseSummaries`, `buildVehicleReminders`, `buildTimelineEvents`, `downloadCSV` |
 | `maintenanceEngine.ts` | `getDefaultScheduleForVehicle`, `validateServiceScheduleItem`, `evaluateServiceSchedule`, `parseManualScheduleText`, date diff/add helpers |
 | `vehicleHealth.ts` | `computeVehicleHealth` (8 component specs; KM & time worst-ratio evaluation) |
 | `dbMerge.ts` | `mergeDatabases` (bidirectional per-record + tombstone merge) |

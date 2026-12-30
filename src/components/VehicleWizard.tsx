@@ -29,6 +29,8 @@ import {
   VEHICLE_THEMES,
 } from '../themes';
 import type { FuelType, ThemeId, VehicleType } from '../types';
+import { ShadcnSelect } from './ui/select';
+import { compressImageFile } from '../utils/imageUtils';
 import {
   formatIndianRegistrationInput,
   normalizeIndianRegistration,
@@ -155,14 +157,12 @@ export const VehicleWizard: React.FC<VehicleWizardProps> = ({ isModal, onDone, o
     }
   };
 
-  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') setImageUrl(reader.result);
-    };
-    reader.readAsDataURL(file);
+    e.target.value = '';
+    if (!file || !file.type.startsWith('image/')) return;
+    const compressed = await compressImageFile(file);
+    setImageUrl(compressed);
   };
 
   const handleNext = () => {
@@ -280,9 +280,11 @@ export const VehicleWizard: React.FC<VehicleWizardProps> = ({ isModal, onDone, o
       <motion.div
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        className="w-full max-w-3xl rounded-3xl bg-surface-container/95 backdrop-blur-xl border border-outline-variant/50 shadow-2xl overflow-hidden"
+        className={`w-full max-w-3xl rounded-3xl bg-surface-container/95 backdrop-blur-xl border border-outline-variant/50 shadow-2xl overflow-hidden ${
+          isModal ? 'max-h-[90dvh] flex flex-col' : ''
+        }`}
       >
-        <header className="px-6 py-4 border-b border-outline-variant/40 flex items-center justify-between gap-4">
+        <header className="shrink-0 px-6 py-4 border-b border-outline-variant/40 flex items-center justify-between gap-4">
           <div>
             <span className="text-xs font-mono text-primary uppercase tracking-wider">
               {STEP_LABELS[step - 1]}
@@ -334,7 +336,7 @@ export const VehicleWizard: React.FC<VehicleWizardProps> = ({ isModal, onDone, o
           className="mt-progress rounded-none"
         />
 
-        <div className="p-6 flex flex-col gap-5">
+        <div className={`p-6 flex flex-col gap-5 ${isModal ? 'flex-1 min-h-0 overflow-y-auto overscroll-contain' : ''}`}>
           {error && (
             <div className="p-3 rounded-xl bg-error-container/40 border border-error/40 text-xs text-error">
               {error}
@@ -469,20 +471,14 @@ export const VehicleWizard: React.FC<VehicleWizardProps> = ({ isModal, onDone, o
                     className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3.5 py-2 font-mono text-sm text-on-surface uppercase"
                   />
                 </label>
-                <label className="flex flex-col gap-1.5">
+                <div className="flex flex-col gap-1.5">
                   <span className="text-xs text-on-surface-variant">Fuel / Energy Type</span>
-                  <select
+                  <ShadcnSelect
                     value={fuelType}
-                    onChange={(e) => setFuelType(e.target.value as FuelType)}
-                    className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3.5 py-2 text-sm text-on-surface"
-                  >
-                    {fuelOptions.map((f) => (
-                      <option key={f} value={f}>
-                        {f}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                    onValueChange={(v) => setFuelType(v as FuelType)}
+                    options={fuelOptions}
+                  />
+                </div>
                 <label className="flex flex-col gap-1.5">
                   <span className="text-xs text-on-surface-variant">
                     {fuelType === 'Electric' ? 'Battery Capacity (kWh)' : 'Engine Capacity (cc)'}
@@ -549,101 +545,111 @@ export const VehicleWizard: React.FC<VehicleWizardProps> = ({ isModal, onDone, o
                   <span className="text-xs text-on-surface-variant">Purchase Price ({sym})</span>
                   <input
                     type="number"
+                    min="0"
                     value={purchasePrice}
                     onChange={(e) => setPurchasePrice(e.target.value)}
                     placeholder="0"
-                    className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3 py-2 font-mono text-xs text-on-surface"
+                    className="w-full h-[34px] rounded-lg bg-surface-container-lowest border border-input px-2.5 font-mono text-xs text-on-surface"
                   />
                 </label>
                 <label className="flex flex-col gap-1">
                   <span className="text-xs text-on-surface-variant">On-Road Price ({sym})</span>
                   <input
                     type="number"
+                    min="0"
                     value={onRoadPrice}
                     onChange={(e) => setOnRoadPrice(e.target.value)}
                     placeholder="0"
-                    className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3 py-2 font-mono text-xs text-on-surface"
+                    className="w-full h-[34px] rounded-lg bg-surface-container-lowest border border-input px-2.5 font-mono text-xs text-on-surface"
                   />
                 </label>
                 <label className="flex flex-col gap-1">
                   <span className="text-xs text-on-surface-variant">Down Payment ({sym})</span>
                   <input
                     type="number"
+                    min="0"
                     value={downPayment}
                     onChange={(e) => setDownPayment(e.target.value)}
                     placeholder="0"
-                    className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3 py-2 font-mono text-xs text-on-surface"
+                    className="w-full h-[34px] rounded-lg bg-surface-container-lowest border border-input px-2.5 font-mono text-xs text-on-surface"
                   />
                 </label>
                 <label className="flex flex-col gap-1">
                   <span className="text-xs text-on-surface-variant">Loan Amount ({sym})</span>
                   <input
                     type="number"
+                    min="0"
                     value={loanPrincipal}
                     onChange={(e) => setLoanPrincipal(e.target.value)}
                     placeholder="0"
-                    className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3 py-2 font-mono text-xs text-on-surface"
+                    className="w-full h-[34px] rounded-lg bg-surface-container-lowest border border-input px-2.5 font-mono text-xs text-on-surface"
                   />
                 </label>
                 <label className="flex flex-col gap-1">
                   <span className="text-xs text-on-surface-variant">Loan Tenure (Months)</span>
                   <input
                     type="number"
+                    min="0"
                     value={emiTotalMonths}
                     onChange={(e) => setEmiTotalMonths(e.target.value)}
                     placeholder="0"
-                    className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3 py-2 font-mono text-xs text-on-surface"
+                    className="w-full h-[34px] rounded-lg bg-surface-container-lowest border border-input px-2.5 font-mono text-xs text-on-surface"
                   />
                 </label>
                 <label className="flex flex-col gap-1">
                   <span className="text-xs text-on-surface-variant">EMI Amount ({sym}/mo)</span>
                   <input
                     type="number"
+                    min="0"
                     value={emiMonthly}
                     onChange={(e) => setEmiMonthly(e.target.value)}
                     placeholder="0"
-                    className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3 py-2 font-mono text-xs text-on-surface"
+                    className="w-full h-[34px] rounded-lg bg-surface-container-lowest border border-input px-2.5 font-mono text-xs text-on-surface"
                   />
                 </label>
                 <label className="flex flex-col gap-1">
                   <span className="text-xs text-on-surface-variant">Interest Rate (%)</span>
                   <input
                     type="number"
+                    min="0"
                     step="0.1"
                     value={emiInterestRate}
                     onChange={(e) => setEmiInterestRate(e.target.value)}
                     placeholder="0"
-                    className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3 py-2 font-mono text-xs text-on-surface"
+                    className="w-full h-[34px] rounded-lg bg-surface-container-lowest border border-input px-2.5 font-mono text-xs text-on-surface"
                   />
                 </label>
                 <label className="flex flex-col gap-1">
                   <span className="text-xs text-on-surface-variant">Insurance Cost ({sym})</span>
                   <input
                     type="number"
+                    min="0"
                     value={insuranceCost}
                     onChange={(e) => setInsuranceCost(e.target.value)}
                     placeholder="0"
-                    className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3 py-2 font-mono text-xs text-on-surface"
+                    className="w-full h-[34px] rounded-lg bg-surface-container-lowest border border-input px-2.5 font-mono text-xs text-on-surface"
                   />
                 </label>
                 <label className="flex flex-col gap-1">
                   <span className="text-xs text-on-surface-variant">Registration Cost ({sym})</span>
                   <input
                     type="number"
+                    min="0"
                     value={registrationCost}
                     onChange={(e) => setRegistrationCost(e.target.value)}
                     placeholder="0"
-                    className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3 py-2 font-mono text-xs text-on-surface"
+                    className="w-full h-[34px] rounded-lg bg-surface-container-lowest border border-input px-2.5 font-mono text-xs text-on-surface"
                   />
                 </label>
                 <label className="flex flex-col gap-1 sm:col-span-2">
                   <span className="text-xs text-on-surface-variant">Other Initial Expenses ({sym})</span>
                   <input
                     type="number"
+                    min="0"
                     value={otherInitialCost}
                     onChange={(e) => setOtherInitialCost(e.target.value)}
                     placeholder="0"
-                    className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3 py-2 font-mono text-xs text-on-surface"
+                    className="w-full h-[34px] rounded-lg bg-surface-container-lowest border border-input px-2.5 font-mono text-xs text-on-surface"
                   />
                 </label>
               </div>
@@ -692,17 +698,17 @@ export const VehicleWizard: React.FC<VehicleWizardProps> = ({ isModal, onDone, o
                     className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3.5 py-2.5 font-mono text-sm text-on-surface"
                   />
                 </label>
-                <label className="flex flex-col gap-1.5">
+                <div className="flex flex-col gap-1.5">
                   <span className="text-xs text-on-surface-variant">Unit</span>
-                  <select
+                  <ShadcnSelect
                     value={distanceUnit}
-                    onChange={(e) => setDistanceUnit(e.target.value as 'km' | 'mi')}
-                    className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3.5 py-2.5 text-sm text-on-surface"
-                  >
-                    <option value="km">Kilometres (km)</option>
-                    <option value="mi">Miles (mi)</option>
-                  </select>
-                </label>
+                    onValueChange={(v) => setDistanceUnit(v as 'km' | 'mi')}
+                    options={[
+                      { value: 'km', label: 'Kilometres (km)' },
+                      { value: 'mi', label: 'Miles (mi)' },
+                    ]}
+                  />
+                </div>
                 <label className="flex flex-col gap-1.5">
                   <span className="text-xs text-on-surface-variant">Reading Date</span>
                   <input

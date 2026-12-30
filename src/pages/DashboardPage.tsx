@@ -33,6 +33,7 @@ import {
   buildVehicleReminders,
   computeVehicleMetrics,
   formatCurrency,
+  formatFuelQuantity,
 } from '../utils/calculations';
 import { SmartCategoryThumbnail } from '../utils/categoryVisuals';
 import { VehicleHealthCard } from '../components/VehicleHealthCard';
@@ -143,11 +144,16 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
 
     const sorted = Array.from(map.entries())
       .sort(([a], [b]) => a.localeCompare(b))
-      .map(([, v]) => ({ ...v, total: v.fuel + v.service }));
+      .map(([ym, v]) => ({ ym, ...v, total: v.fuel + v.service }));
 
-    const limit =
-      activeRange === '7d' ? 2 : activeRange === '30d' ? 3 : activeRange === '6m' ? 6 : 12;
-    return sorted.slice(-limit);
+    if (activeRange === 'all') return sorted;
+    const cutoff = new Date();
+    if (activeRange === '7d') cutoff.setUTCDate(cutoff.getUTCDate() - 7);
+    else if (activeRange === '30d') cutoff.setUTCDate(cutoff.getUTCDate() - 30);
+    else if (activeRange === '6m') cutoff.setUTCMonth(cutoff.getUTCMonth() - 6);
+    else if (activeRange === '1y') cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 1);
+    const cutoffYm = cutoff.toISOString().slice(0, 7);
+    return sorted.filter((entry) => entry.ym >= cutoffYm);
   }, [vehicleFuelLogs, vehicleMaintenanceLogs, activeRange]);
 
   const categoryData = useMemo(() => {
@@ -353,7 +359,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
               {formatCurrency(metrics.energySpent, sym)}
             </p>
             <p className="text-[10px] text-outline truncate">
-              {metrics.fuelStats.totalQuantity.toFixed(1)} {isEV ? 'kWh' : 'L'} logged
+              {formatFuelQuantity(metrics.fuelStats.totalQuantity)} {isEV ? 'kWh' : 'L'} logged
             </p>
           </div>
         </article>
@@ -392,12 +398,12 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             <p className="font-headline text-base sm:text-lg font-bold text-on-surface tabular-nums">
               {metrics.fuelStats.avgEfficiency !== null
                 ? `${metrics.fuelStats.avgEfficiency.toFixed(1)} ${isEV ? `${distUnit}/kWh` : `${distUnit}/l`}`
-                : `0 ${isEV ? `${distUnit}/kWh` : `${distUnit}/l`}`}
+                : '—'}
             </p>
             <p className="text-[10px] text-outline truncate">
-              {metrics.fuelCostPerKm !== null
+              {metrics.fuelStats.avgEfficiency !== null && metrics.fuelCostPerKm !== null
                 ? `${sym}${metrics.fuelCostPerKm.toFixed(2)}/${distUnit}`
-                : `${sym}0/${distUnit}`}
+                : 'Needs 2nd refill'}
             </p>
           </div>
         </article>
@@ -639,27 +645,32 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                 {reminders.length === 0 ? (
                   <p className="py-4 text-center text-xs text-outline">All reminders up to date.</p>
                 ) : (
-                  reminders.map((r) => (
-                    <div
-                      key={r.id}
-                      onClick={() => onNavigate('reminders')}
-                      className="p-2 rounded-lg bg-surface-container-low border border-border/70 flex items-center justify-between gap-2 cursor-pointer hover:border-primary/40 transition-colors"
-                    >
-                      <div className="min-w-0">
-                        <p className="text-xs font-medium text-on-surface truncate">{r.title}</p>
-                        <p className="text-[10px] text-outline truncate">{r.detail}</p>
-                      </div>
-                      <span
-                        className={`px-1.5 py-0.5 rounded-md text-[10px] font-medium shrink-0 ${
-                          r.status === 'Due Soon'
-                            ? 'bg-warning/15 text-warning'
-                            : 'bg-surface-container-high text-secondary'
-                        }`}
+                  reminders.map((r) => {
+                    const isOver = /overdue|expired/i.test(r.detail);
+                    return (
+                      <div
+                        key={r.id}
+                        onClick={() => onNavigate('reminders')}
+                        className="p-2 rounded-lg bg-surface-container-low border border-border/70 flex items-center justify-between gap-2 cursor-pointer hover:border-primary/40 transition-colors"
                       >
-                        {r.status}
-                      </span>
-                    </div>
-                  ))
+                        <div className="min-w-0">
+                          <p className="text-xs font-medium text-on-surface truncate">{r.title}</p>
+                          <p className="text-[10px] text-outline truncate">{r.detail}</p>
+                        </div>
+                        <span
+                          className={`px-1.5 py-0.5 rounded-md text-[10px] font-medium shrink-0 ${
+                            isOver
+                              ? 'bg-error-container/40 text-error'
+                              : r.status === 'Due Soon'
+                                ? 'bg-warning/15 text-warning'
+                                : 'bg-surface-container-high text-secondary'
+                          }`}
+                        >
+                          {isOver ? 'Overdue' : r.status}
+                        </span>
+                      </div>
+                    );
+                  })
                 )}
               </div>
             </article>

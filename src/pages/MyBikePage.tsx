@@ -33,13 +33,9 @@ export const MyBikePage: React.FC<MyBikePageProps> = ({ onNavigate, onOpenAddVeh
   const [editingDocs, setEditingDocs] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState<{ label: string; onConfirm: () => void } | null>(null);
   const [rcValidUntil, setRcValidUntil] = useState(activeVehicle.rcValidUntil || '');
-  const [tpProvider, setTpProvider] = useState(
-    activeVehicle.tpInsuranceProvider || activeVehicle.insuranceProvider || ''
-  );
+  const [tpProvider, setTpProvider] = useState(activeVehicle.tpInsuranceProvider || '');
   const [tpFrom, setTpFrom] = useState(activeVehicle.tpInsuranceFrom || '');
-  const [tpExpiry, setTpExpiry] = useState(
-    activeVehicle.tpInsuranceExpiry || activeVehicle.insuranceExpiry || ''
-  );
+  const [tpExpiry, setTpExpiry] = useState(activeVehicle.tpInsuranceExpiry || '');
   const [odProvider, setOdProvider] = useState(
     activeVehicle.odInsuranceProvider || activeVehicle.insuranceProvider || ''
   );
@@ -274,6 +270,50 @@ export const MyBikePage: React.FC<MyBikePageProps> = ({ onNavigate, onOpenAddVeh
         </div>
       </section>
 
+      {/* Archived Vehicles Restore Section */}
+      {archivedVehicles.length > 0 && (
+        <section className="rounded-xl bg-card border border-border p-3 flex flex-col gap-2">
+          <h2 className="font-headline text-xs font-semibold text-on-surface-variant uppercase tracking-wider">
+            Archived Vehicles ({archivedVehicles.length})
+          </h2>
+          <div className="flex flex-wrap gap-2">
+            {archivedVehicles.map((v) => (
+              <div
+                key={v.id}
+                className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-surface-container-low border border-border text-xs"
+              >
+                <span className="font-medium text-on-surface">
+                  {v.brand} {v.model} ({v.year})
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    archiveVehicle(v.id, false);
+                    toast.success(`Restored ${v.brand} ${v.model}`);
+                  }}
+                  className="px-2 py-0.5 rounded bg-primary-container/15 text-primary font-medium hover:bg-primary-container/25"
+                >
+                  Restore
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setConfirmDelete({
+                      label: `Permanently delete archived ${v.brand} ${v.model} and all its records?`,
+                      onConfirm: () => deleteVehicle(v.id),
+                    })
+                  }
+                  aria-label={`Delete archived ${v.model}`}
+                  className="p-1 text-outline hover:text-error"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* Tabbed Vehicle Details (Financing & Compliance) */}
       <Tabs defaultValue="financing" className="w-full flex flex-col gap-2.5">
         <TabsList className="w-full sm:w-auto grid grid-cols-2 sm:flex h-auto p-1 gap-1">
@@ -374,13 +414,9 @@ export const MyBikePage: React.FC<MyBikePageProps> = ({ onNavigate, onOpenAddVeh
                 type="button"
                 onClick={() => {
                   setRcValidUntil(activeVehicle.rcValidUntil || '');
-                  setTpProvider(
-                    activeVehicle.tpInsuranceProvider || activeVehicle.insuranceProvider || ''
-                  );
+                  setTpProvider(activeVehicle.tpInsuranceProvider || '');
                   setTpFrom(activeVehicle.tpInsuranceFrom || '');
-                  setTpExpiry(
-                    activeVehicle.tpInsuranceExpiry || activeVehicle.insuranceExpiry || ''
-                  );
+                  setTpExpiry(activeVehicle.tpInsuranceExpiry || '');
                   setOdProvider(
                     activeVehicle.odInsuranceProvider || activeVehicle.insuranceProvider || ''
                   );
@@ -413,7 +449,7 @@ export const MyBikePage: React.FC<MyBikePageProps> = ({ onNavigate, onOpenAddVeh
                   odInsuranceFrom: odFrom.trim(),
                   odInsuranceExpiry: odExpiry.trim(),
                   insuranceProvider: odProvider.trim() || tpProvider.trim(),
-                  insuranceExpiry: expiries[0] || activeVehicle.insuranceExpiry,
+                  insuranceExpiry: expiries[0] || '',
                   pucExpiry: pucExpiry.trim(),
                 });
                 setEditingDocs(false);
@@ -571,10 +607,10 @@ export const MyBikePage: React.FC<MyBikePageProps> = ({ onNavigate, onOpenAddVeh
                   <div className="min-w-0">
                     <p className="text-xs font-medium text-on-surface">Third-Party (TP) Insurance</p>
                     <p className="font-mono text-[11px] text-outline truncate">
-                      {activeVehicle.tpInsuranceProvider || activeVehicle.insuranceProvider || 'Not set'}
+                      {activeVehicle.tpInsuranceProvider || 'Not set'}
                       {activeVehicle.tpInsuranceFrom ? ` · ${activeVehicle.tpInsuranceFrom}` : ''}
-                      {activeVehicle.tpInsuranceExpiry || activeVehicle.insuranceExpiry
-                        ? ` → ${activeVehicle.tpInsuranceExpiry || activeVehicle.insuranceExpiry}`
+                      {activeVehicle.tpInsuranceExpiry
+                        ? ` → ${activeVehicle.tpInsuranceExpiry}`
                         : ''}
                     </p>
                   </div>

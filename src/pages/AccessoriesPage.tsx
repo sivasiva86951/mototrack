@@ -8,6 +8,7 @@ import { useActiveVehicle } from '../store/MotoTrackContext';
 import type { AccessoryRecord } from '../types';
 import { formatCurrency } from '../utils/calculations';
 import { SmartCategoryThumbnail } from '../utils/categoryVisuals';
+import { compressImageFile } from '../utils/imageUtils';
 
 const ACCESSORY_CATEGORIES = [
   'Helmet',
@@ -73,14 +74,12 @@ export const AccessoriesPage: React.FC = () => {
   }, [vehicleAccessories, catFilter, search, sortBy]);
   const pagination = usePagination(filtered, 10, `${catFilter}_${search}_${sortBy}`);
 
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') setImageUrl(reader.result);
-    };
-    reader.readAsDataURL(file);
+    e.target.value = '';
+    if (!file || !file.type.startsWith('image/')) return;
+    const compressed = await compressImageFile(file);
+    setImageUrl(compressed);
   };
 
   const openAddModal = () => {
@@ -248,22 +247,32 @@ export const AccessoriesPage: React.FC = () => {
               className="px-3 py-2.5 flex items-center justify-between gap-3 hover:bg-surface-container-high/40 transition-colors"
             >
               <div className="flex items-center gap-2.5 min-w-0">
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (i.imageUrl) setPreviewImg({ src: i.imageUrl, title: i.name });
-                  }}
-                  aria-label={i.imageUrl ? `Preview ${i.name} photo` : i.name}
-                  className={`shrink-0 ${i.imageUrl ? 'cursor-pointer' : 'cursor-default'}`}
-                >
-                  <SmartCategoryThumbnail
-                    imageUrl={i.imageUrl}
-                    categoryOrTitle={`${i.category || ''} ${i.name}`}
-                    alt={i.name}
-                    className="w-10 h-10 rounded-lg shrink-0"
-                    compact
-                  />
-                </button>
+                {i.imageUrl ? (
+                  <button
+                    type="button"
+                    onClick={() => setPreviewImg({ src: i.imageUrl!, title: i.name })}
+                    aria-label={`Preview ${i.name} photo`}
+                    className="shrink-0 cursor-pointer"
+                  >
+                    <SmartCategoryThumbnail
+                      imageUrl={i.imageUrl}
+                      categoryOrTitle={`${i.category || ''} ${i.name}`}
+                      alt={i.name}
+                      className="w-10 h-10 rounded-lg shrink-0"
+                      compact
+                    />
+                  </button>
+                ) : (
+                  <div className="shrink-0">
+                    <SmartCategoryThumbnail
+                      imageUrl={i.imageUrl}
+                      categoryOrTitle={`${i.category || ''} ${i.name}`}
+                      alt={i.name}
+                      className="w-10 h-10 rounded-lg shrink-0"
+                      compact
+                    />
+                  </div>
+                )}
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5 min-w-0">
                     <h2 className="font-headline text-xs sm:text-sm font-semibold text-on-surface truncate">

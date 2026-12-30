@@ -53,6 +53,14 @@ export const AnalyticsReportsPage: React.FC = () => {
   const monthlyAvg = metrics.operatingCost / monthsCount;
 
   const categoryChartData = useMemo(() => {
+    const shortName = (raw: string) => {
+      const cleaned = raw
+        .replace('Accessories & Riding Gear', 'Accessories & Gear')
+        .replace('Fuel / Petrol / Diesel', 'Fuel / Petrol')
+        .replace('Registration / RTO / PUC', 'RTO / PUC')
+        .replace('Parking / Toll / Washing / Fines', 'Parking & Tolls');
+      return cleaned.length > 22 ? `${cleaned.slice(0, 20)}…` : cleaned;
+    };
     const map = new Map<string, number>();
     for (const e of vehicleExpenses) {
       const cat = e.category || 'Other';
@@ -60,7 +68,7 @@ export const AnalyticsReportsPage: React.FC = () => {
     }
     return Array.from(map.entries())
       .map(([name, amount]) => ({
-        name: name.length > 20 ? `${name.slice(0, 18)}…` : name,
+        name: shortName(name),
         amount,
       }))
       .sort((a, b) => b.amount - a.amount)
@@ -84,6 +92,32 @@ export const AnalyticsReportsPage: React.FC = () => {
       `MotoTrack_${activeVehicle.model}_Complete_Ownership.csv`,
       ['Title', 'Category', 'Date', `Odometer (${distUnit})`, 'Payment', `Amount (${currentUser.currencyCode})`],
       vehicleExpenses.map((e) => [e.title, e.category, e.date, e.odometer ?? '', e.paymentMethod, e.amount])
+    );
+  };
+
+  const exportMonthlyExpenses = () => {
+    const byMonth = new Map<string, { total: number; count: number; categories: Set<string> }>();
+    for (const e of vehicleExpenses) {
+      const ym = (e.date || '').slice(0, 7);
+      if (!ym) continue;
+      if (!byMonth.has(ym)) byMonth.set(ym, { total: 0, count: 0, categories: new Set() });
+      const b = byMonth.get(ym)!;
+      b.total += e.amount;
+      b.count += 1;
+      b.categories.add(e.category || 'Other');
+    }
+    const rows = Array.from(byMonth.entries())
+      .sort(([a], [b]) => b.localeCompare(a))
+      .map(([ym, b]) => [
+        ym,
+        b.count,
+        Array.from(b.categories).join(' | '),
+        Math.round(b.total),
+      ]);
+    downloadCSV(
+      `MotoTrack_${activeVehicle.model}_Monthly_Summary.csv`,
+      ['Month', 'Transactions', 'Categories', `Total (${currentUser.currencyCode})`],
+      rows
     );
   };
 
@@ -186,7 +220,7 @@ export const AnalyticsReportsPage: React.FC = () => {
       desc: 'Month-by-month spend comparison across all categories.',
       icon: FileText,
       label: 'Download CSV',
-      action: exportAllExpenses,
+      action: exportMonthlyExpenses,
     },
     {
       title: isEV ? 'Charging & Range Report' : 'Fuel & Mileage Report',
@@ -293,13 +327,13 @@ export const AnalyticsReportsPage: React.FC = () => {
                   layout="vertical"
                   margin={{ top: 4, right: 16, left: 4, bottom: 0 }}
                 >
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.15)" horizontal={false} />
-                  <XAxis type="number" tick={{ fill: '#94a3b8', fontSize: 10 }} axisLine={false} tickLine={false} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.18)" horizontal={false} />
+                  <XAxis type="number" tick={{ fill: 'var(--rl-outline)', fontSize: 10 }} axisLine={false} tickLine={false} />
                   <YAxis
                     type="category"
                     dataKey="name"
-                    width={118}
-                    tick={{ fill: '#cbd5e1', fontSize: 10 }}
+                    width={136}
+                    tick={{ fill: 'var(--rl-on-surface-variant)', fontSize: 11 }}
                     axisLine={false}
                     tickLine={false}
                   />
@@ -307,7 +341,7 @@ export const AnalyticsReportsPage: React.FC = () => {
                     formatter={(val) => [formatCurrency(Number(val ?? 0), sym), 'Spent']}
                     wrapperClassName="mt-chart-tooltip"
                   />
-                  <Bar dataKey="amount" fill="#ff5a1f" radius={[0, 4, 4, 0]} />
+                  <Bar dataKey="amount" fill="var(--rl-primary-container)" radius={[0, 4, 4, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -335,7 +369,7 @@ export const AnalyticsReportsPage: React.FC = () => {
         </section>
       )}
 
-      {/* Downloadable Reports (6 Report Types) */}
+      {/* Downloadable Reports (Featured Tamil Banner + 6 Balanced Cards) */}
       <section className="flex flex-col gap-2.5">
         <h2 className="font-headline text-headline-sm font-semibold text-on-surface">
           Downloadable Reports (CSV &amp; Print PDF)
@@ -346,9 +380,13 @@ export const AnalyticsReportsPage: React.FC = () => {
             return (
               <article
                 key={rpt.title}
-                className="mt-report-card p-3.5 flex flex-col justify-between gap-3"
+                className={`mt-report-card p-3.5 flex ${
+                  rpt.primary
+                    ? 'md:col-span-2 lg:col-span-3 flex-col sm:flex-row sm:items-center justify-between gap-3 border-primary-container/40 bg-primary-container/5'
+                    : 'flex-col justify-between gap-3'
+                }`}
               >
-                <div className="flex items-start gap-2.5">
+                <div className="flex items-start gap-2.5 min-w-0">
                   <span className={`mt-icon-chip ${rpt.primary ? '' : 'mt-icon-chip-secondary'}`}>
                     <Icon className="w-3.5 h-3.5" />
                   </span>
@@ -360,7 +398,7 @@ export const AnalyticsReportsPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={rpt.action}
-                  className={`inline-flex items-center justify-center gap-2 px-3.5 h-[36px] rounded-lg font-label text-xs font-semibold transition-all ${
+                  className={`inline-flex items-center justify-center gap-2 px-4 h-[36px] rounded-lg font-label text-xs font-semibold transition-all shrink-0 ${
                     rpt.primary
                       ? 'bg-primary-container text-white hover:opacity-90'
                       : 'bg-surface-container-high text-on-surface border border-input hover:border-primary/40 hover:text-primary'

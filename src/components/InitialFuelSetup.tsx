@@ -120,7 +120,7 @@ export const InitialFuelSetup: React.FC = () => {
                 type="date"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3 py-2 font-mono text-sm text-on-surface"
+                className="w-full h-[34px] rounded-lg bg-surface-container-lowest border border-input px-2.5 font-mono text-xs text-on-surface"
               />
             </label>
             <label className="flex flex-col gap-1">
@@ -129,9 +129,10 @@ export const InitialFuelSetup: React.FC = () => {
               </span>
               <input
                 type="number"
+                min="0"
                 value={odometer}
                 onChange={(e) => setOdometer(e.target.value)}
-                className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3 py-2 font-mono text-sm text-on-surface"
+                className="w-full h-[34px] rounded-lg bg-surface-container-lowest border border-input px-2.5 font-mono text-xs text-on-surface"
               />
             </label>
             <label className="flex flex-col gap-1">
@@ -140,11 +141,12 @@ export const InitialFuelSetup: React.FC = () => {
               </span>
               <input
                 type="number"
+                min="0"
                 step="0.01"
                 value={quantity}
                 onChange={(e) => setQuantity(e.target.value)}
                 placeholder={isEV ? 'e.g. 12.5' : 'e.g. 10.2'}
-                className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3 py-2 font-mono text-sm text-on-surface"
+                className="w-full h-[34px] rounded-lg bg-surface-container-lowest border border-input px-2.5 font-mono text-xs text-on-surface"
               />
             </label>
             <label className="flex flex-col gap-1">
@@ -153,33 +155,29 @@ export const InitialFuelSetup: React.FC = () => {
               </span>
               <input
                 type="number"
+                min="0"
                 step="0.01"
                 value={pricePerUnit}
                 onChange={(e) => setPricePerUnit(e.target.value)}
                 placeholder={isEV ? 'e.g. 14.00' : 'e.g. 104.50'}
-                className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3 py-2 font-mono text-sm text-on-surface"
+                className="w-full h-[34px] rounded-lg bg-surface-container-lowest border border-input px-2.5 font-mono text-xs text-on-surface"
               />
             </label>
-            {isEV ? (
-              <label className="flex flex-col gap-1">
+            {isEV && (
+              <div className="flex flex-col gap-1">
                 <span className="text-xs text-on-surface-variant">Charging Type</span>
-                <select
+                <ShadcnSelect
                   value={chargingType}
-                  onChange={(e) => setChargingType(e.target.value)}
-                  className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3 py-2 text-sm text-on-surface"
-                >
-                  <option>Home AC</option>
-                  <option>Fast DC</option>
-                  <option>Public AC</option>
-                </select>
-              </label>
-            ) : (
-              <div className="flex flex-col justify-end pb-1">
-                <span className="text-xs text-outline">
-                  Total: <strong className="font-mono text-on-surface">{sym}{computedTotal.toLocaleString()}</strong>
-                </span>
+                  onValueChange={setChargingType}
+                  options={['Home AC', 'Fast DC', 'Public AC']}
+                />
               </div>
             )}
+            <div className="flex flex-col justify-end pb-1">
+              <span className="text-xs text-outline">
+                Total: <strong className="font-mono text-primary tabular-nums">{sym}{computedTotal.toLocaleString()}</strong>
+              </span>
+            </div>
           </div>
 
           <label className="flex items-center gap-2.5 pt-1">

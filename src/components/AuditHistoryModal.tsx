@@ -131,7 +131,7 @@ export const AuditHistoryModal: React.FC<AuditHistoryModalProps> = ({
               type="date"
               value={dateFilter}
               onChange={(e) => setDateFilter(e.target.value)}
-              className="rounded-lg bg-surface-container border border-outline-variant/50 px-2.5 py-1.5 font-mono text-xs text-on-surface"
+              className="h-[34px] rounded-lg bg-surface-container-lowest border border-input px-2.5 font-mono text-xs text-on-surface"
             />
           </div>
         )}

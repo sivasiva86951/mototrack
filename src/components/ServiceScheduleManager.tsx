@@ -5,8 +5,11 @@ import type { ServiceScheduleItem } from '../types';
 import {
   getDefaultScheduleForVehicle,
   parseManualScheduleText,
+  validateServiceScheduleItem,
 } from '../utils/maintenanceEngine';
+import { toast } from 'sonner';
 import { ModalWrapper } from './QuickModals';
+import { ShadcnSelect } from './ui/select';
 
 interface ServiceScheduleManagerProps {
   onClose: () => void;
@@ -39,6 +42,19 @@ export const ServiceScheduleManager: React.FC<ServiceScheduleManagerProps> = ({ 
   const handleAddItem = (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) return;
+    if (minOdo !== '' || maxOdo !== '') {
+      const check = validateServiceScheduleItem({
+        title: title.trim(),
+        minOdometer: minOdo ? Number(minOdo) : 0,
+        maxOdometer: maxOdo ? Number(maxOdo) : minOdo ? Number(minOdo) + 1 : 1,
+        minDays: minDays ? Number(minDays) : undefined,
+        maxDays: maxDays ? Number(maxDays) : undefined,
+      });
+      if (!check.ok) {
+        toast.error(check.error || 'Invalid service step range.');
+        return;
+      }
+    }
     const nextNum = items.length > 0 ? Math.max(...items.map((i) => i.serviceNumber)) + 1 : 1;
     const newItem: ServiceScheduleItem = {
       id: 'sched_' + Date.now(),
@@ -181,41 +197,45 @@ export const ServiceScheduleManager: React.FC<ServiceScheduleManagerProps> = ({ 
                   placeholder="Service Title (e.g. 4th Service)"
                   className="rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3 py-1.5 text-xs text-on-surface"
                 />
-                <select
+                <ShadcnSelect
                   value={anchorType}
-                  onChange={(e) => setAnchorType(e.target.value as 'purchase' | 'previous_service')}
-                  className="rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3 py-1.5 text-xs text-on-surface"
-                >
-                  <option value="purchase">From Purchase Date</option>
-                  <option value="previous_service">From Previous Service</option>
-                </select>
+                  onValueChange={(v) => setAnchorType(v as 'purchase' | 'previous_service')}
+                  options={[
+                    { value: 'purchase', label: 'From Purchase Date' },
+                    { value: 'previous_service', label: 'From Previous Service' },
+                  ]}
+                />
                 <input
                   type="number"
+                  min="0"
                   value={minOdo}
                   onChange={(e) => setMinOdo(e.target.value)}
                   placeholder="Min km (e.g. 500)"
-                  className="rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3 py-1.5 font-mono text-xs text-on-surface"
+                  className="h-[34px] rounded-lg bg-surface-container-lowest border border-input px-2.5 font-mono text-xs text-on-surface"
                 />
                 <input
                   type="number"
+                  min="0"
                   value={maxOdo}
                   onChange={(e) => setMaxOdo(e.target.value)}
                   placeholder="Max km (e.g. 750)"
-                  className="rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3 py-1.5 font-mono text-xs text-on-surface"
+                  className="h-[34px] rounded-lg bg-surface-container-lowest border border-input px-2.5 font-mono text-xs text-on-surface"
                 />
                 <input
                   type="number"
+                  min="0"
                   value={minDays}
                   onChange={(e) => setMinDays(e.target.value)}
                   placeholder="Min days (e.g. 30)"
-                  className="rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3 py-1.5 font-mono text-xs text-on-surface"
+                  className="h-[34px] rounded-lg bg-surface-container-lowest border border-input px-2.5 font-mono text-xs text-on-surface"
                 />
                 <input
                   type="number"
+                  min="0"
                   value={maxDays}
                   onChange={(e) => setMaxDays(e.target.value)}
                   placeholder="Max days (e.g. 45)"
-                  className="rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3 py-1.5 font-mono text-xs text-on-surface"
+                  className="h-[34px] rounded-lg bg-surface-container-lowest border border-input px-2.5 font-mono text-xs text-on-surface"
                 />
                 <input
                   type="text"

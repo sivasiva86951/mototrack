@@ -8,7 +8,6 @@ import {
   Bike,
   Car,
   Fuel,
-  Gauge,
   Receipt,
   Sparkles,
   Truck,
@@ -86,9 +85,7 @@ export const ProductTour: React.FC<ProductTourProps> = ({ onFinish, onSkip }) =>
         {/* Top Bar */}
         <header className="relative z-10 max-w-6xl w-full mx-auto flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#FF5A1F] text-[#0B0E15] flex items-center justify-center shadow-lg">
-              <Gauge className="w-5 h-5" />
-            </div>
+            <MotoTrackIcon size={40} className="shrink-0" />
             <div>
               <span className="font-headline font-bold tracking-wider text-base text-white">
                 Moto<span className="text-[#FF5A1F]">Track</span>
@@ -119,7 +116,7 @@ export const ProductTour: React.FC<ProductTourProps> = ({ onFinish, onSkip }) =>
               MotoTrack
             </span>
 
-            <h1 className="font-headline text-3xl sm:text-5xl font-extrabold text-white leading-tight tracking-tight">
+            <h1 className="font-headline text-3xl sm:text-5xl font-bold text-white leading-tight tracking-tight">
               Your Vehicles. Your Expenses. Your Complete Ownership Story.
             </h1>
 
@@ -132,7 +129,7 @@ export const ProductTour: React.FC<ProductTourProps> = ({ onFinish, onSkip }) =>
               <button
                 type="button"
                 onClick={onFinish}
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#FF5A1F] text-[#0B0E15] font-semibold text-sm hover:brightness-110 transition-all shadow-lg shadow-[#FF5A1F]/20"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#FF5A1F] text-white font-semibold text-sm hover:brightness-110 transition-all shadow-lg shadow-[#FF5A1F]/20"
               >
                 Get Started
                 <ArrowRight className="w-4 h-4" />
@@ -144,14 +141,6 @@ export const ProductTour: React.FC<ProductTourProps> = ({ onFinish, onSkip }) =>
                 className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#1D2027] text-white border border-[#44474F]/70 font-semibold text-sm hover:bg-[#272A31] transition-all"
               >
                 Explore Features
-              </button>
-
-              <button
-                type="button"
-                onClick={onSkip}
-                className="px-4 py-3 text-sm text-[#A9ABB4] hover:text-white transition-colors"
-              >
-                Skip Introduction
               </button>
             </div>
           </motion.div>
@@ -421,7 +410,7 @@ export const ProductTour: React.FC<ProductTourProps> = ({ onFinish, onSkip }) =>
             <button
               type="button"
               onClick={onFinish}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#FF5A1F] text-[#0B0E15] text-sm font-semibold hover:brightness-110"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#FF5A1F] text-white text-sm font-semibold hover:brightness-110"
             >
               Continue to Sign Up
               <ArrowRight className="w-4 h-4" />
@@ -430,7 +419,7 @@ export const ProductTour: React.FC<ProductTourProps> = ({ onFinish, onSkip }) =>
             <button
               type="button"
               onClick={() => setStepIdx((s) => s + 1)}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#FF5A1F] text-[#0B0E15] text-sm font-semibold hover:brightness-110"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#FF5A1F] text-white text-sm font-semibold hover:brightness-110"
             >
               Continue
               <ArrowRight className="w-4 h-4" />

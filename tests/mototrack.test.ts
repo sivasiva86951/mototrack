@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { getCategoryConfigByIdOrName } from '../src/config/expenseCategories';
-import { computeFuelStats, computeVehicleMetrics } from '../src/utils/calculations';
+import { computeFuelStats, computeVehicleMetrics, formatFuelQuantity } from '../src/utils/calculations';
 import {
   formatIndianRegistrationInput,
   normalizeIndianRegistration,
@@ -161,6 +161,22 @@ test('Fuel Mileage: Full-tank-to-full-tank pools partial refills accurately', ()
   // Distance = 1400 - 1000 = 400 km; Pooled qty = 4 + 6 = 10 L -> 40.0 km/l
   assert.equal(stats.avgEfficiency, 40.0);
   assert.equal(stats.totalSpent, 2000);
+});
+
+test('Fuel Calculations: 2-decimal quantity sums match card totals exactly and avgEfficiency is distance-weighted', () => {
+  const logs: FuelRecord[] = [
+    { id: 'q1', userId: 'u1', vehicleId: 'v1', date: '2026-11-01', station: 'IOC', odometer: 0, quantity: 1.85, pricePerUnit: 108.11, totalAmount: 200, fullTank: true, createdAt: '' },
+    { id: 'q2', userId: 'u1', vehicleId: 'v1', date: '2026-11-05', station: 'IOC', odometer: 100, quantity: 1.85, pricePerUnit: 108.11, totalAmount: 200, fullTank: true, createdAt: '' },
+    { id: 'q3', userId: 'u1', vehicleId: 'v1', date: '2026-11-10', station: 'BPCL', odometer: 500, quantity: 10.0, pricePerUnit: 105.0, totalAmount: 1050, fullTank: true, createdAt: '' },
+    { id: 'q4', userId: 'u1', vehicleId: 'v1', date: '2026-11-15', station: 'HPCL', odometer: 560, quantity: 2.44, pricePerUnit: 102.46, totalAmount: 250, fullTank: false, createdAt: '' },
+  ];
+  const stats = computeFuelStats(logs, false, 'km');
+  const displayedSum = stats.rows.reduce((s, r) => s + Number(formatFuelQuantity(r.quantity)), 0);
+  assert.equal(formatFuelQuantity(displayedSum), formatFuelQuantity(stats.totalQuantity));
+  assert.equal(stats.totalQuantity, 16.14);
+  assert.equal(stats.totalSpent, 1700);
+  // Distance-weighted avg: (100 + 400) / (1.85 + 10.00) = 500 / 11.85 = 42.19
+  assert.equal(stats.avgEfficiency, 42.19);
 });
 
 import { computeExpenseSummaries } from '../src/utils/calculations';

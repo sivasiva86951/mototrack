@@ -34,7 +34,10 @@ Last reviewed: `2026-12-28` · Styles: [`src/index.css`](../../src/index.css), [
 
 ## Independent Scrolling Shell
 
-- `AppShell` locks outer shell to `h-[100dvh] overflow-hidden` (`lg:w-56` / `w-16` fixed sidebar, fixed top header, fixed mobile bottom nav with `env(safe-area-inset-bottom)`).
+- `AppShell` locks outer shell to `h-[100dvh] overflow-hidden` (`lg:w-56` / `w-16` fixed sidebar, fixed top header, fixed 6-slot mobile bottom nav with elevated center `+` quick-add action and `env(safe-area-inset-bottom)` — avoids overlapping pagination/cards).
+- Header notification popover and sidebar vehicle switcher close on outside click & `Escape`; notifications use `w-[min(20rem,calc(100vw-1.5rem))]` to stay inside narrow phones.
+- Sonner `<Toaster />` follows `currentUser.colorMode` (`light`/`dark`), positioned at `bottom-right` with `mobileOffset={{ bottom: 72, left: 12, right: 12 }}` so it never blocks header controls or primary CTAs.
+- Form controls normalize to `h-[34px] rounded-lg text-xs` matching `ShadcnSelect` and `Input`; use `ShadcnSelect` everywhere instead of visible native `<select>`.
 - **Dashboard / My Vehicles / Maintenance / Analytics / Settings**: scrollable page pane (`flex-1 min-h-0 overflow-y-auto overscroll-contain`).
 - **Expenses / Fuel / Odometer / Accessories / Documents / Reminders / Timeline**: outer pane `overflow-hidden`; top headers/KPIs/filters/pagination use `shrink-0`, while only the table/list/grid scrolls (`flex-1 min-h-0 overflow-y-auto overscroll-contain`, sticky `<thead>` on desktop tables).
 

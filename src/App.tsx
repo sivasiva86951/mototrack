@@ -173,6 +173,13 @@ const MotoTrackAppInner: React.FC = () => {
         {quickModal === 'vehicle' && <AddVehicleModal onClose={() => setQuickModal(null)} />}
         {quickModal === 'install' && <InstallPwaModal onClose={() => setQuickModal(null)} />}
       </AnimatePresence>
+      <Toaster
+        position="bottom-right"
+        theme={currentUser.colorMode === 'light' ? 'light' : 'dark'}
+        richColors
+        closeButton
+        mobileOffset={{ bottom: 72, left: 12, right: 12 }}
+      />
     </>
   );
 };
@@ -182,7 +189,6 @@ export function App() {
     <MotionConfig reducedMotion="user">
       <MotoTrackProvider>
         <MotoTrackAppInner />
-        <Toaster position="top-right" richColors closeButton />
       </MotoTrackProvider>
     </MotionConfig>
   );

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { Download, FileDown, History, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { ConfirmDialog } from '../components/ui/confirm-dialog';
@@ -9,7 +9,7 @@ import { AddExpenseModal } from '../components/QuickModals';
 import { CATEGORY_CONFIGS } from '../config/expenseCategories';
 import { useActiveVehicle } from '../store/MotoTrackContext';
 import type { ExpenseRecord } from '../types';
-import { computeVehicleMetrics, downloadCSV, formatCurrency } from '../utils/calculations';
+import { computeVehicleMetrics, downloadCSV, formatCurrency, formatFuelQuantity } from '../utils/calculations';
 import { downloadExpenseReportPdf } from '../utils/pdfReport';
 import { downloadTamilExpenseReportPdf } from '../utils/tamilPdfReport';
 
@@ -49,6 +49,11 @@ export const ExpensesPage: React.FC<ExpensesPageProps> = ({ globalSearch, onOpen
   const [localSearch, setLocalSearch] = useState('');
   const [fromDate, setFromDate] = useState(defaultRange.from);
   const [toDate, setToDate] = useState(defaultRange.to);
+
+  useEffect(() => {
+    setFromDate(defaultRange.from);
+    setToDate(defaultRange.to);
+  }, [activeVehicle.id, defaultRange.from, defaultRange.to]);
   const [editingExpense, setEditingExpense] = useState<ExpenseRecord | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<{ label: string; onConfirm: () => void } | null>(null);
   const [historyFilter, setHistoryFilter] = useState<{ open: boolean; recordId?: string; title?: string }>({
@@ -102,7 +107,7 @@ export const ExpensesPage: React.FC<ExpensesPageProps> = ({ globalSearch, onOpen
               Math.round(r.amount)
         );
       if (!linked || !linked.station.trim()) return r;
-      const syncedTitle = `${linked.station.trim()} (${linked.quantity.toFixed(1)} ${qtyUnit})`;
+      const syncedTitle = `${linked.station.trim()} (${formatFuelQuantity(linked.quantity)} ${qtyUnit})`;
       if (r.title === syncedTitle) return r;
       return {
         ...r,
@@ -261,8 +266,8 @@ export const ExpensesPage: React.FC<ExpensesPageProps> = ({ globalSearch, onOpen
         </article>
       </section>
 
-      {/* Filter & Sort Bar (Single-line on wide desktop, clean wrap on laptop/tablet) */}
-      <section className="shrink-0 min-w-0 rounded-lg bg-card border border-border p-2.5 flex flex-wrap xl:flex-nowrap items-center gap-2">
+      {/* Filter & Sort Bar (Single-line on wide desktop, compact 2-col row on mobile) */}
+      <section className="shrink-0 min-w-0 rounded-lg bg-card border border-border p-2 sm:p-2.5 flex flex-wrap xl:flex-nowrap items-center gap-1.5 sm:gap-2">
         <div className="relative flex items-center flex-1 min-w-[150px]">
           <Search className="w-3.5 h-3.5 text-outline absolute left-2.5 pointer-events-none" />
           <input
@@ -273,22 +278,34 @@ export const ExpensesPage: React.FC<ExpensesPageProps> = ({ globalSearch, onOpen
             className="w-full h-[34px] rounded-lg bg-surface-container-lowest border border-input pl-8 pr-2.5 text-xs text-on-surface"
           />
         </div>
-        <ShadcnSelect
-          value={catFilter}
-          onValueChange={setCatFilter}
-          options={[
-            { value: 'all', label: 'All Categories' },
-            ...CATEGORY_CONFIGS.map((c) => ({ value: c.name, label: c.name })),
-          ]}
-          className="w-full sm:w-44 shrink-0"
-        />
+        <div className="grid grid-cols-2 sm:flex items-center gap-1.5 sm:gap-2 w-full sm:w-auto shrink-0">
+          <ShadcnSelect
+            value={catFilter}
+            onValueChange={setCatFilter}
+            options={[
+              { value: 'all', label: 'All Categories' },
+              ...CATEGORY_CONFIGS.map((c) => ({ value: c.name, label: c.name })),
+            ]}
+            className="w-full sm:w-44 shrink-0"
+          />
+          <ShadcnSelect
+            value={sortBy}
+            onValueChange={(v) => setSortBy(v as 'date-desc' | 'amount-desc' | 'amount-asc')}
+            options={[
+              { value: 'date-desc', label: 'Newest First' },
+              { value: 'amount-desc', label: 'Highest Amount' },
+              { value: 'amount-asc', label: 'Lowest Amount' },
+            ]}
+            className="w-full sm:w-36 shrink-0"
+          />
+        </div>
         <div className="flex items-center gap-1.5 w-full sm:w-auto shrink-0">
           <input
             type="date"
             value={fromDate}
             onChange={(e) => setFromDate(e.target.value)}
             aria-label="From date"
-            className="h-[34px] flex-1 min-w-0 sm:w-[128px] sm:flex-none rounded-lg bg-surface-container-lowest border border-input px-2 font-mono text-xs text-on-surface"
+            className="h-[34px] flex-1 min-w-0 sm:w-[126px] sm:flex-none rounded-lg bg-surface-container-lowest border border-input px-2 font-mono text-xs text-on-surface"
           />
           <span className="text-xs text-outline shrink-0">–</span>
           <input
@@ -296,20 +313,25 @@ export const ExpensesPage: React.FC<ExpensesPageProps> = ({ globalSearch, onOpen
             value={toDate}
             onChange={(e) => setToDate(e.target.value)}
             aria-label="To date"
-            className="h-[34px] flex-1 min-w-0 sm:w-[128px] sm:flex-none rounded-lg bg-surface-container-lowest border border-input px-2 font-mono text-xs text-on-surface"
+            className="h-[34px] flex-1 min-w-0 sm:w-[126px] sm:flex-none rounded-lg bg-surface-container-lowest border border-input px-2 font-mono text-xs text-on-surface"
           />
+          <button
+            type="button"
+            onClick={() => {
+              if (!fromDate && !toDate) {
+                setFromDate(defaultRange.from);
+                setToDate(defaultRange.to);
+              } else {
+                setFromDate('');
+                setToDate('');
+              }
+            }}
+            className="h-[34px] px-2 rounded-lg bg-surface-container-high border border-input text-[11px] font-medium text-on-surface-variant hover:text-primary shrink-0"
+          >
+            {!fromDate && !toDate ? '3M' : 'All'}
+          </button>
         </div>
-        <ShadcnSelect
-          value={sortBy}
-          onValueChange={(v) => setSortBy(v as 'date-desc' | 'amount-desc' | 'amount-asc')}
-          options={[
-            { value: 'date-desc', label: 'Newest First' },
-            { value: 'amount-desc', label: 'Highest Amount' },
-            { value: 'amount-asc', label: 'Lowest Amount' },
-          ]}
-          className="w-full sm:w-36 shrink-0"
-        />
-        <span className="font-mono text-[11px] text-outline whitespace-nowrap ml-auto">
+        <span className="hidden sm:inline font-mono text-[11px] text-outline whitespace-nowrap ml-auto">
           {filtered.length} Records
         </span>
       </section>

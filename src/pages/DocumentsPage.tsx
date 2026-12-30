@@ -108,7 +108,7 @@ export const DocumentsPage: React.FC = () => {
       {
         id: 'core_tp',
         title: 'Third-Party (TP) Insurance',
-        provider: activeVehicle.tpInsuranceProvider || activeVehicle.insuranceProvider || 'Not set',
+        provider: activeVehicle.tpInsuranceProvider || 'Not set',
         expiry: activeVehicle.tpInsuranceExpiry || undefined,
       },
     ];
@@ -198,6 +198,10 @@ export const DocumentsPage: React.FC = () => {
     e.preventDefault();
     if (!title.trim()) {
       toast.error('Enter a document title.');
+      return;
+    }
+    if (issueDate && expiryDate && expiryDate < issueDate) {
+      toast.error('Expiry date cannot be earlier than issue date.');
       return;
     }
     const payload = {
@@ -556,9 +560,22 @@ export const DocumentsPage: React.FC = () => {
                   />
                 </label>
                 {fileName && (
-                  <span className="text-[11px] text-outline truncate max-w-[200px]">
+                  <span className="text-[11px] text-outline truncate max-w-[180px]">
                     {fileName}
                   </span>
+                )}
+                {fileDataUrl && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFileDataUrl('');
+                      setFileName('');
+                      setFileType('');
+                    }}
+                    className="text-[11px] text-outline hover:text-error"
+                  >
+                    Remove
+                  </button>
                 )}
               </div>
             </div>

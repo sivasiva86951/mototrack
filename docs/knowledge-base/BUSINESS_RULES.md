@@ -23,8 +23,10 @@ Last reviewed: `2026-12-28` · Sources: `src/utils/calculations.ts`, `src/utils/
 ## Fuel & Mileage Rules
 
 - **Station format**: Dropdown brand (`src/config/fuelStations.ts`) + **mandatory** non-empty `location`, saved as `${brand} ${location}` (or `location` only when brand is `Other`).
-- **Full-tank-to-full-tank mileage**: Partial refills are pooled into the next `fullTank: true` cycle; efficiency = `distance / pooledQty`.
-- **Partial-only fallback**: If 2+ increasing-odometer logs exist with no full-tank cycle yet, estimates segment efficiency marked `~X km/l (Est.)`; returns `null` when insufficient data exists.
+- **Exact 2-decimal quantity reconciliation**: All fuel/EV quantities display to `2` decimal places via `formatFuelQuantity()` (integer hundredths). `computeFuelStats().totalQuantity` sums rounded integer hundredths so manually adding displayed row quantities always equals summary cards to `0.01 L` / `kWh` (eliminating `1.85 → 1.9` per-row drift like `16.3 L` vs `16.1 L`). Row `totalCost` rounds identically to `ExpenseRecord.amount` (`Math.round`).
+- **Full-tank-to-full-tank mileage**: Partial refills are pooled into the next `fullTank: true` cycle; cycle efficiency = `distance / pooledQty`. Overall `avgEfficiency` is **distance-weighted** (`totalCycleDist / totalCycleQty`, not an unweighted mean of per-cycle efficiencies).
+- **Cost per distance**: `fuelCostPerKm = avgPricePerUnit / avgEfficiency` consistently across `DashboardPage` and `FuelMileagePage`; returns `null` (rendered as `—`) when no efficiency cycle exists.
+- **Partial-only fallback**: If 2+ increasing-odometer logs exist with no full-tank cycle yet, estimates segment efficiency marked `~X km/l (Est.)` (weighted average); returns `null` when insufficient data exists.
 
 ## Service Schedule & Free Labour Rules
 

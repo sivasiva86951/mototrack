@@ -257,7 +257,7 @@ export const AuthScreen: React.FC = () => {
                 }}
                 className={`py-2 rounded-lg text-sm font-medium transition-colors ${
                   mode === 'register'
-                    ? 'bg-[#FF5A1F] text-[#0B0E15]'
+                    ? 'bg-[#FF5A1F] text-white'
                     : 'text-[#A9ABB4] hover:text-white'
                 }`}
               >
@@ -271,7 +271,7 @@ export const AuthScreen: React.FC = () => {
                 }}
                 className={`py-2 rounded-lg text-sm font-medium transition-colors ${
                   mode === 'login'
-                    ? 'bg-[#FF5A1F] text-[#0B0E15]'
+                    ? 'bg-[#FF5A1F] text-white'
                     : 'text-[#A9ABB4] hover:text-white'
                 }`}
               >
@@ -360,7 +360,7 @@ export const AuthScreen: React.FC = () => {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-2.5 px-4 rounded-xl bg-[#FF5A1F] text-[#0B0E15] font-semibold text-sm flex items-center justify-center gap-2 hover:brightness-110 disabled:opacity-60"
+              className="w-full py-2.5 px-4 rounded-xl bg-[#FF5A1F] text-white font-semibold text-sm flex items-center justify-center gap-2 hover:brightness-110 disabled:opacity-60"
             >
               {mode === 'register'
                 ? 'Create Account & Setup Vehicle'
@@ -441,7 +441,7 @@ export const AuthScreen: React.FC = () => {
                         onClick={() => handleSelectSavedGoogle(acc)}
                         className="w-full p-3 rounded-2xl bg-[#10131A] hover:bg-[#272A31] border border-[#44474F]/40 flex items-center gap-3 text-left transition-colors"
                       >
-                        <div className="w-9 h-9 rounded-full bg-[#FF5A1F] text-[#0B0E15] font-bold text-sm flex items-center justify-center shrink-0">
+                        <div className="w-9 h-9 rounded-full bg-[#FF5A1F] text-white font-bold text-sm flex items-center justify-center shrink-0">
                           {(acc.name || acc.email)[0].toUpperCase()}
                         </div>
                         <div className="min-w-0 flex-1">
@@ -499,7 +499,7 @@ export const AuthScreen: React.FC = () => {
                       )}
                       <button
                         type="submit"
-                        className="px-4 py-2 rounded-xl bg-[#FF5A1F] text-[#0B0E15] text-xs font-semibold hover:brightness-110"
+                        className="px-4 py-2 rounded-xl bg-[#FF5A1F] text-white text-xs font-semibold hover:brightness-110"
                       >
                         Continue
                       </button>

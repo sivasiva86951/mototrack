@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   BarChart3,
@@ -33,6 +33,7 @@ import {
 } from 'lucide-react';
 import { useActiveVehicle } from '../store/MotoTrackContext';
 import { MotoTrackIcon } from './MotoTrackLogo';
+import { ShadcnSelect } from './ui/select';
 import { VEHICLE_THEMES } from '../themes';
 import type { PageId } from '../types';
 import { buildVehicleReminders } from '../utils/calculations';
@@ -77,6 +78,35 @@ export const AppShell: React.FC<AppShellProps> = ({
   const [vehicleMenuOpen, setVehicleMenuOpen] = useState(false);
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [isStandalone, setIsStandalone] = useState(false);
+  const notifRef = useRef<HTMLDivElement>(null);
+  const vehicleMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const onPointerDown = (ev: MouseEvent) => {
+      if (notifOpen && notifRef.current && !notifRef.current.contains(ev.target as Node)) {
+        setNotifOpen(false);
+      }
+      if (
+        vehicleMenuOpen &&
+        vehicleMenuRef.current &&
+        !vehicleMenuRef.current.contains(ev.target as Node)
+      ) {
+        setVehicleMenuOpen(false);
+      }
+    };
+    const onKeyDown = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') {
+        setNotifOpen(false);
+        setVehicleMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [notifOpen, vehicleMenuOpen]);
 
   useEffect(() => {
     const standalone =
@@ -169,7 +199,7 @@ export const AppShell: React.FC<AppShellProps> = ({
               {!collapsed && (
                 <div className="flex flex-col min-w-0">
                   <span className="font-headline text-title-md font-bold text-on-surface tracking-tight truncate">
-                    Moto<span className="text-[#FF5A1F]">Track</span>
+                    Moto<span className="text-primary">Track</span>
                   </span>
                   <span className="text-label-sm text-outline truncate">{activeTheme.name}</span>
                 </div>
@@ -220,7 +250,10 @@ export const AppShell: React.FC<AppShellProps> = ({
         </div>
 
         {/* Active Vehicle Switcher at Bottom of Sidebar */}
-        <div className={`${collapsed ? 'p-2' : 'p-2.5'} border-t border-outline-variant/40 relative flex flex-col gap-1.5`}>
+        <div
+          ref={vehicleMenuRef}
+          className={`${collapsed ? 'p-2' : 'p-2.5'} border-t border-outline-variant/40 relative flex flex-col gap-1.5`}
+        >
           <button
             type="button"
             onClick={() => setVehicleMenuOpen((o) => !o)}
@@ -375,7 +408,7 @@ export const AppShell: React.FC<AppShellProps> = ({
               )}
 
               {/* Notification Center */}
-              <div className="relative">
+              <div ref={notifRef} className="relative">
                 <button
                   type="button"
                   onClick={() => setNotifOpen((o) => !o)}
@@ -397,31 +430,38 @@ export const AppShell: React.FC<AppShellProps> = ({
                       animate={{ opacity: 1, y: 0, scale: 1 }}
                       exit={{ opacity: 0, y: 6, scale: 0.96 }}
                       transition={{ duration: 0.16, ease: [0.2, 0, 0, 1] }}
-                      className="absolute right-0 mt-2 w-80 rounded-2xl bg-surface-container-high border border-outline-variant/60 shadow-2xl p-4 z-40"
+                      className="absolute right-0 mt-2 w-[min(20rem,calc(100vw-1.5rem))] rounded-2xl bg-surface-container-high border border-outline-variant/60 shadow-2xl p-4 z-40"
                     >
                       <div className="flex items-center justify-between pb-2.5 mb-2.5 border-b border-outline-variant/40">
                         <span className="text-title-md font-semibold text-on-surface">Cockpit Alerts</span>
                         <span className="text-label-sm text-primary">{reminders.length} Tracked</span>
                       </div>
                       <div className="flex flex-col gap-2.5 max-h-72 overflow-y-auto">
-                        {reminders.slice(0, 4).map((r) => (
-                          <button
-                            key={r.id}
-                            type="button"
-                            onClick={() => handleNav('reminders')}
-                            className="p-2.5 rounded-xl bg-surface-container border border-outline-variant/40 hover:border-primary/40 flex items-start gap-2.5 text-left transition-colors"
-                          >
-                            <Wrench
-                              className={`w-4 h-4 shrink-0 mt-0.5 ${
-                                r.status === 'Due Soon' ? 'text-warning' : 'text-secondary'
-                              }`}
-                            />
-                            <div className="flex flex-col gap-0.5">
-                              <span className="text-label-sm text-on-surface font-medium">{r.title}</span>
-                              <span className="text-body-sm text-on-surface-variant">{r.detail}</span>
-                            </div>
-                          </button>
-                        ))}
+                        {reminders.slice(0, 4).map((r) => {
+                          const isOver = /overdue|expired/i.test(r.detail);
+                          return (
+                            <button
+                              key={r.id}
+                              type="button"
+                              onClick={() => handleNav('reminders')}
+                              className="p-2.5 rounded-xl bg-surface-container border border-outline-variant/40 hover:border-primary/40 flex items-start gap-2.5 text-left transition-colors"
+                            >
+                              <Wrench
+                                className={`w-4 h-4 shrink-0 mt-0.5 ${
+                                  isOver
+                                    ? 'text-error'
+                                    : r.status === 'Due Soon'
+                                      ? 'text-warning'
+                                      : 'text-secondary'
+                                }`}
+                              />
+                              <div className="flex flex-col gap-0.5 min-w-0">
+                                <span className="text-label-sm text-on-surface font-medium truncate">{r.title}</span>
+                                <span className="text-body-sm text-on-surface-variant">{r.detail}</span>
+                              </div>
+                            </button>
+                          );
+                        })}
                       </div>
                     </motion.div>
                   )}
@@ -436,72 +476,72 @@ export const AppShell: React.FC<AppShellProps> = ({
         </main>
       </div>
 
-      {/* Mobile Bottom Navigation (< lg) */}
+      {/* Mobile Bottom Navigation (< lg) — center Quick Add avoids overlapping pagination/cards */}
       <nav
         aria-label="Mobile quick navigation"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-surface-container-low/95 backdrop-blur-md border-t border-outline-variant/50 px-1 pt-1.5 pb-safe flex items-center justify-around"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-surface-container-low/95 backdrop-blur-md border-t border-outline-variant/50 px-1 pt-1.5 pb-safe grid grid-cols-6 items-center"
       >
         <button
           type="button"
           onClick={() => handleNav('dashboard')}
-          className={`flex flex-col items-center gap-0.5 px-2 py-1 min-w-0 ${
+          className={`flex flex-col items-center gap-0.5 px-1 py-1 min-w-0 ${
             activePage === 'dashboard' ? 'text-primary' : 'text-on-surface-variant'
           }`}
         >
           <LayoutDashboard className="w-4 h-4" />
-          <span className="text-[10px] leading-tight">Home</span>
+          <span className="text-[10px] leading-tight truncate">Home</span>
         </button>
         <button
           type="button"
           onClick={() => handleNav('fuel')}
-          className={`flex flex-col items-center gap-0.5 px-2 py-1 min-w-0 ${
+          className={`flex flex-col items-center gap-0.5 px-1 py-1 min-w-0 ${
             activePage === 'fuel' ? 'text-primary' : 'text-on-surface-variant'
           }`}
         >
           {isEV ? <Zap className="w-4 h-4" /> : <Fuel className="w-4 h-4" />}
-          <span className="text-[10px] leading-tight">{isEV ? 'Charge' : 'Fuel'}</span>
+          <span className="text-[10px] leading-tight truncate">{isEV ? 'Charge' : 'Fuel'}</span>
         </button>
         <button
           type="button"
           onClick={() => handleNav('expenses')}
-          className={`flex flex-col items-center gap-0.5 px-2 py-1 min-w-0 ${
+          className={`flex flex-col items-center gap-0.5 px-1 py-1 min-w-0 ${
             activePage === 'expenses' ? 'text-primary' : 'text-on-surface-variant'
           }`}
         >
           <Receipt className="w-4 h-4" />
-          <span className="text-[10px] leading-tight">Expenses</span>
+          <span className="text-[10px] leading-tight truncate">Spend</span>
         </button>
+        <div className="flex justify-center">
+          <button
+            type="button"
+            onClick={() => onOpenQuickAdd('expense')}
+            aria-label="Quick add record"
+            className="w-10 h-10 -mt-3 rounded-full bg-primary-container text-white shadow-lg ring-4 ring-surface-container-low flex items-center justify-center hover:brightness-110 active:scale-95 transition-transform"
+          >
+            <Plus className="w-5 h-5" />
+          </button>
+        </div>
         <button
           type="button"
           onClick={() => handleNav('maintenance')}
-          className={`flex flex-col items-center gap-0.5 px-2 py-1 min-w-0 ${
+          className={`flex flex-col items-center gap-0.5 px-1 py-1 min-w-0 ${
             activePage === 'maintenance' ? 'text-primary' : 'text-on-surface-variant'
           }`}
         >
           <Wrench className="w-4 h-4" />
-          <span className="text-[10px] leading-tight">Service</span>
+          <span className="text-[10px] leading-tight truncate">Service</span>
         </button>
         <button
           type="button"
           onClick={() => handleNav('documents')}
-          className={`flex flex-col items-center gap-0.5 px-2 py-1 min-w-0 ${
+          className={`flex flex-col items-center gap-0.5 px-1 py-1 min-w-0 ${
             activePage === 'documents' ? 'text-primary' : 'text-on-surface-variant'
           }`}
         >
           <FileBadge className="w-4 h-4" />
-          <span className="text-[10px] leading-tight">Docs</span>
+          <span className="text-[10px] leading-tight truncate">Docs</span>
         </button>
       </nav>
-
-      {/* Mobile Floating Quick-Add Button */}
-      <button
-        type="button"
-        onClick={() => onOpenQuickAdd('expense')}
-        aria-label="Quick add record"
-        className="lg:hidden fixed bottom-18 right-3.5 z-30 w-11 h-11 rounded-full bg-primary-container text-white shadow-xl flex items-center justify-center hover:brightness-110 active:scale-95 transition-transform"
-      >
-        <Plus className="w-6 h-6" />
-      </button>
 
       {/* Mobile Drawer Overlay */}
       <AnimatePresence>
@@ -528,7 +568,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                   <MotoTrackIcon size={32} />
                   <div>
                     <h2 className="font-headline text-title-md font-semibold text-on-surface">
-                      Moto<span className="text-[#FF5A1F]">Track</span>
+                      Moto<span className="text-primary">Track</span>
                     </h2>
                     <p className="text-label-sm text-outline">{activeTheme.name}</p>
                   </div>
@@ -546,17 +586,14 @@ export const AppShell: React.FC<AppShellProps> = ({
               {/* Mobile Garage Switcher */}
               <div className="p-4 border-b border-outline-variant/30 flex flex-col gap-2">
                 <span className="text-label-sm text-outline uppercase tracking-wider">Active Vehicle</span>
-                <select
+                <ShadcnSelect
                   value={activeVehicle.id}
-                  onChange={(e) => setActiveVehicleId(e.target.value)}
-                  className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/60 px-3 py-2 text-body-sm text-on-surface"
-                >
-                  {activeVehicles.map((v) => (
-                    <option key={v.id} value={v.id}>
-                      {v.brand} {v.model} ({v.year})
-                    </option>
-                  ))}
-                </select>
+                  onValueChange={(v) => setActiveVehicleId(v)}
+                  options={activeVehicles.map((v) => ({
+                    value: v.id,
+                    label: `${v.brand} ${v.model} (${v.year})`,
+                  }))}
+                />
                 <button
                   type="button"
                   onClick={() => {
