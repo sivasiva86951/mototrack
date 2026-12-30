@@ -1201,19 +1201,55 @@ export const MotoTrackProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       if (!existing) return prev;
       const nowIso = new Date().toISOString();
       const updated = { ...existing, ...patch, updatedAt: nowIso };
+      const nextOdoLogs = prev.odometerLogs.map((o) => (o.id === id ? updated : o));
+      let nextInitialOdo: number | undefined;
+      if (updated.source === 'initial') {
+        nextInitialOdo = updated.value;
+      } else if (existing.source === 'initial') {
+        const otherInitial = nextOdoLogs.find(
+          (o) => o.vehicleId === existing.vehicleId && o.source === 'initial'
+        );
+        if (otherInitial) nextInitialOdo = otherInitial.value;
+      }
       const audit = makeAuditEntry(
         existing.vehicleId,
         'odometer',
         id,
         `${updated.value} km`,
         'Updated',
-        { date: existing.date, value: existing.value, notes: existing.notes },
-        { date: updated.date, value: updated.value, notes: updated.notes },
+        {
+          date: existing.date,
+          value: existing.value,
+          source: existing.source,
+          notes: existing.notes,
+        },
+        {
+          date: updated.date,
+          value: updated.value,
+          source: updated.source,
+          notes: updated.notes,
+        },
         prev.vehicles
       );
       return {
         ...prev,
-        odometerLogs: prev.odometerLogs.map((o) => (o.id === id ? updated : o)),
+        vehicles:
+          nextInitialOdo !== undefined
+            ? prev.vehicles.map((v) =>
+                v.id === existing.vehicleId && v.initialOdometer !== nextInitialOdo
+                  ? { ...v, initialOdometer: nextInitialOdo, updatedAt: nowIso }
+                  : v
+              )
+            : prev.vehicles,
+        customEvents:
+          nextInitialOdo !== undefined
+            ? prev.customEvents.map((ev) =>
+                ev.id.startsWith('tl_init_') && ev.vehicleId === existing.vehicleId
+                  ? { ...ev, odometer: nextInitialOdo, updatedAt: nowIso }
+                  : ev
+              )
+            : prev.customEvents,
+        odometerLogs: nextOdoLogs,
         auditLogs: [audit, ...(prev.auditLogs || [])],
       };
     });

@@ -1,6 +1,6 @@
 # Modules
 
-Last reviewed: `2026-12-28`
+Last reviewed: `2026-12-30`
 
 | Module | `PageId` | File | Scroll Mode | Pagination |
 |---|---|---|---|---|
@@ -23,7 +23,7 @@ Last reviewed: `2026-12-28`
 - **My Vehicles**: Garage switcher/archive/delete plus Archived Vehicles restore/delete panel, hero photo upload, `Financing & EMI` and `Documents & Insurance` (RC, independent OD & TP without cross-fallback, PUC) tabs.
 - **Expenses**: 3 summary KPIs, compact mobile filter layout + single-line desktop filter bar (category, default last-3-months synced per vehicle with `All`/`3M` toggle, sort, search), dedicated **Filtered Total Amount** card, CSV/English PDF/Tamil PDF export, read-only `resolvedExpenses` sync for linked fuel titles, bidirectional edit sync for fuel/maintenance/accessories, audit history & `ConfirmDialog`.
 - **Fuel & Mileage**: Desktop shows 6 KPIs + spend/mileage toggle `AreaChart` (adaptive Light/Dark tokens) + sticky inline-editable table (aligned `px-3` columns, validation error toasts). Mobile (`< sm`) shows 2 compact KPIs + `Fuel Logs` / `Stats & Chart` switcher + portaled edit modal. Both use `fuelStations.ts` brand dropdown + mandatory location.
-- **Odometer Log**: Current/initial/travelled distance cards, inline edit with validation error toast, optional meter photo with `Remove`, audit history, correction flag for lower readings.
+- **Odometer Log**: Current/initial/travelled distance cards, inline edit (date, value, **editable `source`**, notes) with validation error toast and automatic `vehicle.initialOdometer` / `tl_init_*` milestone sync when editing `initial` readings, optional meter photo with `Remove`, audit history, correction flag for lower readings.
 - **Maintenance & Service History**: Editable Service #1–#3 cards (`Start/End KM`, `Start/End Days`, `Track by KM only`, `Cost`, enable/disable, `Labour: FREE`), bulk schedule panel, clear service-wise cost breakdown, speedometer `VehicleHealthCard`, editable material/parts history table, PDF owner manual extractor (`ManualReviewModal`) with `ConfirmDialog` on manual delete.
 - **Accessories & Modifications**: **List-only view** (card grid intentionally removed), spend summary KPIs, category/search/sort filters, optional compressed photo upload with preview & auto-artwork (`SmartCategoryThumbnail`), full create/update/delete audit logging.
 - **Documents**: Expiry KPI cards (Active / Expiring Soon / Expired), Core Compliance Status (RC, OD, independent TP without OD fallback, PUC), uploaded vault docs with image/PDF preview, `expiryDate >= issueDate` check, `Remove` attachment button (4 MB PDF limit check).

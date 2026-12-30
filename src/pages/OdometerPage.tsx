@@ -4,9 +4,19 @@ import { toast } from 'sonner';
 import { AuditHistoryModal } from '../components/AuditHistoryModal';
 import { ConfirmDialog } from '../components/ui/confirm-dialog';
 import { Pagination, usePagination } from '../components/ui/pagination';
+import { ShadcnSelect } from '../components/ui/select';
 import { ModalWrapper } from '../components/QuickModals';
 import { useActiveVehicle } from '../store/MotoTrackContext';
+import type { OdometerRecord } from '../types';
 import { computeDistanceTravelled } from '../utils/calculations';
+
+const ODOMETER_SOURCE_OPTIONS: Array<{ value: OdometerRecord['source']; label: string }> = [
+  { value: 'initial', label: 'Initial' },
+  { value: 'fuel', label: 'Fuel' },
+  { value: 'manual', label: 'Manual' },
+  { value: 'maintenance', label: 'Maintenance' },
+  { value: 'correction', label: 'Correction' },
+];
 
 export const OdometerPage: React.FC = () => {
   const {
@@ -19,7 +29,12 @@ export const OdometerPage: React.FC = () => {
   } = useActiveVehicle();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<{ label: string; onConfirm: () => void } | null>(null);
-  const [editDraft, setEditDraft] = useState({ date: '', value: '', notes: '' });
+  const [editDraft, setEditDraft] = useState<{
+    date: string;
+    value: string;
+    source: OdometerRecord['source'];
+    notes: string;
+  }>({ date: '', value: '', source: 'manual', notes: '' });
   const [historyFilter, setHistoryFilter] = useState<{ open: boolean; recordId?: string; title?: string }>({
     open: false,
   });
@@ -163,6 +178,14 @@ export const OdometerPage: React.FC = () => {
                     className="rounded-lg bg-surface-container-lowest border border-input px-2 py-1.5 font-mono text-xs"
                   />
                 </div>
+                <ShadcnSelect
+                  value={editDraft.source}
+                  onValueChange={(v) =>
+                    setEditDraft((p) => ({ ...p, source: v as OdometerRecord['source'] }))
+                  }
+                  options={ODOMETER_SOURCE_OPTIONS}
+                  className="h-[32px]"
+                />
                 <input
                   type="text"
                   value={editDraft.notes}
@@ -184,10 +207,15 @@ export const OdometerPage: React.FC = () => {
                       const res = updateOdometerReading(o.id, {
                         date: editDraft.date,
                         value: Number(editDraft.value),
+                        source: editDraft.source,
                         notes: editDraft.notes.trim() || undefined,
                       });
-                      if (res.ok) setEditingId(null);
-                      else toast.error(res.error || 'Could not update reading.');
+                      if (res.ok) {
+                        setEditingId(null);
+                        toast.success('Odometer reading updated.');
+                      } else {
+                        toast.error(res.error || 'Could not update reading.');
+                      }
                     }}
                     className="px-3 py-1 rounded-lg bg-primary-container text-white text-xs font-medium"
                   >
@@ -221,7 +249,12 @@ export const OdometerPage: React.FC = () => {
                     type="button"
                     onClick={() => {
                       setEditingId(o.id);
-                      setEditDraft({ date: o.date, value: String(o.value), notes: o.notes || '' });
+                      setEditDraft({
+                        date: o.date,
+                        value: String(o.value),
+                        source: o.source,
+                        notes: o.notes || '',
+                      });
                     }}
                     aria-label="Edit odometer reading"
                     className="p-1.5 rounded-lg text-outline hover:text-primary hover:bg-primary/10"
@@ -305,7 +338,16 @@ export const OdometerPage: React.FC = () => {
                           className="w-24 rounded bg-surface-container border border-input px-2 py-1 font-mono text-xs"
                         />
                       </td>
-                      <td className="py-2 px-2 text-xs text-outline capitalize">{o.source}</td>
+                      <td className="py-2 px-2">
+                        <ShadcnSelect
+                          value={editDraft.source}
+                          onValueChange={(v) =>
+                            setEditDraft((p) => ({ ...p, source: v as OdometerRecord['source'] }))
+                          }
+                          options={ODOMETER_SOURCE_OPTIONS}
+                          className="h-[30px] w-[116px]"
+                        />
+                      </td>
                       <td className="py-2 px-2">
                         <input
                           type="text"
@@ -322,10 +364,15 @@ export const OdometerPage: React.FC = () => {
                             const res = updateOdometerReading(o.id, {
                               date: editDraft.date,
                               value: Number(editDraft.value),
+                              source: editDraft.source,
                               notes: editDraft.notes.trim() || undefined,
                             });
-                            if (res.ok) setEditingId(null);
-                            else toast.error(res.error || 'Could not update reading.');
+                            if (res.ok) {
+                              setEditingId(null);
+                              toast.success('Odometer reading updated.');
+                            } else {
+                              toast.error(res.error || 'Could not update reading.');
+                            }
                           }}
                           aria-label="Save odometer reading"
                           className="p-1 rounded text-success hover:bg-success/15 mr-1"
@@ -383,6 +430,7 @@ export const OdometerPage: React.FC = () => {
                           setEditDraft({
                             date: o.date,
                             value: String(o.value),
+                            source: o.source,
                             notes: o.notes || '',
                           });
                         }}
